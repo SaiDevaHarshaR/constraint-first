@@ -15,5 +15,5 @@ export function meetsContext(model, requiredContext) {
 }
 
 export function meetsOpenWeights(model, requiresOpenWeights) {
-       return model.open_weights || requiresOpenWeights
+       return model.open_weights || !requiresOpenWeights
 }
