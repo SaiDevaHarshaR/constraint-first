@@ -51,6 +51,7 @@ export function getFailedConstraints(model, constraints, monthlyCost, estimatedL
 }
 
 export function getBudgetRelaxation(monthlyCost, budget) {
-    if (!isWithinBudget(monthlyCost, constraints.budget))
+    if (!isWithinBudget(monthlyCost, budget))
     return monthlyCost - budget
+  return 0
 }
