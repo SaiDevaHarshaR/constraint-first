@@ -55,3 +55,27 @@ export function getBudgetRelaxation(monthlyCost, budget) {
     return monthlyCost - budget
   return 0
 }
+
+export function getQualityRelaxation(model, minQuality) {
+        if (!meetsQuality(model, minQuality))
+    return  minQuality - model.quality_score
+  return 0
+}
+
+export function getLatencyRelaxation(estimatedLatency, maxLatency){
+        if (!meetsLatency(estimatedLatency, maxLatency))
+    return  estimatedLatency - maxLatency 
+  return 0
+}
+
+export function getContextRelaxation(model, requiredContext){
+            if (!meetsContext(model, requiredContext))
+    return  requiredContext - model.context_window 
+  return 0
+}
+
+export function getOpenWeightRelaxation(model, requiresOpenWeights){
+            if (!meetsOpenWeights(model.open_weights, requiresOpenWeights))
+    return "requirement needs to be relaxed"
+  return "no relaxation needed."
+}
