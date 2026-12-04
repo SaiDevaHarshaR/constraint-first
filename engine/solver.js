@@ -7,6 +7,9 @@ export function meetsQuality(model, minQuality) {
 }
 
 export function meetsLatency(estimatedLatency, maxLatency) {
-        return maxLatency >= estimatedLatency 
-                
+        return maxLatency >= estimatedLatency         
+}
+
+export function meetsContext(model, requiredContext) {
+       return model.context_window >= requiredContext
 }
