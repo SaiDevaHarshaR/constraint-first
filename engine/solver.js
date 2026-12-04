@@ -13,3 +13,7 @@ export function meetsLatency(estimatedLatency, maxLatency) {
 export function meetsContext(model, requiredContext) {
        return model.context_window >= requiredContext
 }
+
+export function meetsOpenWeights(model, requiresOpenWeights) {
+       return model.open_weights || requiresOpenWeights
+}
