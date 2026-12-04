@@ -75,7 +75,7 @@ export function getContextRelaxation(model, requiredContext){
 }
 
 export function getOpenWeightRelaxation(model, requiresOpenWeights){
-            if (!meetsOpenWeights(model.open_weights, requiresOpenWeights))
+            if (!meetsOpenWeights(model, requiresOpenWeights))
     return "requirement needs to be relaxed"
   return "no relaxation needed."
 }
