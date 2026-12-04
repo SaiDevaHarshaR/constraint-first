@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "id": "model-a",
+    "name": "Model A",
+    "provider": "Provider A",
+    "input_price_per_million": 0.15,
+    "output_price_per_million": 0.60,
+    "context_window": 128000,
+    "quality_score": 75,
+    "ttft_ms": 300,
+    "output_tokens_per_second": 100,
+    "open_weights": false
+  },
+  {
+    "id": "model-b",
+    "name": "Model B",
+    "provider": "Provider B",
+    "input_price_per_million": 3.00,
+    "output_price_per_million": 15.00,
+    "context_window": 200000,
+    "quality_score": 92,
+    "ttft_ms": 800,
+    "output_tokens_per_second": 60,
+    "open_weights": true
+  }
+]
