@@ -27,20 +27,25 @@ export function satisfiesConstraints(model, constraints, monthlyCost, estimatedL
 
 export function getFailedConstraints(model, constraints, monthlyCost, estimatedLatency) {
     const failed = [];
-    if (isWithinBudget==false){
-        failed.push(monthlyCost)
+    if (!isWithinBudget(monthlyCost, constraints.budget)){
+        failed.push("Budget")
+        return failed;
     }
-        if (meetsContext==false){
-        failed.push(constraints.requiredContext)
+        if (!meetsContext(model, constraints.requiredContext)){
+        failed.push("requiredContext")
+        return failed;
     }
-        if (meetsLatency==false){
-        failed.push(estimatedLatency)
+        if (!meetsLatency(estimatedLatency, constraints.maxLatency)){
+        failed.push("maxLatency")
+        return failed;
     }
-        if (meetsQuality==false){
-        failed.push(constraints.minQuality)
+        if (!meetsQuality(model, constraints.minQuality)){
+        failed.push("minQuality")
+        return failed;
     }
-        if (meetsOpenWeights==false){
-        failed.push(constraints.open_weights)
+        if (!meetsOpenWeights(model, constraints.requiresOpenWeights)){
+        failed.push("requiresOpenWeights")
+        return failed;
     }
 
     // TODO: Check budget
