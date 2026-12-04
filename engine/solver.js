@@ -79,3 +79,12 @@ export function getOpenWeightRelaxation(model, requiresOpenWeights){
     return "requirement needs to be relaxed"
   return "no relaxation needed."
 }
+export function getRelaxations(model, constraints, monthlyCost, estimatedLatency) {
+    return {
+        budget: getBudgetRelaxation(monthlyCost, constraints.budget),
+        quality: getQualityRelaxation(model, constraints.minQuality),
+        latency: getLatencyRelaxation(estimatedLatency, constraints.maxLatency),
+        context: getContextRelaxation(model, constraints.requiredContext),
+        openWeights: getOpenWeightRelaxation(model, constraints.requiresOpenWeights)
+    };
+}
