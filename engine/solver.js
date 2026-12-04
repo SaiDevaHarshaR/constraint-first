@@ -29,30 +29,28 @@ export function getFailedConstraints(model, constraints, monthlyCost, estimatedL
     const failed = [];
     if (!isWithinBudget(monthlyCost, constraints.budget)){
         failed.push("Budget")
-        return failed;
+        
     }
         if (!meetsContext(model, constraints.requiredContext)){
         failed.push("requiredContext")
-        return failed;
+        
     }
         if (!meetsLatency(estimatedLatency, constraints.maxLatency)){
         failed.push("maxLatency")
-        return failed;
+        
     }
         if (!meetsQuality(model, constraints.minQuality)){
         failed.push("minQuality")
-        return failed;
+        
     }
         if (!meetsOpenWeights(model, constraints.requiresOpenWeights)){
         failed.push("requiresOpenWeights")
-        return failed;
+        
     }
-
-    // TODO: Check budget
-    // TODO: Check quality
-    // TODO: Check latency
-    // TODO: Check context
-    // TODO: Check open weights
-
     return failed;
+}
+
+export function getBudgetRelaxation(monthlyCost, budget) {
+    if (!isWithinBudget(monthlyCost, constraints.budget))
+    return monthlyCost - budget
 }
