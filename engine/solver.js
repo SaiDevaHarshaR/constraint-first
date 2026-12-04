@@ -23,3 +23,31 @@ export function satisfiesConstraints(model, constraints, monthlyCost, estimatedL
         && meetsContext(model, constraints.requiredContext) && meetsLatency(estimatedLatency, constraints.maxLatency) &&
         meetsOpenWeights(model, constraints.requiresOpenWeights) && meetsQuality(model, constraints.minQuality);
 }
+
+
+export function getFailedConstraints(model, constraints, monthlyCost, estimatedLatency) {
+    const failed = [];
+    if (isWithinBudget==false){
+        failed.push(monthlyCost)
+    }
+        if (meetsContext==false){
+        failed.push(constraints.requiredContext)
+    }
+        if (meetsLatency==false){
+        failed.push(estimatedLatency)
+    }
+        if (meetsQuality==false){
+        failed.push(constraints.minQuality)
+    }
+        if (meetsOpenWeights==false){
+        failed.push(constraints.open_weights)
+    }
+
+    // TODO: Check budget
+    // TODO: Check quality
+    // TODO: Check latency
+    // TODO: Check context
+    // TODO: Check open weights
+
+    return failed;
+}
