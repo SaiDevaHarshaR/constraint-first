@@ -7,3 +7,11 @@ export function calculateCost(model, inputTokens, outputTokens) {
 
     return inputCost + outputCost;
 }
+
+export function calculateLatency(model, outputTokens) {
+    // TODO: Convert TTFT into seconds
+    const ttft2secs = model.ttft_ms * 1000000
+    // TODO: Calculate generation time
+
+    // TODO: Return total latency in seconds
+}
