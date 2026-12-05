@@ -32,7 +32,6 @@ export function explainLatency(evaluatedModel, constraints) {
 }
 
 export function explainContext(evaluatedModel, constraints) {
-    // Extract model.context_window and requiredContext.
     const context_window = evaluatedModel.model.context_window;
     const requiredContext = constraints.requiredContext;
     if (context_window >= requiredContext) {
@@ -43,12 +42,11 @@ export function explainContext(evaluatedModel, constraints) {
     }
 }
 
-
 export function explainOpenWeights(evaluatedModel, constraints) {
-    // Extract model.open_weights
-    // Extract constraints.requiresOpenWeights
-
-    // Return success if the requirement is satisfied.
-
-    // Otherwise, explain why the model fails.
+    const open_weights = evaluatedModel.model.open_weights;
+    const required_open_weight = constraints.requiresOpenWeights;
+    if (open_weights || !required_open_weight) {
+        return "Good open_weight lil Chigga, smoke w**d everyday";
+    } 
+        return "This model does not provide open weights.";
 }
