@@ -9,7 +9,7 @@ export function explainBudget(evaluatedModel, constraints) {
     }
 }
 export function explainQuality(evaluatedModel, constraints) {
-    const quality_score = evaluatedModel.quality_score;
+    const quality_score = evaluatedModel.model.quality_score;
     const minQuality = constraints.minQuality;
     if (quality_score >= minQuality) {
         return "Good Quality lil Chigga, smoke w**d everyday";
