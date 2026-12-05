@@ -30,3 +30,15 @@ export function explainLatency(evaluatedModel, constraints) {
     return `Exceeds your latency limit by ${diff.toFixed(2)} seconds.`;
     }
 }
+
+export function explainContext(evaluatedModel, constraints) {
+    // Extract model.context_window and requiredContext.
+    const context_window = evaluatedModel.model.context_window;
+    const requiredContext = constraints.requiredContext;
+    if (context_window >= requiredContext) {
+        return "Good context_window lil Chigga, smoke w**d everyday";
+    } else {
+        const diff =  requiredContext - context_window;
+    return `Exceeds your latency limit by ${diff.toFixed(2)} seconds.`;
+    }
+}
