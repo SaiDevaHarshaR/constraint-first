@@ -117,3 +117,10 @@ export function evaluateAllModels(models, constraints, inputTokens, outputTokens
 export function getQualifiedModels(evaluatedModels) {
      return evaluatedModels.filter(model => model.qualified);
 }
+
+export function rankByCost(qualifiedModels) {
+    // TODO: Sort models from cheapest to most expensive
+    qualifiedModels.sort(models.calculateCost((a,b) => a-b));
+    return qualifiedModels
+    // Return sorted models without modifying the original array
+}
