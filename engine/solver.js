@@ -115,6 +115,5 @@ export function evaluateAllModels(models, constraints, inputTokens, outputTokens
 }
 
 export function getQualifiedModels(evaluatedModels) {
-    const allModels = models.filter(evaluatedModels=> evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens) == model.qualified);
-    return allModels
+     return evaluatedModels.filter(model => model.qualified);
 }
