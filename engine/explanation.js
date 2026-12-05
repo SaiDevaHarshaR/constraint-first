@@ -41,16 +41,13 @@ export function explainContext(evaluatedModel, constraints) {
     return `Context window falls short by ${diff.toLocaleString()} tokens.`;
     }
 }
-
-import { meetsOpenWeights } from "./solver.js";
-
 export function explainOpenWeights(evaluatedModel, constraints) {
     if (!constraints.requiresOpenWeights) {
         return "Open weights are not required.";
     }
 
     if (evaluatedModel.model.open_weights) {
-        return "Meets your open-weights requirement.";
+        return "Meets your open-weights requirement, lil Chigga, smoke w**d everyday";
     }
 
     return "This model does not provide open weights.";
