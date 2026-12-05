@@ -9,5 +9,5 @@ export function normalizeCost(monthlyCost, budget) {
 }
 
 export function normalizeLatency(estimatedLatency, maxLatency) {
-    return 1 - maxLatency - estimatedLatency / 10;
+    return 1 - estimatedLatency - maxLatency / 10;
 }
