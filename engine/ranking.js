@@ -33,3 +33,9 @@ export function rankModels(qualifiedModels, constraints, weights) {
         weightedScore: calculateWeightedScore(model, constraints, weights)
     })).sort((a, b) => b.weightedScore - a.weightedScore);
 }
+
+export function rankByQuality(qualifiedModels) {
+    return [...qualifiedModels].sort(
+        (a, b) => b.model.quality_score - a.model.quality_score
+    );
+}
