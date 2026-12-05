@@ -45,3 +45,10 @@ export function rankByLatency(qualifiedModels) {
         (a, b) => a.estimatedLatency - b.estimatedLatency
     );
 }
+
+export function validateWeights(weights) {
+    const values = [weights.quality, weights.cost, weights.latency];
+
+    return values.every(w => Number.isFinite(w) && w >= 0 && w <= 1)
+        && Math.abs(weights.quality + weights.cost + weights.latency - 1) < 0.000001;
+}
