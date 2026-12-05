@@ -10,3 +10,11 @@ export function dominates(a, b) {
 
     return noWorse && strictlyBetter;
 }
+
+export function getParetoFrontier(evaluatedModels) {
+    return evaluatedModels.filter(model => {
+        return !evaluatedModels.some(other =>
+            dominates(other, model)
+        );
+    });
+}
