@@ -30,11 +30,20 @@ export function validateConstraints(constraints) {
 export function validateWorkload(workload) {
     const errors = [];
 
-    // TODO 1: Validate inputTokens
+    if (!Number.isInteger(workload.inputTokens) ||
+        workload.inputTokens < 0) {
+        errors.push("Input tokens must be a non-negative integer.");
+    }
 
-    // TODO 2: Validate outputTokens
+    if (!Number.isInteger(workload.outputTokens) ||
+        workload.outputTokens < 0) {
+        errors.push("Output tokens must be a non-negative integer.");
+    }
 
-    // TODO 3: Validate avgResponseTokens
+    if (!Number.isInteger(workload.avgResponseTokens) ||
+        workload.avgResponseTokens <= 0) {
+        errors.push("Average response tokens must be a positive integer.");
+    }
 
     return errors;
 }
