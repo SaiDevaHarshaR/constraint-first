@@ -93,17 +93,11 @@ export function getRelaxations(model, constraints, monthlyCost, estimatedLatency
 import { calculateCost, calculateLatency } from "./calculator.js";
 
 export function evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens) {
-
     const monthlyCost = calculateCost(model, inputTokens, outputTokens);
-
     const estimatedLatency = calculateLatency(model, avgResponseTokens);
-
     const qualified = satisfiesConstraints(model, constraints, monthlyCost, estimatedLatency);
-
     const failedConstraints = getFailedConstraints(model, constraints, monthlyCost, estimatedLatency);
-
     const relaxations = getRelaxations(model, constraints, monthlyCost, estimatedLatency);
-
     return {
         model,
         monthlyCost,
@@ -112,4 +106,10 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
         failedConstraints,
         relaxations
     };
+}
+
+
+export function evaluateAllModels(models, constraints, inputTokens, outputTokens, avgResponseTokens) {
+    // TODO: Evaluate every model using .map()
+    // Return the array of evaluated models
 }
