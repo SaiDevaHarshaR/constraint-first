@@ -88,3 +88,19 @@ export function getRelaxations(model, constraints, monthlyCost, estimatedLatency
         openWeights: getOpenWeightRelaxation(model, constraints.requiresOpenWeights)
     };
 }
+
+
+import { calculateCost, calculateLatency } from "./calculator.js";
+export function evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens) {
+    // TODO 1: Calculate monthly cost
+    
+    // TODO 2: Calculate estimated latency
+
+    // TODO 3: Check whether all constraints pass
+
+    // TODO 4: Get failed constraints
+
+    // TODO 5: Get required relaxations
+
+    // TODO 6: Return everything as an object
+}
