@@ -93,14 +93,14 @@ export function getRelaxations(model, constraints, monthlyCost, estimatedLatency
 import { calculateCost, calculateLatency } from "./calculator.js";
 export function evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens) {
     // TODO 1: Calculate monthly cost
-    
+    calculateCost(model, inputTokens, outputTokens);
     // TODO 2: Calculate estimated latency
-
+    calculateLatency(model, outputTokens);
     // TODO 3: Check whether all constraints pass
-
+    satisfiesConstraints();
     // TODO 4: Get failed constraints
-
+    getFailedConstraints();
     // TODO 5: Get required relaxations
-
+    getRelaxations(model, constraints, monthlyCost, estimatedLatency);
     // TODO 6: Return everything as an object
 }
