@@ -26,3 +26,10 @@ export function calculateWeightedScore(evaluatedModel, constraints, weights) {
         normalize_latency * weights.latency
     );
 }
+
+export function rankModels(qualifiedModels, constraints, weights) {
+    return qualifiedModels.map(model => ({
+        ...model,
+        weightedScore: calculateWeightedScore(model, constraints, weights)
+    })).sort((a, b) => b.weightedScore - a.weightedScore);
+}
