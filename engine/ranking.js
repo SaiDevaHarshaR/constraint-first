@@ -1,5 +1,4 @@
 export function normalizeQuality(qualityScore) {
-    // TODO: Convert quality score to a 0–1 scale
     return qualityScore / 100;
 }
 
@@ -15,9 +14,7 @@ export function normalizeLatency(estimatedLatency, maxLatency) {
 export function calculateWeightedScore(evaluatedModel, constraints, weights) {
     const normalize_quality = normalizeQuality(evaluatedModel.model.quality_score)
     const normalize_cost = normalizeCost(evaluatedModel.monthlyCost, constraints.budget) 
-
     const normalize_latency = normalizeLatency(evaluatedModel.estimatedLatency, constraints.maxLatency)
-
     return (
         normalize_quality * weights.quality +
         normalize_cost *weights.cost +
