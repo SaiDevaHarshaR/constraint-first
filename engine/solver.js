@@ -110,6 +110,7 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
 
 
 export function evaluateAllModels(models, constraints, inputTokens, outputTokens, avgResponseTokens) {
-    // TODO: Evaluate every model using .map()
-    // Return the array of evaluated models
+    
+    const AllModels = models.map(model=> evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens));
+    return AllModels
 }
