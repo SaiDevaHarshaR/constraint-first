@@ -13,13 +13,11 @@ export function normalizeLatency(estimatedLatency, maxLatency) {
 }
 
 export function calculateWeightedScore(evaluatedModel, constraints, weights) {
-    // TODO 1: Normalize quality
     const normalize_quality = normalizeQuality(evaluatedModel.model.quality_score)
-    // TODO 2: Normalize cost
     const normalize_cost = normalizeCost(evaluatedModel.monthlyCost, constraints.budget) 
-    // TODO 3: Normalize latency
+
     const normalize_latency = normalizeLatency(evaluatedModel.estimatedLatency, constraints.maxLatency)
-    // TODO 4: Calculate and return weighted score
+
     return (
         normalize_quality * weights.quality +
         normalize_cost *weights.cost +
