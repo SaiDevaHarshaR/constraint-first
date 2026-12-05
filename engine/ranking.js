@@ -39,3 +39,9 @@ export function rankByQuality(qualifiedModels) {
         (a, b) => b.model.quality_score - a.model.quality_score
     );
 }
+
+export function rankByLatency(qualifiedModels) {
+    return [...qualifiedModels].sort(
+        (a, b) => a.estimatedLatency - b.estimatedLatency
+    );
+}
