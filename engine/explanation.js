@@ -8,3 +8,12 @@ export function explainBudget(evaluatedModel, constraints) {
         return `Exceeds your budget by $${diff.toFixed(2)}.`;
     }
 }
+
+export function explainQuality(evaluatedModel, constraints) {
+    // Extract quality_score and minQuality.
+
+    // If quality meets the requirement,
+    // return a success message.
+
+    // Otherwise, explain the quality shortfall.
+}
