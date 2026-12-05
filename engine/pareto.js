@@ -7,10 +7,8 @@ export function dominates(a, b) {
         a.model.quality_score > b.model.quality_score ||
         a.monthlyCost < b.monthlyCost ||
         a.estimatedLatency < b.estimatedLatency;
-
     return noWorse && strictlyBetter;
 }
-
 export function getParetoFrontier(evaluatedModels) {
     return evaluatedModels.filter(model => {
         return !evaluatedModels.some(other =>
