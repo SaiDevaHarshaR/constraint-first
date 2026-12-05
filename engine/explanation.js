@@ -42,3 +42,13 @@ export function explainContext(evaluatedModel, constraints) {
     return `Exceeds your latency limit by ${diff.toFixed(2)} seconds.`;
     }
 }
+
+
+export function explainOpenWeights(evaluatedModel, constraints) {
+    // Extract model.open_weights
+    // Extract constraints.requiresOpenWeights
+
+    // Return success if the requirement is satisfied.
+
+    // Otherwise, explain why the model fails.
+}
