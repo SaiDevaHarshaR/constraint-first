@@ -38,18 +38,19 @@ export function explainContext(evaluatedModel, constraints) {
         return "Good context_window lil Chigga, smoke w**d everyday";
     } else {
         const diff =  requiredContext - context_window;
-    return `Exceeds your latency limit by ${diff.toFixed(2)} seconds.`;
+    return `Context window falls short by ${diff.toLocaleString()} tokens.`;
     }
 }
 
 import { meetsOpenWeights } from "./solver.js";
 
 export function explainOpenWeights(evaluatedModel, constraints) {
-    if (meetsOpenWeights(
-        evaluatedModel.model,
-        constraints.requiresOpenWeights
-    )) {
-        return "Meets your open-weights requirement  lil Chigga, smoke w**d everyday.";
+    if (!constraints.requiresOpenWeights) {
+        return "Open weights are not required.";
+    }
+
+    if (evaluatedModel.model.open_weights) {
+        return "Meets your open-weights requirement.";
     }
 
     return "This model does not provide open weights.";
