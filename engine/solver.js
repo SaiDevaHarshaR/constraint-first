@@ -120,7 +120,7 @@ export function getQualifiedModels(evaluatedModels) {
 
 export function rankByCost(qualifiedModels) {
     // TODO: Sort models from cheapest to most expensive
-    qualifiedModels.sort(models.calculateCost((a,b) => a-b));
-    return qualifiedModels
-    // Return sorted models without modifying the original array
+     const copiedModels = [...qualifiedModels];
+    copiedModels.sort(evaluateModel.monthlyCost((a.monthlyCost, b.monthlyCost) => a - b);
+    return copiedModels;
 }
