@@ -5,5 +5,5 @@ export function normalizeQuality(qualityScore) {
 
 export function normalizeCost(monthlyCost, budget) {
     // TODO: Convert cost into a 0–1 score
-    return 1 - budget - monthlyCost
+    return 1 - budget / monthlyCost
 }
