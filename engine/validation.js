@@ -26,3 +26,15 @@ export function validateConstraints(constraints) {
 
     return errors;
 }
+
+export function validateWorkload(workload) {
+    const errors = [];
+
+    // TODO 1: Validate inputTokens
+
+    // TODO 2: Validate outputTokens
+
+    // TODO 3: Validate avgResponseTokens
+
+    return errors;
+}
