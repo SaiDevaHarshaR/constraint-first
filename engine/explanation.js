@@ -15,6 +15,6 @@ export function explainQuality(evaluatedModel, constraints) {
         return "Good Quality lil Chigga, smoke w**d everyday";
     } else {
         const diff =  minQuality - quality_score;
-        return ` Quality_score missing by $${diff.toFixed(2)}.`;
+    return `Falls short of your quality requirement by ${diff.toFixed(2)} points.`;
     }
 }
