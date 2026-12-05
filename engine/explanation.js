@@ -42,11 +42,15 @@ export function explainContext(evaluatedModel, constraints) {
     }
 }
 
+import { meetsOpenWeights } from "./solver.js";
+
 export function explainOpenWeights(evaluatedModel, constraints) {
-    const open_weights = evaluatedModel.model.open_weights;
-    const required_open_weight = constraints.requiresOpenWeights;
-    if (open_weights || !required_open_weight) {
-        return "Good open_weight lil Chigga, smoke w**d everyday";
-    } 
-        return "This model does not provide open weights.";
+    if (meetsOpenWeights(
+        evaluatedModel.model,
+        constraints.requiresOpenWeights
+    )) {
+        return "Meets your open-weights requirement  lil Chigga, smoke w**d everyday.";
+    }
+
+    return "This model does not provide open weights.";
 }
