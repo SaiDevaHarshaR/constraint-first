@@ -18,3 +18,15 @@ export function explainQuality(evaluatedModel, constraints) {
     return `Falls short of your quality requirement by ${diff.toFixed(2)} points.`;
     }
 }
+
+export function explainLatency(evaluatedModel, constraints) {
+    // Extract estimatedLatency and maxLatency.
+    const estimated_latency = evaluatedModel.estimatedLatency;
+    const max_latency = constraints.maxLatency;
+    if (max_latency >= estimated_latency) {
+        return "Good Latency lil Chigga, smoke w**d everyday";
+    } else {
+        const diff =  estimated_latency - max_latency;
+    return `Exceeds your latency limit by ${diff.toFixed(2)} seconds.`;
+    }
+}
