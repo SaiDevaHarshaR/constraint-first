@@ -52,3 +52,9 @@ export function validateWeights(weights) {
     return values.every(w => Number.isFinite(w) && w >= 0 && w <= 1)
         && Math.abs(weights.quality + weights.cost + weights.latency - 1) < 0.000001;
 }
+
+export const DEFAULT_WEIGHTS = {
+    quality: 0.4,
+    cost: 0.3,
+    latency: 0.3
+};
