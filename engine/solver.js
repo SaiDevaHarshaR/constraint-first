@@ -113,3 +113,8 @@ export function evaluateAllModels(models, constraints, inputTokens, outputTokens
     const allModels = models.map(model=> evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens));
     return allModels
 }
+
+export function getQualifiedModels(evaluatedModels) {
+    const allModels = models.filter(evaluatedModels=> evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens) == model.qualified);
+    return allModels
+}
