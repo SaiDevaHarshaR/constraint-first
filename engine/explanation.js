@@ -54,3 +54,13 @@ export function explainOpenWeights(evaluatedModel, constraints) {
 
     return "This model does not provide open weights.";
 }
+
+export function explainModel(evaluatedModel, constraints) {
+    return [
+        explainBudget(evaluatedModel, constraints),
+        explainQuality(evaluatedModel, constraints),
+        explainLatency(evaluatedModel, constraints),
+        explainContext(evaluatedModel, constraints),
+        explainOpenWeights(evaluatedModel, constraints)
+    ];
+}
