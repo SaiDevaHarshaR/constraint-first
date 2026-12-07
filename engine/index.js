@@ -4,6 +4,7 @@ import { evaluateAllModels } from "./solver.js";
 import { getQualifiedModels } from "./solver.js";
 import { rankModels } from "./ranking.js";
 import { getParetoFrontier } from "./pareto.js";
+import { explainModel } from "./explanation.js";
 export function runCalculator(models, constraints, workload, weights) {
 
     const errors = [
@@ -32,5 +33,9 @@ const qualifiedModels = getQualifiedModels(evaluatedModels);// TODO 1
 
 const rankedModels = rankModels(qualifiedModels, constraints, weights);// TODO 2
 
-const paretoFrontier = getParetoFrontier(evaluatedModels);// TODO 3
+const paretoFrontier = getParetoFrontier(qualifiedModels);// TODO 3
+const explainedModels = evaluatedModels.map(model => ({
+    ...model,
+    explanations: // TODO
+}));
 }
