@@ -27,4 +27,10 @@ export function runCalculator(models, constraints, workload, weights) {
     // Fill in the five arguments
     models, constraints, workload.inputTokens, workload.outputTokens, workload.avgResponseTokens
 );
+
+const qualifiedModels = ;// TODO 1
+
+const rankedModels = ;// TODO 2
+
+const paretoFrontier = ;// TODO 3
 }
