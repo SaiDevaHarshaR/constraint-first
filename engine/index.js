@@ -38,4 +38,10 @@ const explainedModels = evaluatedModels.map(model => ({
     ...model,
  explanations: explainModel(model, constraints)
 }));
+return {
+    success: true,
+    evaluatedModels: explainedModels,
+    rankedModels,
+    paretoFrontier
+};
 }
