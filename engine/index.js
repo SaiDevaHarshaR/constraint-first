@@ -1,7 +1,9 @@
 import { validateConstraints, validateWorkload } from "./validation.js";
 import { validateWeights } from "./ranking.js";
 import { evaluateAllModels } from "./solver.js";
-
+import { getQualifiedModels } from "./solver.js";
+import { rankModels } from "./ranking.js";
+import { getParetoFrontier } from "./pareto.js";
 export function runCalculator(models, constraints, workload, weights) {
 
     const errors = [
