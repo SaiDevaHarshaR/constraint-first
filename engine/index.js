@@ -32,5 +32,5 @@ const qualifiedModels = getQualifiedModels(evaluatedModels);// TODO 1
 
 const rankedModels = rankModels(qualifiedModels, constraints, weights);// TODO 2
 
-const paretoFrontier = getParetoFrontier();// TODO 3
+const paretoFrontier = getParetoFrontier(evaluatedModels);// TODO 3
 }
