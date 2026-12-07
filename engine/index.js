@@ -36,6 +36,6 @@ const rankedModels = rankModels(qualifiedModels, constraints, weights);// TODO 2
 const paretoFrontier = getParetoFrontier(qualifiedModels);// TODO 3
 const explainedModels = evaluatedModels.map(model => ({
     ...model,
-    explanations: // TODO
+ explanations: explainModel(model, constraints)
 }));
 }
