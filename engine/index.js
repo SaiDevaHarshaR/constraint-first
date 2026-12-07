@@ -21,4 +21,7 @@ export function runCalculator(models, constraints, workload, weights) {
     }
 
     // TODO: Evaluate all models
+    const evaluatedModels = evaluateAllModels(
+    // Fill in the five arguments
+);
 }
