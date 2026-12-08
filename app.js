@@ -9,6 +9,13 @@ form.addEventListener("submit", (event) => {
     event.preventDefault();
 
     // TODO 1: Collect constraints
+    const constraints = {
+    budget: document.getElementById("budget").valueAsNumber,
+    minQuality: document.getElementById(""),
+    maxLatency: ,
+    requiredContext: ,
+    requiresOpenWeights: document.getElementById("requireOpenWeights").checked
+};
 
     // TODO 2: Collect workload
 
