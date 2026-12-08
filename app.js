@@ -49,6 +49,10 @@ function renderResults(result) {
         container.appendChild(card);
     });
 }
+if (result.success) {
+    renderResults(result);
+    renderRejectedModels(result);
+}
 function renderRejectedModels(result) {
     const container = document.getElementById("results");
 
