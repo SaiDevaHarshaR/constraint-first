@@ -12,8 +12,8 @@ form.addEventListener("submit", (event) => {
     const constraints = {
     budget: document.getElementById("budget").valueAsNumber,
     minQuality: document.getElementById(""),
-    maxLatency: ,
-    requiredContext: ,
+    maxLatency: document.getElementById(""),
+    requiredContext: document.getElementById(""),
     requiresOpenWeights: document.getElementById("requireOpenWeights").checked
 };
 
