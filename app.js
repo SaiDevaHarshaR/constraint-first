@@ -23,3 +23,23 @@ form.addEventListener("submit", (event) => {
 const result = runCalculator(models, constraints, workload);
 console.log(result);
 });
+
+function renderResults(result) {
+    const container = document.getElementById("results");
+    container.replaceChildren();
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Recommended Models";
+    container.appendChild(heading);
+
+    result.rankedModels.forEach(item => {
+        const card = document.createElement("div");
+
+        card.textContent = `${item.model.name} |
+            Cost: $${item.monthlyCost.toFixed(2)} |
+            Quality: ${item.model.quality_score} |
+            Latency: ${item.estimatedLatency.toFixed(2)}s`;
+
+        container.appendChild(card);
+    });
+}
