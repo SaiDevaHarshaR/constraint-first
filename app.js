@@ -23,6 +23,7 @@ form.addEventListener("submit", (event) => {
 const result = runCalculator(models, constraints, workload);
 
 if (result.success) {
+    renderRejectedModels(result);
     renderResults(result);
 } else {
     document.getElementById("results").replaceChildren();
@@ -49,10 +50,7 @@ function renderResults(result) {
         container.appendChild(card);
     });
 }
-if (result.success) {
-    renderResults(result);
-    renderRejectedModels(result);
-}
+
 function renderRejectedModels(result) {
     const container = document.getElementById("results");
 
