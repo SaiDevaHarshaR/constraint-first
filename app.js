@@ -19,14 +19,6 @@ form.addEventListener("submit", (event) => {
     outputTokens: document.getElementById("outputTokens").valueAsNumber, // Read outputTokens
     avgResponseTokens: document.getElementById("avgRespTokens").valueAsNumber // Read avgRespTokens
 };
-
-
-});
-const constraints = {
-    budget: document.getElementById("budget").valueAsNumber,
-
-    // Complete the remaining properties
-};
-
 const result = runCalculator(models, constraints, workload);
 console.log(result);
+});
