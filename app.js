@@ -5,6 +5,7 @@ const form = document.getElementById("calculator-form");
 console.log("App.js loaded successfully");
 form.addEventListener("submit", (event) => {
     event.preventDefault();
+    document.getElementById("errors").textContent = "";
     console.log("Submit button clicked");
     const constraints = {
     budget: document.getElementById("budget").valueAsNumber,
@@ -104,4 +105,3 @@ function renderRejectedModels(result) {
         container.appendChild(card);
     });
 }
-
