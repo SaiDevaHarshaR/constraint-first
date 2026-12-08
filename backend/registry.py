@@ -23,3 +23,9 @@ def normalize_model(model):
         "output_tokens_per_second": None,
         "open_weights": None
     }
+
+async def get_normalized_models():
+    # TODO 1: Fetch all models.
+    # TODO 2: Normalize each model.
+    # TODO 3: Return the normalized list.
+    pass
