@@ -49,4 +49,20 @@ function renderResults(result) {
         container.appendChild(card);
     });
 }
+function renderRejectedModels(result) {
+    const container = document.getElementById("results");
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Rejected Models";
+    container.appendChild(heading);
+
+    result.unqualifiedModels.forEach(item => {
+        const card = document.createElement("div");
+
+        card.textContent = `${item.model.name} | 
+            Failed: ${item.failedConstraints.join(", ")}`;
+
+        container.appendChild(card);
+    });
+}
 
