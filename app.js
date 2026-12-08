@@ -112,3 +112,29 @@ function renderRejectedModels(result) {
         container.appendChild(card);
     });
 }
+
+const themeToggle = document.getElementById("theme-toggle");
+const root = document.documentElement;
+
+const savedTheme = localStorage.getItem("theme");
+
+root.dataset.theme = savedTheme ||
+    (window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark" : "light");
+
+function updateThemeButton() {
+    themeToggle.textContent =
+        root.dataset.theme === "dark"
+            ? "☀ Light mode"
+            : "☾ Dark mode";
+}
+
+themeToggle.addEventListener("click", () => {
+    root.dataset.theme =
+        root.dataset.theme === "dark" ? "light" : "dark";
+
+    localStorage.setItem("theme", root.dataset.theme);
+    updateThemeButton();
+});
+
+updateThemeButton();
