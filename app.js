@@ -21,3 +21,6 @@ const constraints = {
 
     // Complete the remaining properties
 };
+
+const result = runCalculator(models, constraints, workload);
+console.log(result);
