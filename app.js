@@ -21,6 +21,15 @@ form.addEventListener("submit", (event) => {
     avgResponseTokens: document.getElementById("avgRespTokens").valueAsNumber // Read avgRespTokens
 };
 const result = runCalculator(models, constraints, workload);
+
+if (result.success) {
+    renderResults(result);
+} else {
+    document.getElementById("results").replaceChildren();
+    document.getElementById("errors").textContent =
+        result.errors.join(" | ");
+}
+});
 function renderResults(result) {
     const container = document.getElementById("results");
     container.replaceChildren();
@@ -40,12 +49,4 @@ function renderResults(result) {
         container.appendChild(card);
     });
 }
-if (result.success) {
-    renderResults(result);
-} else {
-    document.getElementById("results").replaceChildren();
-    document.getElementById("errors").textContent =
-        result.errors.join(" | ");
-}
-});
 
