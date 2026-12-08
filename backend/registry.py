@@ -12,10 +12,8 @@ async def fetch_models():
 
 def normalize_model(model):
     # TODO 1: Extract the model name.
-    model_name = fetch_models()
     
-    # TODO 2: Rename context_length to context_window.
-    # TODO 3: Convert input price to price per million.
-    # TODO 4: Do the same for output price.
-    # TODO 5: Return the normalized dictionary.
-    pass
+    context_window = model_name.context_length
+    price_per_million = float(model_name.price) * 1_000_000
+    price_per_million_o = float(model_name.price) * 1_000_000
+    return {price_per_million, price_per_million_o}
