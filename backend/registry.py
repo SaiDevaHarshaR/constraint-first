@@ -16,4 +16,4 @@ def normalize_model(model):
     context_window = model["context_length"]
     price_per_million = float(model["pricing"]["prompt"]) * 1_000_000
     price_per_million_o = float(model["pricing"]["completion"]) * 1_000_000
-    return {context_window, price_per_million, price_per_million_o}
+    
