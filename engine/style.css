@@ -1,0 +1,109 @@
+/* Constraint First - modern, dependency-free UI */
+@layer reset, theme, layout, components, motion;
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  body, h1, h2, p { margin: 0; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+}
+@layer theme {
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9; --panel: #ffffff; --field: #f8f9fb;
+    --ink: #17191f; --muted: #626a78; --line: #dfe3e9;
+    --accent: #262831; --accent-ink: #fff; --glow: #cbd5e1;
+    --success: #087b58; --success-bg: #e8f8ef;
+    --danger: #b42318; --danger-bg: #fff1ef;
+    --shadow: 0 16px 48px #1820300b; --grid: #1a233009;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #090b12; --panel: #11151f; --field: #0c1019;
+      --ink: #f1f4fa; --muted: #a2adbf; --line: #293244;
+      --accent: #a9bcff; --accent-ink: #11172a; --glow: #6259ee;
+      --success: #82e8bc; --success-bg: #103126;
+      --danger: #ff9e9e; --danger-bg: #341c25;
+      --shadow: 0 18px 65px #0006; --grid: #b4c5ff08;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #090b12; --panel: #11151f; --field: #0c1019;
+    --ink: #f1f4fa; --muted: #a2adbf; --line: #293244;
+    --accent: #a9bcff; --accent-ink: #11172a; --glow: #6259ee;
+    --success: #82e8bc; --success-bg: #103126;
+    --danger: #ff9e9e; --danger-bg: #341c25;
+    --shadow: 0 18px 65px #0006; --grid: #b4c5ff08;
+  }
+}
+@layer layout {
+  body {
+    min-height: 100vh; max-width: 1120px; margin-inline: auto;
+    padding: 100px clamp(18px, 5vw, 64px) 64px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    color: var(--ink); background-color: var(--bg);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size: 36px 36px; line-height: 1.6;
+    isolation: isolate;
+  }
+  body::before {
+    content: ''; position: fixed; z-index: -1; pointer-events: none;
+    inset: 0; background: radial-gradient(ellipse at 75% 0%, color-mix(in srgb,var(--glow) 17%,transparent),transparent 48%);
+  }
+  h1 { font-size: clamp(2rem,5vw,3.8rem); line-height: 1.08; letter-spacing: -.065em; max-width: 760px; margin-bottom: 36px; text-wrap: balance; }
+  h2 { font-size: 1.35rem; letter-spacing: -.035em; margin: 30px 0 14px; }
+  #calculator-form {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 9px 24px; padding: clamp(20px,4vw,36px);
+    border: 1px solid var(--line); border-radius: 24px; background: var(--panel); box-shadow: var(--shadow);
+  }
+  /* Existing form uses alternating labels and inputs: keep each pair together. */
+  #calculator-form > label { grid-column: 1; align-self: center; }
+  #calculator-form > input { grid-column: 2; }
+  #calculator-form > button { grid-column: 1 / -1; margin-top: 20px; }
+  #results { display: grid; gap: 12px; margin-top: 24px; perspective: 1200px; }
+  @media(max-width: 560px) {
+    body { padding-top: 86px; }
+    #calculator-form { grid-template-columns: 1fr; gap: 8px; }
+    #calculator-form > label, #calculator-form > input { grid-column: 1; }
+    #calculator-form > label:not(:first-child) { margin-top: 9px; }
+  }
+}
+@layer components {
+  label { font-size: .88rem; font-weight: 600; color: var(--muted); }
+  input[type="number"] {
+    width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--field); color: var(--ink); font-variant-numeric: tabular-nums;
+    outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  input[type="number"]:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb,var(--accent) 15%,transparent); }
+  input[type="checkbox"] { appearance: none; width: 44px; height: 25px; border: 1px solid var(--line); background: var(--field); border-radius: 999px; position: relative; cursor: pointer; margin: 5px 0; transition: background .2s; }
+  input[type="checkbox"]::after { content: ''; position: absolute; width: 17px; height: 17px; top: 3px; left: 4px; border-radius: 50%; background: var(--muted); transition: transform .2s; }
+  input[type="checkbox"]:checked { background: var(--accent); }
+  input[type="checkbox"]:checked::after { transform: translateX(17px); background: var(--accent-ink); }
+  button { border: 1px solid transparent; border-radius: 12px; padding: 13px 20px; background: var(--accent); color: var(--accent-ink); font-weight: 650; transition: transform .2s, box-shadow .2s; }
+  button:hover { transform: translateY(-2px); box-shadow: 0 8px 24px color-mix(in srgb,var(--accent) 25%,transparent); }
+  button:active { transform: translateY(0) scale(.98); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  #errors:not(:empty) { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); padding: 15px; border-radius: 12px; margin-top: 16px; }
+  #results > div { padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); font-size: .95rem; overflow-wrap: anywhere; transition: transform .25s, border-color .25s; transform-style: preserve-3d; }
+  #results > div:hover { transform: translateY(-3px) rotateX(1deg); border-color: var(--muted); }
+  #results ul { color: var(--muted); padding-left: 22px; margin: 14px 0 0; }
+  #results li { margin-block: 5px; }
+  .pareto-badge { display: inline-block; padding: 4px 10px; margin: 6px; border-radius: 999px; background: var(--success-bg); color: var(--success); font-size: .75rem; font-weight: 700; }
+  .recommended-card { border-left: 3px solid var(--success) !important; }
+  .rejected-card { border-left: 3px solid var(--danger) !important; }
+  #theme-toggle { position: absolute; top: 24px; right: clamp(18px,5vw,64px); background: var(--panel); color: var(--ink); border: 1px solid var(--line); font-size: .8rem; padding: 8px 14px; box-shadow: var(--shadow); }
+  .hero-orb { position: absolute; right: 8%; top: 90px; width: 110px; aspect-ratio: 1; z-index: -1; pointer-events: none; border-radius: 28%; border: 1px solid color-mix(in srgb,var(--glow) 65%,transparent); background: linear-gradient(140deg, color-mix(in srgb,var(--glow) 45%,transparent),transparent); box-shadow: inset 0 0 28px color-mix(in srgb,var(--glow) 25%,transparent), 0 16px 40px color-mix(in srgb,var(--glow) 20%,transparent); }
+  @media(max-width: 760px) { .hero-orb { display: none; } }
+}
+@layer motion {
+  @keyframes enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes orbit { 0%,100% { transform: perspective(400px) rotateX(25deg) rotateY(-25deg) rotateZ(12deg) translateY(0); } 50% { transform: perspective(400px) rotateX(45deg) rotateY(25deg) rotateZ(22deg) translateY(-12px); } }
+  h1, #calculator-form { animation: enter .55s ease-out both; }
+  #calculator-form { animation-delay: .08s; }
+  #results > div { animation: enter .35s ease-out both; }
+  .hero-orb { animation: orbit 8s ease-in-out infinite; }
+  @media(prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+}
