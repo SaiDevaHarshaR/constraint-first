@@ -51,7 +51,6 @@ function renderResults(result) {
         container.appendChild(card);
     });
 }
-
 function renderRejectedModels(result) {
     const container = document.getElementById("results");
 
@@ -62,34 +61,47 @@ function renderRejectedModels(result) {
     result.unqualifiedModels.forEach(item => {
         const card = document.createElement("div");
 
-        card.textContent = `${item.model.name} | 
+        card.textContent = `${item.model.name} |
             Failed: ${item.failedConstraints.join(", ")}`;
+
+        // Explanations
+        const list = document.createElement("ul");
+
+        item.explanations.forEach(explanation => {
+            const li = document.createElement("li");
+            li.textContent = explanation;
+            list.appendChild(li);
+        });
+
+        card.appendChild(list);
+
+        // Constraint relaxation
         const suggestions = document.createElement("ul");
-const r = item.relaxations;
+        const r = item.relaxations;
 
-if (r.budget > 0) {
-    const li = document.createElement("li");
-    li.textContent = `Increase budget by $${r.budget.toFixed(2)}`;
-    suggestions.appendChild(li);
-}
+        function addSuggestion(message) {
+            const li = document.createElement("li");
+            li.textContent = message;
+            suggestions.appendChild(li);
+        }
 
-if (r.quality > 0) {
-    const li = document.createElement("li");
-    li.textContent = `Reduce minimum quality by ${r.quality} points`;
-    suggestions.appendChild(li);
-}
+        if (r.budget > 0)
+            addSuggestion(`Increase budget by $${r.budget.toFixed(2)}`);
 
-card.appendChild(suggestions);
+        if (r.quality > 0)
+            addSuggestion(`Reduce minimum quality by ${r.quality} points`);
+
+        if (r.latency > 0)
+            addSuggestion(`Increase latency limit by ${r.latency.toFixed(2)}s`);
+
+        if (r.context > 0)
+            addSuggestion(`Reduce context requirement by ${r.context} tokens`);
+
+        if (item.failedConstraints.includes("requiresOpenWeights"))
+            addSuggestion("Allow closed-weight models.");
+
+        card.appendChild(suggestions);
         container.appendChild(card);
     });
-    const list = document.createElement("ul");
-
-    item.explanations.forEach(explanation => {
-        const li = document.createElement("li");
-        li.textContent = explanation;
-        list.appendChild(li);
-    });
-
-    card.appendChild(list);
 }
 
