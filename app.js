@@ -16,3 +16,8 @@ form.addEventListener("submit", (event) => {
 
     // TODO 4: Print results to console
 });
+const constraints = {
+    budget: document.getElementById("budget").valueAsNumber,
+
+    // Complete the remaining properties
+};
