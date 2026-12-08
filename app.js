@@ -1,140 +1,24 @@
-import { runCalculator } from "./engine/index.js";
-const response = await fetch("./data/models.json");
-const models = await response.json();
-const form = document.getElementById("calculator-form");
-console.log("App.js loaded successfully");
-form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    document.getElementById("errors").textContent = "";
-    console.log("Submit button clicked");
-    const constraints = {
-    budget: document.getElementById("budget").valueAsNumber,
-    minQuality: document.getElementById("quality").valueAsNumber,
-    maxLatency: document.getElementById("maxLatency").valueAsNumber,
-    requiredContext: document.getElementById("requiredContext").valueAsNumber,
-    requiresOpenWeights: document.getElementById("requireOpenWeights").checked
-};
-
-    // TODO 2: Collect workload
-    const workload = {
-    inputTokens: document.getElementById("inputTokens").valueAsNumber, // Read inputTokens
-    outputTokens: document.getElementById("outputTokens").valueAsNumber, // Read outputTokens
-    avgResponseTokens: document.getElementById("avgRespTokens").valueAsNumber // Read avgRespTokens
-};
-const result = runCalculator(models, constraints, workload);
-
-if (result.success) {
-    renderResults(result);
-    renderRejectedModels(result);
-  
-} else {
-    document.getElementById("results").replaceChildren();
-    document.getElementById("errors").textContent =
-        result.errors.join(" | ");
-}
-});
-function renderResults(result) {
-    const container = document.getElementById("results");
-    container.replaceChildren();
-
-    const heading = document.createElement("h2");
-    heading.textContent = "Recommended Models";
-    container.appendChild(heading);
-    const paretoIds = new Set(
-    result.paretoFrontier.map(item => item.model.id)
-);
-    result.rankedModels.forEach(item => {
-        const card = document.createElement("div");
-
-        card.textContent = `${item.model.name} |
-            Cost: $${item.monthlyCost.toFixed(2)} |
-            Quality: ${item.model.quality_score} |
-            Latency: ${item.estimatedLatency.toFixed(2)}s`;
-        if (paretoIds.has(item.model.id)) {
-    const badge = document.createElement("span");
-    badge.textContent = " | Pareto Optimal";
-    badge.className = "pareto-badge";
-    card.appendChild(badge);
-}
-        container.appendChild(card);
-    });
-}
-function renderRejectedModels(result) {
-    const container = document.getElementById("results");
-
-    const heading = document.createElement("h2");
-    heading.textContent = "Rejected Models";
-    container.appendChild(heading);
-
-    result.unqualifiedModels.forEach(item => {
-        const card = document.createElement("div");
-
-        card.textContent = `${item.model.name} |
-            Failed: ${item.failedConstraints.join(", ")}`;
-
-        // Explanations
-        const list = document.createElement("ul");
-
-        item.explanations.forEach(explanation => {
-            const li = document.createElement("li");
-            li.textContent = explanation;
-            list.appendChild(li);
-        });
-
-        card.appendChild(list);
-
-        // Constraint relaxation
-        const suggestions = document.createElement("ul");
-        const r = item.relaxations;
-
-        function addSuggestion(message) {
-            const li = document.createElement("li");
-            li.textContent = message;
-            suggestions.appendChild(li);
-        }
-
-        if (r.budget > 0)
-            addSuggestion(`Increase budget by $${r.budget.toFixed(2)}`);
-
-        if (r.quality > 0)
-            addSuggestion(`Reduce minimum quality by ${r.quality} points`);
-
-        if (r.latency > 0)
-            addSuggestion(`Increase latency limit by ${r.latency.toFixed(2)}s`);
-
-        if (r.context > 0)
-            addSuggestion(`Reduce context requirement by ${r.context} tokens`);
-
-        if (item.failedConstraints.includes("requiresOpenWeights"))
-            addSuggestion("Allow closed-weight models.");
-
-        card.appendChild(suggestions);
-        container.appendChild(card);
-    });
-}
-
-const themeToggle = document.getElementById("theme-toggle");
-const root = document.documentElement;
-
-const savedTheme = localStorage.getItem("theme");
-
-root.dataset.theme = savedTheme ||
-    (window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark" : "light");
-
-function updateThemeButton() {
-    themeToggle.textContent =
-        root.dataset.theme === "dark"
-            ? "☀ Light mode"
-            : "☾ Dark mode";
-}
-
-themeToggle.addEventListener("click", () => {
-    root.dataset.theme =
-        root.dataset.theme === "dark" ? "light" : "dark";
-
-    localStorage.setItem("theme", root.dataset.theme);
-    updateThemeButton();
-});
-
-updateThemeButton();
+import {runCalculator} from './engine/index.js';
+const $=id=>document.getElementById(id), form=$('calculator-form'), plot=$('plot');
+let models=[], result, constraints, view='cq', angle=35, elevation=25;
+const root=document.documentElement;
+let theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+try{theme=localStorage.getItem('theme')||theme}catch{}
+function setTheme(t){root.dataset.theme=t==='dark'?'dark':'light';$('theme-toggle').textContent=t==='dark'?'☀ Light mode':'☾ Dark mode';try{localStorage.setItem('theme',t)}catch{}}
+setTheme(theme);$('theme-toggle').onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark');
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+const svg=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n};
+const money=n=>'$'+n.toFixed(2), seconds=n=>n.toFixed(2)+'s';
+const status=m=>result.paretoFrontier.some(p=>p.model.id===m.model.id)?'optimal':m.qualified?'qualified':'rejected';
+const info=m=>`${m.model.name} | ${money(m.monthlyCost)} / month | Quality ${m.model.quality_score} | ${seconds(m.estimatedLatency)} | ${status(m)==='optimal'?'Pareto optimal':m.qualified?'Qualified':'Rejected'}`;
+function attachPoint(n,m){n.setAttribute('tabindex','0');n.setAttribute('aria-label',info(m));n.append(svg('title',{},info(m)));const show=()=>{$('point-detail').textContent=info(m)};n.addEventListener('mouseenter',show);n.addEventListener('focus',show);n.addEventListener('click',show);n.addEventListener('mousemove',e=>{let t=plot.querySelector('.tooltip');if(!t){t=el('div',undefined,'tooltip');plot.append(t)}t.textContent=info(m).replaceAll(' | ','\n');const r=plot.getBoundingClientRect();t.style.left=Math.max(0,Math.min(e.clientX-r.left+12,plot.clientWidth-t.offsetWidth-4))+'px';t.style.top=Math.max(0,Math.min(e.clientY-r.top+12,plot.clientHeight-t.offsetHeight-4))+'px'});n.addEventListener('mouseleave',()=>plot.querySelector('.tooltip')?.remove())}
+const metrics={c:{name:'Monthly cost ($)',value:m=>m.monthlyCost,limit:()=>constraints.budget,fmt:v=>'$'+Number(v.toPrecision(3)),high:false},q:{name:'Quality / 100',value:m=>m.model.quality_score,limit:()=>constraints.minQuality,fmt:v=>String(Math.round(v)),high:true},l:{name:'Response latency (s)',value:m=>m.estimatedLatency,limit:()=>constraints.maxLatency,fmt:v=>Number(v.toPrecision(3))+'s',high:false}};
+function maxFor(k){return k==='q'?100:Math.max(.01,metrics[k].limit(),...result.evaluatedModels.map(metrics[k].value))*1.12}
+function scatter(){const [a,b]=view, x=metrics[a],y=metrics[b], mx=maxFor(a),my=maxFor(b), W=640,H=350,L=76,R=610,T=18,B=285;const X=v=>L+v/mx*(R-L),Y=v=>B-v/my*(B-T);const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'group','aria-label':`${x.name} versus ${y.name}`});const xl=X(x.limit()),yl=Y(y.limit());s.append(svg('rect',{x:x.high?xl:L,y:y.high?T:yl,width:x.high?R-xl:xl-L,height:y.high?yl-T:B-yl,fill:'var(--region)'}));for(let i=0;i<=4;i++){const xx=L+(R-L)*i/4,yy=B-(B-T)*i/4;s.append(svg('line',{x1:xx,y1:T,x2:xx,y2:B,class:'gridline'}),svg('line',{x1:L,y1:yy,x2:R,y2:yy,class:'gridline'}),svg('text',{x:xx,y:B+20,'text-anchor':'middle'},x.fmt(mx*i/4)),svg('text',{x:L-10,y:yy+4,'text-anchor':'end'},y.fmt(my*i/4)))}s.append(svg('line',{x1:xl,x2:xl,y1:T,y2:B,class:'limit'}),svg('line',{x1:L,x2:R,y1:yl,y2:yl,class:'limit'}),svg('text',{x:(L+R)/2,y:335,'text-anchor':'middle'},x.name),svg('text',{transform:`translate(15 ${(T+B)/2}) rotate(-90)`,'text-anchor':'middle'},y.name));for(const m of result.evaluatedModels){const n=svg('circle',{cx:X(x.value(m)),cy:Y(y.value(m)),r:status(m)==='optimal'?7:5.5,class:'point '+status(m)});attachPoint(n,m);s.append(n)}plot.append(s);$('chart-note').textContent=`Dashed lines: ${x.name} ${x.fmt(x.limit())}; ${y.name} ${y.fmt(y.limit())}. Shading represents only the two plotted constraints; colors use all constraints.`}
+function bars(){const max=maxFor('c');for(const m of [...result.evaluatedModels].sort((a,b)=>a.monthlyCost-b.monthlyCost)){const row=el('div',undefined,'bar-row'),track=el('div',undefined,'bar-track'),fill=el('div',undefined,'bar-fill '+status(m)),limit=el('div',undefined,'bar-limit');fill.style.width=m.monthlyCost/max*100+'%';limit.style.left=constraints.budget/max*100+'%';row.tabIndex=0;row.title=info(m);row.onfocus=row.onmouseenter=()=>{$('point-detail').textContent=info(m)};track.append(fill,limit);row.append(el('span',m.model.name),track,el('span',money(m.monthlyCost)));plot.append(row)}$('chart-note').textContent=`Dashed line: monthly budget ${money(constraints.budget)}. Bar lengths represent actual estimated costs.`}
+function three(){const controls=el('div',undefined,'rotation');for(const [label,min,max,val,cb] of [['Rotate',-180,180,angle,v=>angle=v],['Tilt',-60,60,elevation,v=>elevation=v]]){const l=el('label',label+' '),r=el('input');r.type='range';r.min=min;r.max=max;r.value=val;r.setAttribute('aria-label',label);r.oninput=()=>{cb(+r.value);draw3()};l.append(r);controls.append(l)}plot.append(controls);const host=el('div');plot.append(host);function draw3(){host.replaceChildren();const s=svg('svg',{viewBox:'0 0 640 370','aria-label':'Rotatable three dimensional model tradeoffs'}),a=angle*Math.PI/180,e=elevation*Math.PI/180;function p(x,y,z){x-=.5;y-=.5;z-=.5;const u=x*Math.cos(a)-z*Math.sin(a),v=x*Math.sin(a)+z*Math.cos(a);return [320+u*235,180-(y*Math.cos(e)-v*Math.sin(e))*235]}function line(a,b,cls='gridline'){const [x1,y1]=p(...a),[x2,y2]=p(...b);s.append(svg('line',{x1,y1,x2,y2,class:cls}))}for(const x of [0,1])for(const y of [0,1])line([x,y,0],[x,y,1]);for(const x of [0,1])for(const z of [0,1])line([x,0,z],[x,1,z]);for(const y of [0,1])for(const z of [0,1])line([0,y,z],[1,y,z]);const maxC=maxFor('c'),maxL=maxFor('l');const limits=[constraints.budget/maxC,constraints.minQuality/100,constraints.maxLatency/maxL];const [cx,qy,lz]=limits;for(const x of [0,cx])for(const y of [qy,1])line([x,y,0],[x,y,lz],'limit');for(const x of [0,cx])for(const z of [0,lz])line([x,qy,z],[x,1,z],'limit');for(const y of [qy,1])for(const z of [0,lz])line([0,y,z],[cx,y,z],'limit');for(const m of result.evaluatedModels){const [x,y]=p(m.monthlyCost/maxC,m.model.quality_score/100,m.estimatedLatency/maxL);const n=svg('circle',{cx:x,cy:y,r:status(m)==='optimal'?8:6,class:'point '+status(m)});attachPoint(n,m);s.append(n)}host.append(s)}draw3();$('chart-note').textContent=`3D coordinates: cost (0–${money(maxFor('c'))}), quality (0–100), latency (0–${seconds(maxFor('l'))}). Dashed box = three visible constraints. Rotate and tilt to inspect; point colors include context and open weights.`}
+function renderChart(){plot.replaceChildren();$('point-detail').textContent='Hover or focus a model to inspect its metrics.';if(!result)return;if(view==='bars')bars();else if(view==='3d')three();else scatter()}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderChart()});
+function renderResults(){const box=$('results');box.replaceChildren();for(const [label,items] of [['Recommended models',result.rankedModels],['Rejected models',result.unqualifiedModels]]){const head=el('div',undefined,'result-head');head.append(el('h2',label),el('span',String(items.length),'tag'));box.append(head);if(!items.length)box.append(el('p',label==='Recommended models'?'No model meets every constraint. Review suggested changes below.':'No rejected models.'));for(const m of items){const card=el('article',undefined,'panel result-card'),top=el('div',undefined,'result-top'),name=el('h3',m.model.name),tag=el('span',status(m)==='optimal'?'Pareto optimal':m.qualified?'Qualified':'Rejected','tag '+(m.qualified?'good':''));top.append(name,tag);const grid=el('div',undefined,'metrics');for(const [label,val] of [['Monthly cost',money(m.monthlyCost)],['Quality',String(m.model.quality_score)],['Latency',seconds(m.estimatedLatency)]]){const cell=el('div');cell.append(el('span',label),el('strong',val));grid.append(cell)}card.append(top,grid);const detail=el('details'),list=el('ul');detail.append(el('summary',m.qualified?'Why this model qualifies':'Failed constraints & suggested changes'));const messages=[];if(m.qualified){messages.push('Meets all configured constraints.')}else{messages.push('Failed: '+m.failedConstraints.join(', '));const r=m.relaxations;if(r.budget>0)messages.push('Increase budget by '+money(r.budget));if(r.quality>0)messages.push('Reduce minimum quality by '+r.quality+' points');if(r.latency>0)messages.push('Increase latency limit by '+seconds(r.latency));if(r.context>0)messages.push('Reduce context requirement by '+r.context+' tokens');if(m.failedConstraints.includes('requiresOpenWeights'))messages.push('Allow closed-weight models.');messages.push('All listed changes are needed together for this model to qualify.')}for(const text of messages)list.append(el('li',text));detail.append(list);card.append(detail);box.append(card)}}}
+function run(){ $('errors').textContent='';constraints={budget:$('budget').valueAsNumber,minQuality:$('quality').valueAsNumber,maxLatency:$('maxLatency').valueAsNumber,requiredContext:$('requiredContext').valueAsNumber,requiresOpenWeights:$('requireOpenWeights').checked};const workload={inputTokens:$('inputTokens').valueAsNumber,outputTokens:$('outputTokens').valueAsNumber,avgResponseTokens:$('avgRespTokens').valueAsNumber};try{const next=runCalculator(models,constraints,workload);if(!next.success)throw Error(next.errors.join(' | '));result=next;for(const [id,items] of [['evaluated',result.evaluatedModels],['qualified',result.qualifiedModels],['pareto',result.paretoFrontier]])$(id).textContent=items.length;renderChart();renderResults()}catch(e){result=null;$('errors').textContent=e.message;plot.replaceChildren();$('results').replaceChildren();$('chart-note').textContent='';$('point-detail').textContent='';for(const id of ['evaluated','qualified','pareto'])$(id).textContent='—'}}
+form.addEventListener('submit',e=>{e.preventDefault();run()});let timer;form.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(models.length&&form.checkValidity())run()},220)});try{const response=await fetch('./data/models.json');if(!response.ok)throw Error('Could not load model catalog: HTTP '+response.status);models=await response.json();if(!Array.isArray(models)||!models.length)throw Error('Model catalog must contain at least one model.');run()}catch(e){$('errors').textContent=e.message}
