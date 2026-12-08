@@ -2,8 +2,6 @@ import { runCalculator } from "./engine/index.js";
 const response = await fetch("./data/models.json");
 const models = await response.json();
 const form = document.getElementById("calculator-form");
-import { runCalculator } from "./engine/index.js";
-
 console.log("App.js loaded successfully");
 form.addEventListener("submit", (event) => {
     event.preventDefault();
