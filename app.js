@@ -20,4 +20,5 @@ form.addEventListener("submit", (event) => {
     avgResponseTokens: document.getElementById("avgRespTokens").valueAsNumber // Read avgRespTokens
 };
 const result = runCalculator(models, constraints, workload);
+console.log(result);
 });
