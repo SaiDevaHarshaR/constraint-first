@@ -21,7 +21,7 @@ form.addEventListener("submit", (event) => {
     const workload = {
     inputTokens: document.getElementById("inputTokens").valueAsNumber, // Read inputTokens
     outputTokens: document.getElementById("oututTokens").valueAsNumber, // Read outputTokens
-    avgResponseTokens: document.getElementById("").valueAsNumber // Read avgRespTokens
+    avgResponseTokens: document.getElementById("avgRespTokens").valueAsNumber // Read avgRespTokens
 };
 
     // TODO 3: Call runCalculator()
