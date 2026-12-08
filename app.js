@@ -64,7 +64,22 @@ function renderRejectedModels(result) {
 
         card.textContent = `${item.model.name} | 
             Failed: ${item.failedConstraints.join(", ")}`;
+        const suggestions = document.createElement("ul");
+const r = item.relaxations;
 
+if (r.budget > 0) {
+    const li = document.createElement("li");
+    li.textContent = `Increase budget by $${r.budget.toFixed(2)}`;
+    suggestions.appendChild(li);
+}
+
+if (r.quality > 0) {
+    const li = document.createElement("li");
+    li.textContent = `Reduce minimum quality by ${r.quality} points`;
+    suggestions.appendChild(li);
+}
+
+card.appendChild(suggestions);
         container.appendChild(card);
     });
     const list = document.createElement("ul");
