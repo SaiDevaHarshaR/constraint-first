@@ -7,6 +7,7 @@ import { runCalculator } from "./engine/index.js";
 console.log("App.js loaded successfully");
 form.addEventListener("submit", (event) => {
     event.preventDefault();
+    console.log("Submit button clicked");
     const constraints = {
     budget: document.getElementById("budget").valueAsNumber,
     minQuality: document.getElementById("quality").valueAsNumber,
