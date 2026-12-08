@@ -67,5 +67,14 @@ function renderRejectedModels(result) {
 
         container.appendChild(card);
     });
+    const list = document.createElement("ul");
+
+    item.explanations.forEach(explanation => {
+        const li = document.createElement("li");
+        li.textContent = explanation;
+        list.appendChild(li);
+    });
+
+    card.appendChild(list);
 }
 
