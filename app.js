@@ -40,7 +40,9 @@ function renderResults(result) {
     const heading = document.createElement("h2");
     heading.textContent = "Recommended Models";
     container.appendChild(heading);
-
+    const paretoIds = new Set(
+    result.paretoFrontier.map(item => item.model.id)
+);
     result.rankedModels.forEach(item => {
         const card = document.createElement("div");
 
@@ -48,7 +50,12 @@ function renderResults(result) {
             Cost: $${item.monthlyCost.toFixed(2)} |
             Quality: ${item.model.quality_score} |
             Latency: ${item.estimatedLatency.toFixed(2)}s`;
-
+        if (paretoIds.has(item.model.id)) {
+    const badge = document.createElement("span");
+    badge.textContent = " | Pareto Optimal";
+    badge.className = "pareto-badge";
+    card.appendChild(badge);
+}
         container.appendChild(card);
     });
 }
