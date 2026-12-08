@@ -23,8 +23,9 @@ form.addEventListener("submit", (event) => {
 const result = runCalculator(models, constraints, workload);
 
 if (result.success) {
-    renderRejectedModels(result);
     renderResults(result);
+    renderRejectedModels(result);
+  
 } else {
     document.getElementById("results").replaceChildren();
     document.getElementById("errors").textContent =
