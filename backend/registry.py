@@ -16,3 +16,4 @@ def normalize_model(model):
     # TODO 3: Convert input price to price per million.
     # TODO 4: Do the same for output price.
     # TODO 5: Return the normalized dictionary.
+    pass
