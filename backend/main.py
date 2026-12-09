@@ -14,7 +14,6 @@ app.add_middleware(
 )
 from pydantic import BaseModel, Field
 from gateway import compare_models
-
 class CompareRequest(BaseModel):
     model_ids: list[str] = Field(min_length=2, max_length=6)
     prompt: str = Field(min_length=1, max_length=4000)
@@ -32,3 +31,15 @@ async def get_models():
         }
     except httpx.HTTPError:
         raise HTTPException(status_code=502, detail="Unable to fetch model registry.")
+
+@app.post("/compare")
+async def compare(request: CompareRequest):
+
+    # TODO 1: Call compare_models() using
+    # request.model_ids and request.prompt
+
+    # TODO 2: Return a dictionary containing
+    # "count" and "results"
+
+
+    pass
