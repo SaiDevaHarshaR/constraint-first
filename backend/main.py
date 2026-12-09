@@ -21,7 +21,7 @@ async def get_cached_models():
     if cached_models and cached_models < CACHE_TTL:
         return cached_models
     else:
-        nm = get_normalized_models()
+        nm = await get_normalized_models()
     # TODO 4: Otherwise, fetch normalized models.
     cached_models = nm["cache"]
     # TODO 5: Update the cache and timestamp.
