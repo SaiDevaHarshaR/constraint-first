@@ -1,6 +1,7 @@
 import httpx
 import registry
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(title="Constraint First API", version="1.0.0")
 @app.get("/health")
 def health():
