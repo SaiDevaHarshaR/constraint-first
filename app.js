@@ -119,3 +119,13 @@ $('copy-decision').onclick=async()=>{try{await navigator.clipboard.writeText(dec
 $('export').onclick=()=>{if(!result)return;const payload={exportedAt:new Date().toISOString(),constraints,workload,weights,result,unrated:partialModels,scenario:{trafficMultiplier:+$('traffic-multiplier').value,assumedSuccessRate:+$('success-rate').value/100},note:'Estimates; demo data is fictional; public catalog prices may change.'};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='constraint-decision.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 
 try{const response=await fetch('./data/models.json');if(!response.ok)throw Error('Could not load local model catalog (HTTP '+response.status+')');const local=await response.json();if(!Array.isArray(local))throw Error('Model catalog must be an array.');models=local.filter(validBase);try{const saved=JSON.parse(localStorage.getItem('constraint-custom-v4')||'[]');if(Array.isArray(saved))for(const m of saved.filter(validBase))models=models.filter(x=>x.id!==m.id).concat(m)}catch{}run();if(result){for(const m of [...result.rankedModels,...result.unqualifiedModels,...partialModels].slice(0,2))selected.add(m.model.id);renderCompare();}}catch(e){clearAnalysis(e.message);$('data-state').textContent='Local catalog unavailable';}
+async function fetchPublicModels() {
+    const response = await fetch("http://localhost:8000/models");
+
+    if (!response.ok) {
+        throw new Error("Unable to load model registry");
+    }
+
+    const data = await response.json();
+    return data.models;
+}
