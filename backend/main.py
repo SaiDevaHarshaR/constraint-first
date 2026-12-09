@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from registry import fetch_models
+from registry import fetch_models,get_normalized_models
 app = FastAPI(title="Constraint First API")
 @app.get("/health")
 def health():
@@ -8,7 +8,7 @@ def health():
 
 @app.get("/models")
 async def get_models():
-    models = await fetch_models()
+    models = await get_normalized_models()
 
     return {
         "count": len(models),
