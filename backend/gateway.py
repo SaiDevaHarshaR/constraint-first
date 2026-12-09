@@ -54,4 +54,20 @@ async def compare_models(model_ids, prompt):
         return_exceptions=True
     )
 
-    return results
+    formatted_results = []
+
+    for model_id, result in zip(model_ids, results):
+
+        if isinstance(result, Exception):
+            # TODO: Append an error dictionary
+            error = ('model', 'success': 'false', 'error')
+            formatted_results.update(error)
+
+            # containing model, success=False, error
+            pass
+
+        else:
+            # TODO: Add success=True to the result
+            # and append it
+            pass
+    return formatted_results
