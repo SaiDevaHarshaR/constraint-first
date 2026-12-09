@@ -37,9 +37,7 @@ async def compare(request: CompareRequest):
 
     # TODO 1: Call compare_models() using
     # request.model_ids and request.prompt
-
+    cm = await compare_models(request.model_ids, request.prompt)
     # TODO 2: Return a dictionary containing
     # "count" and "results"
-
-
-    pass
+    return {cm.count, cm.results}
