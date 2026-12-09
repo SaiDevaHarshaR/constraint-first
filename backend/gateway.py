@@ -60,7 +60,7 @@ async def compare_models(model_ids, prompt):
 
         if isinstance(result, Exception):
             # TODO: Append an error dictionary
-            error = {'model': model_id, 'success': 'False' , 'error': error}
+            error = {'model': model_id, 'success': 'False' , 'error': "Model request failed."}
             formatted_results.append(error)
 
             # containing model, success=False, error
