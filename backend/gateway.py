@@ -45,7 +45,7 @@ async def compare_models(model_ids, prompt):
     formatted_results = []
     for model_id, result in zip(model_ids, results):
         if isinstance(result, Exception):
-            error = {'model': model_id, 'success': 'False' , 'error': "Model request failed."}
+            error = {'model': model_id, 'success': False, 'error': "Model request failed."}
             formatted_results.append(error)
         else:
             result["success"] = True
