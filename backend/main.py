@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from registry import fetch_models,get_normalized_models
+from registry import get_normalized_models
 app = FastAPI(title="Constraint First API")
 @app.get("/health")
 def health():
@@ -11,3 +11,26 @@ async def get_models():
         "count": len(models),
         "models": models
     }
+
+import time
+
+cached_models = None
+last_fetched = 0
+CACHE_TTL = 300
+
+
+async def get_cached_models():
+    global cached_models, last_fetched
+
+    # TODO 1: Get current monotonic time.
+
+    # TODO 2: Check if cached data exists
+    # and is younger than CACHE_TTL.
+
+    # TODO 3: If valid, return cached data.
+
+    # TODO 4: Otherwise, fetch normalized models.
+
+    # TODO 5: Update the cache and timestamp.
+
+    # TODO 6: Return the cached models.
