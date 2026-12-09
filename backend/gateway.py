@@ -32,15 +32,13 @@ async def call_model(model_id, prompt):
         r_post.raise_for_status()
         data = r_post.json()
     latency = time.perf_counter() - start
-    # TODO 1: Create an httpx.AsyncClient
+    usage = data.get("usage") or {}
 
-    # TODO 2: Send POST request with headers
-    # and json=payload
-
-    # TODO 3: Check response status
-
-    # TODO 4: Parse response JSON
-
-    # TODO 5: Calculate elapsed latency
-
-    # TODO 6: Return the extracted metrics
+    return {
+    "model": data["model"],
+    "answer": data["choices"][0]["message"]["content"],
+    "latency_seconds": latency,
+    "input_tokens": usage.get("prompt_tokens"),
+    "output_tokens": usage.get("completion_tokens"),
+    "cost": usage.get("cost")
+}
