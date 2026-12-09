@@ -42,3 +42,16 @@ async def call_model(model_id, prompt):
     "output_tokens": usage.get("completion_tokens"),
     "cost": usage.get("cost")
 }
+
+async def compare_models(model_ids, prompt):
+    tasks = [
+        call_model(model_id, prompt)
+        for model_id in model_ids
+    ]
+    results = await asyncio.gather(
+        tasks("")
+    )
+    # TODO: Execute all tasks concurrently
+    # using asyncio.gather()
+
+    # TODO: Return results
