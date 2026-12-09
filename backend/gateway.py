@@ -27,10 +27,12 @@ async def call_model(model_id, prompt):
     }
 
     start = time.perf_counter()
-    async with httpx.AsyncClient() as client:
-        r_post = await client.post(headers={"Authorization": "Bearer YOUR_TOKEN"}, json=payload)
+    async with httpx.AsyncClient(timeout=60) as client:
+        r_post = await client.post( API_URL ,headers={"Authorization": "Bearer YOUR_TOKEN"}, json=payload)
         r_post.raise_for_status()
-        return r_post.json()
+        date = r_post.json()
+        return date
+    latency = time.perf_counter() - start
     # TODO 1: Create an httpx.AsyncClient
 
     # TODO 2: Send POST request with headers
