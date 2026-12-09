@@ -49,8 +49,9 @@ async def compare_models(model_ids, prompt):
         for model_id in model_ids
     ]
     results = await asyncio.gather(
-        tasks("")
+        tasks(model_ids, prompt)
     )
+    return results
     # TODO: Execute all tasks concurrently
     # using asyncio.gather()
 
