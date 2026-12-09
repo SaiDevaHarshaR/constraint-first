@@ -29,6 +29,7 @@ async def call_model(model_id, prompt):
     start = time.perf_counter()
     async with httpx.AsyncClient() as client:
         resp = await client.get("https://httpbin.org")
+        resp_h = await client.post(headers=, json=payload)
 
     # TODO 1: Create an httpx.AsyncClient
 
