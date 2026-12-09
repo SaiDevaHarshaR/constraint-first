@@ -40,4 +40,4 @@ async def compare(request: CompareRequest):
     cm = await compare_models(request.model_ids, request.prompt)
     # TODO 2: Return a dictionary containing
     # "count" and "results"
-    return {cm.count, cm.results}
+    return {"count": len(cm),"results": cm}
