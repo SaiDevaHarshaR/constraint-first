@@ -64,5 +64,7 @@ async def compare_models(model_ids, prompt):
             formatted_results.append(error)
 
             # containing model, success=False, error
-
+        else:
+            result["success"] = True
+            formatted_results.append(result)
     return formatted_results

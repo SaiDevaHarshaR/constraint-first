@@ -12,6 +12,12 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"]
 )
+from pydantic import BaseModel, Field
+from gateway import compare_models
+
+class CompareRequest(BaseModel):
+    model_ids: list[str] = Field(min_length=2, max_length=6)
+    prompt: str = Field(min_length=1, max_length=4000)
 @app.get("/health")
 def health():
     return {"status": "running"}
