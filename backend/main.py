@@ -25,9 +25,10 @@ async def get_cached_models():
     # and is younger than CACHE_TTL.
 
     # TODO 3: If valid, return cached data.
-
+    else:
+        nm = get_normalized_models()
     # TODO 4: Otherwise, fetch normalized models.
-
+    
     # TODO 5: Update the cache and timestamp.
 
     # TODO 6: Return the cached models.
