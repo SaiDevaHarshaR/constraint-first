@@ -18,9 +18,8 @@ CACHE_TTL = 300
 async def get_cached_models():
     global cached_models, last_fetched
     mt = time.monotonic()
-    # TODO 1: Get current monotonic time.
-    if __cached__ and __cached__ < CACHE_TTL:
-        return __cached__
+    if cached_models and cached_models < CACHE_TTL:
+        return cached_models
     # TODO 2: Check if cached data exists
     # and is younger than CACHE_TTL.
 
@@ -28,7 +27,7 @@ async def get_cached_models():
     else:
         nm = get_normalized_models()
     # TODO 4: Otherwise, fetch normalized models.
-    
+    __cached__ = nm["cache"]
     # TODO 5: Update the cache and timestamp.
-
+    last_fetched = mt
     # TODO 6: Return the cached models.
