@@ -64,10 +64,5 @@ async def compare_models(model_ids, prompt):
             formatted_results.append(error)
 
             # containing model, success=False, error
-            pass
 
-        else:
-            # TODO: Add success=True to the result
-            # and append it
-            pass
     return formatted_results
