@@ -22,8 +22,5 @@ async def get_cached_models():
         return cached_models
     else:
         nm = await get_normalized_models()
-    # TODO 4: Otherwise, fetch normalized models.
     cached_models = nm["cache"]
-    # TODO 5: Update the cache and timestamp.
     last_fetched = mt
-    # TODO 6: Return the cached models.
