@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+import time
 from registry import get_normalized_models
 app = FastAPI(title="Constraint First API")
 @app.get("/health")
@@ -11,14 +12,9 @@ async def get_models():
         "count": len(models),
         "models": models
     }
-
-import time
-
 cached_models = None
 last_fetched = 0
 CACHE_TTL = 300
-
-
 async def get_cached_models():
     global cached_models, last_fetched
 
