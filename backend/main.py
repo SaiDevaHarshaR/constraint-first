@@ -17,10 +17,13 @@ last_fetched = 0
 CACHE_TTL = 300
 async def get_cached_models():
     global cached_models, last_fetched
+
     mt = time.monotonic()
-    if cached_models and cached_models < CACHE_TTL:
+
+    if cached_models is not None and mt - last_fetched < CACHE_TTL:
         return cached_models
-    else:
-        nm = await get_normalized_models()
-    cached_models = nm["cache"]
-    last_fetched = mt
+
+    cached_models = await get_normalized_models()
+    last_fetched = time.monotonic()
+
+    return cached_models
