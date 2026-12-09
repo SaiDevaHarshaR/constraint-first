@@ -25,11 +25,5 @@ def normalize_model(model):
     }
 
 async def get_normalized_models():
-    idk =await fetch_models()
-    # TODO 1: Fetch all models.
-    # TODO 2: Normalize each model.
-    # TODO 3: Return the normalized list.
-    pass
-async def get_normalized_models():
     models = await fetch_models()
     return [normalize_model(model) for model in models]
