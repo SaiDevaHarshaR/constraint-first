@@ -1,16 +1,56 @@
+"""Bounded case-by-case benchmark with an explicit completeness denominator."""
 from statistics import mean
 from gateway import compare_models
 from judge import evaluate_all_responses
-async def run_benchmark(dataset,model_ids):
-    cases=[]
-    for case in dataset['cases']:
-        responses=await compare_models(model_ids,case['prompt'])
-        evaluated=await evaluate_all_responses(case['prompt'],responses,case['reference'])
-        cases.append({'prompt':case['prompt'],'results':evaluated})
-    summaries=[]
-    for mid in model_ids:
-        rows=[r for c in cases for r in c['results'] if r['requested_model']==mid]
-        good=[r for r in rows if r.get('evaluation_status')=='completed']
-        timings=[r['latency_seconds'] for r in rows if r.get('success')]
-        summaries.append({'model':mid,'completed':len(good),'total':len(rows),'mean_quality':round(mean(r['quality_score'] for r in good),2) if good else None,'mean_latency':mean(timings) if timings else None,'generation_cost':sum(r['cost'] for r in rows) if all(isinstance(r.get('cost'),(int,float)) for r in rows) else None,'judge_cost':sum(r['evaluation']['judge_cost'] for r in good) if len(good)==len(rows) and all(isinstance(r['evaluation'].get('judge_cost'),(int,float)) for r in good) else None})
-    return {'cases':cases,'summary':summaries,'rankings':sorted([s for s in summaries if s['completed']==len(cases)],key=lambda s:s['mean_quality'],reverse=True)}
+
+
+def known_total(values):
+    return sum(values) if values and all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in values) else None
+
+
+def summarize_cases(cases, model_ids):
+    summaries = []
+    for model_id in model_ids:
+        rows = [row for case in cases for row in case['results'] if row['requested_model'] == model_id]
+        evaluated = [row for row in rows if row.get('evaluation_status') == 'completed']
+        timings = [row['latency_seconds'] for row in rows if row.get('success') and isinstance(row.get('latency_seconds'), (float, int))]
+        judge_costs = []
+        for row in rows:
+            if row.get('evaluation_status') == 'completed':
+                judge_costs.append(row['evaluation'].get('judge_cost'))
+            elif row.get('success'):
+                judge_costs.append((row.get('judge_usage') or {}).get('judge_cost'))
+            else:
+                # No judge request was made for a failed generation.
+                judge_costs.append(0)
+        summaries.append({'model': model_id, 'completed': len(evaluated), 'total': len(rows),
+                          'successful_generations': sum(bool(row.get('success')) for row in rows),
+                          'mean_quality': round(mean(row['quality_score'] for row in evaluated), 2) if evaluated else None,
+                          'mean_latency': mean(timings) if timings else None,
+                          'generation_cost': known_total([row.get('cost') for row in rows]),
+                          'judge_cost': known_total(judge_costs),
+                          'effective_models': sorted({row['model'] for row in rows if row.get('success')}),
+                          'judge_models': sorted({row['evaluation']['judge_model'] for row in evaluated}),
+                          'eligible_for_ranking': len(evaluated) == len(cases) and bool(cases)})
+    rankings = sorted([row for row in summaries if row['eligible_for_ranking']],
+                      key=lambda row: row['mean_quality'], reverse=True)
+    return {'cases': cases, 'summary': summaries, 'rankings': rankings,
+            'winner': rankings[0] if rankings else None,
+            'note': 'Only fully judged models are ranked. Scores are subjective evaluator judgments, not measured accuracy.'}
+
+
+async def run_benchmark(dataset, model_ids, max_tokens=600, on_generation=None, on_evaluation=None, on_case=None):
+    cases = []
+    for index, case in enumerate(dataset['cases']):
+        async def generation(row, idx=index):
+            if on_generation:
+                await on_generation(idx, row)
+        async def evaluation(row, attempted, idx=index):
+            if on_evaluation:
+                await on_evaluation(idx, row, attempted)
+        responses = await compare_models(model_ids, case['prompt'], max_tokens=max_tokens, on_result=generation)
+        evaluated = await evaluate_all_responses(case['prompt'], responses, case['reference'], on_result=evaluation)
+        cases.append({'case_index': index, 'prompt': case['prompt'], 'reference': case['reference'], 'results': evaluated})
+        if on_case:
+            await on_case(index, cases[-1])
+    return {'dataset_id': dataset['id'], 'dataset_name': dataset['name'], **summarize_cases(cases, model_ids)}

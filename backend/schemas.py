@@ -1,40 +1,107 @@
-from pydantic import BaseModel, Field, ConfigDict, field_validator
+"""Validated local API contracts. Whitespace-only inputs are not accepted."""
+from __future__ import annotations
+from typing import Literal
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from gateway import allowed
-class CompareRequest(BaseModel):
-    model_ids:list[str]=Field(min_length=2,max_length=6)
-    prompt:str=Field(min_length=1,max_length=4000)
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True, allow_inf_nan=False)
+
+
+def validated_ids(values):
+    values = [value.strip() for value in values]
+    if len(set(values)) != len(values):
+        raise ValueError('Choose distinct model IDs. Repeating the free router is not a model comparison.')
+    if not all(allowed(value) for value in values):
+        raise ValueError('Only free model IDs (:free variants or openrouter/free) are enabled.')
+    return values
+
+
+class CompareRequest(StrictModel):
+    model_ids: list[str] = Field(min_length=1, max_length=6)
+    prompt: str = Field(min_length=1, max_length=4000)
+    max_tokens: int = Field(default=600, ge=64, le=2000)
+
     @field_validator('model_ids')
     @classmethod
-    def ids(cls,v):
-        if len(set(v))!=len(v) or not all(allowed(m) and len(m)<=200 for m in v): raise ValueError('Select distinct free model IDs')
-        return v
-class GoldenCase(BaseModel):
-    prompt:str=Field(min_length=1,max_length=4000)
-    reference:str=Field(min_length=1,max_length=4000)
-class Dataset(BaseModel):
-    name:str=Field(min_length=1,max_length=100)
-    cases:list[GoldenCase]=Field(min_length=1,max_length=10)
-class BenchmarkRequest(BaseModel):
-    dataset_id:str
-    model_ids:list[str]=Field(min_length=2,max_length=6)
-    model_config=ConfigDict(extra='forbid')
+    def ids(cls, value):
+        return validated_ids(value)
+
+
+class GoldenCase(StrictModel):
+    prompt: str = Field(min_length=1, max_length=4000)
+    reference: str = Field(min_length=1, max_length=4000)
+
+
+class Dataset(StrictModel):
+    name: str = Field(min_length=1, max_length=100)
+    cases: list[GoldenCase] = Field(min_length=1, max_length=10)
+
+
+class BenchmarkRequest(StrictModel):
+    dataset_id: str = Field(min_length=1, max_length=100)
+    model_ids: list[str] = Field(min_length=1, max_length=6)
+    max_tokens: int = Field(default=600, ge=64, le=2000)
+
     @field_validator('model_ids')
     @classmethod
-    def ids(cls,v): return CompareRequest.ids(v)
-class Evidence(BaseModel):
-    id:str=Field(min_length=1,max_length=200)
-    cost:float=Field(ge=0,allow_inf_nan=False)
-    quality:float=Field(ge=0,le=100,allow_inf_nan=False)
-    latency:float=Field(ge=0,allow_inf_nan=False)
-    context:int=Field(gt=0)
-    open_weights:bool
-class RecommendationRequest(BaseModel):
-    candidates:list[Evidence]=Field(min_length=1,max_length=100)
-    budget:float=Field(gt=0,allow_inf_nan=False)
-    min_quality:float=Field(ge=0,le=100,allow_inf_nan=False)
-    max_latency:float=Field(gt=0,allow_inf_nan=False)
-    required_context:int=Field(gt=0)
-    requires_open_weights:bool=False
-    use_ai:bool=False
+    def ids(cls, value):
+        return validated_ids(value)
+
+
+class Evidence(StrictModel):
+    id: str = Field(min_length=1, max_length=200)
+    name: str | None = Field(default=None, max_length=150)
+    provider: str | None = Field(default=None, max_length=100)
+    demo: bool = False
+    cost: float = Field(ge=0)
+    quality: float = Field(ge=0, le=100)
+    latency: float = Field(ge=0)
+    context: int = Field(gt=0)
+    open_weights: bool
+
+    @model_validator(mode='after')
+    def fallback_name(self):
+        if not self.name:
+            self.name = self.id
+        return self
+
+
+class RankingWeights(StrictModel):
+    quality: float = Field(default=.4, ge=0, le=1)
+    cost: float = Field(default=.3, ge=0, le=1)
+    latency: float = Field(default=.3, ge=0, le=1)
+
+    @model_validator(mode='after')
+    def sums_to_one(self):
+        if abs(self.quality + self.cost + self.latency - 1) > 1e-6:
+            raise ValueError('Ranking weights must sum to 1.')
+        return self
+
+
+class RecommendationRequest(StrictModel):
+    candidates: list[Evidence] = Field(min_length=1, max_length=100)
+    budget: float = Field(gt=0)
+    min_quality: float = Field(ge=0, le=100)
+    max_latency: float = Field(gt=0)
+    required_context: int = Field(gt=0)
+    requires_open_weights: bool = False
+    weights: RankingWeights = Field(default_factory=RankingWeights)
+    use_ai: bool = False
+
+    @field_validator('candidates')
+    @classmethod
+    def unique_candidates(cls, values):
+        if len({v.id for v in values}) != len(values):
+            raise ValueError('Candidate IDs must be unique.')
+        return values
+
+
 class RoutingRequest(RecommendationRequest):
-    easy_share:float=Field(ge=0,le=1,allow_inf_nan=False)
+    easy_share: float = Field(ge=0, le=1)
+
+
+class JobRequest(StrictModel):
+    kind: Literal['compare', 'evaluate', 'benchmark', 'recommend']
+    payload: dict
