@@ -1,0 +1,566 @@
+/* Constraint AI Lab. Explicit model calls, observable jobs, and safe text rendering. */
+const node = (tag, text, cls) => {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = String(text);
+  if (cls) element.className = cls;
+  return element;
+};
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const number = value => finite(value) ? value.toLocaleString('en-US', { maximumFractionDigits: 2 }) : 'Unknown';
+const money = value => finite(value) ? '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: value > 0 && value < .01 ? 6 : 2 }) : 'Unknown';
+const seconds = value => finite(value) ? value.toFixed(2) + 's' : 'Unknown';
+const button = (text, action, cls = 'button secondary') => {
+  const element = node('button', text, cls);
+  element.type = 'button';
+  element.addEventListener('click', action);
+  return element;
+};
+const terminal = status => ['completed', 'failed', 'cancelled'].includes(status);
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const executable = model => !model.demo && (model.executable === true && model.free_to_run === true);
+
+function errorDetails(error) {
+  if (!error) return { message: 'The request could not be completed.' };
+  if (typeof error === 'string') return { message: error };
+  if (Array.isArray(error)) return { message: error.map(item => item.msg || item.message || 'Invalid request').join(' · ') };
+  const fields = error.fields?.map(field => `${field.field}: ${field.message}`).join(' · ');
+  return { ...error, message: [error.message || 'The request could not be completed.', fields].filter(Boolean).join(' ') };
+}
+function downloadJSON(name, value) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }));
+  const link = node('a'); link.href = url; link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
+// Model output is untrusted. Every fragment is rendered as text; HTML is never executed.
+function inlineMarkdown(parent, text) {
+  for (const part of String(text).split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g)) {
+    if (part.startsWith('`') && part.endsWith('`')) parent.append(node('code', part.slice(1, -1)));
+    else if (part.startsWith('**') && part.endsWith('**')) parent.append(node('strong', part.slice(2, -2)));
+    else {
+      const match = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+      if (match) {
+        try {
+          const url = new URL(match[2]);
+          if (!['https:', 'http:'].includes(url.protocol)) throw Error('Invalid link');
+          const link = node('a', match[1]); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; parent.append(link);
+        } catch { parent.append(document.createTextNode(part)); }
+      } else parent.append(document.createTextNode(part));
+    }
+  }
+}
+export function renderAnswer(text) {
+  const host = node('div', undefined, 'lab-answer');
+  const lines = String(text || 'No visible answer was returned.').replace(/\r/g, '').split('\n');
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (!line.trim()) { index++; continue; }
+    if (/^\s*```/.test(line)) {
+      const language = line.trim().slice(3).trim(), code = []; index++;
+      while (index < lines.length && !/^\s*```/.test(lines[index])) code.push(lines[index++]);
+      if (index < lines.length) index++;
+      const block = node('div', undefined, 'lab-code-block'), top = node('div', undefined, 'lab-code-heading');
+      const copy = button('Copy code', async () => { copy.textContent = await copyText(code.join('\n')) ? 'Copied' : 'Copy unavailable'; }, 'lab-text-button');
+      top.append(node('span', language || 'Code'), copy);
+      const pre = node('pre'); pre.append(node('code', code.join('\n'))); block.append(top, pre); host.append(block); continue;
+    }
+    if (line.includes('|') && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1] || '')) {
+      const wrap = node('div', undefined, 'lab-table-wrap'), table = node('table');
+      const cells = value => value.trim().replace(/^\||\|$/g, '').split('|').map(value => value.trim());
+      const heading = node('tr'); for (const value of cells(line)) { const th = node('th'); inlineMarkdown(th, value); heading.append(th); }
+      const thead = node('thead'); thead.append(heading); table.append(thead); index += 2;
+      const tbody = node('tbody');
+      while (index < lines.length && lines[index].includes('|') && lines[index].trim()) {
+        const row = node('tr'); for (const value of cells(lines[index++])) { const td = node('td'); inlineMarkdown(td, value); row.append(td); } tbody.append(row);
+      }
+      table.append(tbody); wrap.append(table); host.append(wrap); continue;
+    }
+    const heading = line.match(/^#{1,6}\s+(.+)/);
+    if (heading) { const h = node('h4'); inlineMarkdown(h, heading[1]); host.append(h); index++; continue; }
+    if (/^\s*(?:[-*+]\s+|\d+\.\s+)/.test(line)) {
+      const ordered = /^\s*\d+\./.test(line), list = node(ordered ? 'ol' : 'ul');
+      while (index < lines.length && /^\s*(?:[-*+]\s+|\d+\.\s+)/.test(lines[index])) {
+        const li = node('li'); inlineMarkdown(li, lines[index++].replace(/^\s*(?:[-*+]\s+|\d+\.\s+)/, '')); list.append(li);
+      }
+      host.append(list); continue;
+    }
+    const paragraph = node(line.startsWith('> ') ? 'blockquote' : 'p');
+    inlineMarkdown(paragraph, line.replace(/^> /, '')); host.append(paragraph); index++;
+  }
+  return host;
+}
+
+function progressMarkup(scope) {
+  return `<div class="lab-run-state" id="${scope}-progress" hidden role="status" aria-live="polite">
+    <div class="lab-run-top"><span class="lab-spinner" aria-hidden="true"></span><div><strong id="${scope}-phase">Starting…</strong><span class="lab-run-count" id="${scope}-calls">Preparing requests</span></div><span id="${scope}-elapsed">0s</span><button type="button" class="button secondary lab-small" id="${scope}-resume" hidden>Reconnect</button><button type="button" class="button secondary lab-small" id="${scope}-cancel">Stop run</button></div>
+    <div class="lab-progress-track"><div id="${scope}-bar"></div></div>
+  </div>`;
+}
+
+export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidence = () => null, getComparisonModels = () => [], onCatalog = () => {}, onToast = () => {} } = {}) {
+  const $ = id => document.getElementById(id);
+  let catalog = [], datasets = [], selected = new Set(), connection = null;
+  let activeJob = null, timer = null, catalogBusy = false, saving = false, lastRun = null, lastBenchmark = null, lastDecision = null;
+  let responseSignature = '', pollVersion = 0;
+
+  $('playground-view').innerHTML = `
+    <header class="lab-page-heading"><div><p class="eyebrow">EXPERIMENT / LIVE MODELS</p><h1>One prompt. Different perspectives.</h1><p class="muted">Test a model, or compare up to six real responses side by side.</p></div><div class="lab-connection-group"><span class="lab-connection" id="lab-connection">Checking backend…</span><button type="button" class="button secondary" id="lab-check">Check connection</button></div></header>
+    <p id="lab-notice" class="lab-notice" role="status"></p>
+    <div class="lab-workspace">
+      <aside class="panel lab-model-picker"><div class="lab-section-heading"><h2>Choose your models</h2><span id="lab-selection-count" class="lab-count">0 / 6</span></div><p class="muted lab-help">Free text endpoints from the public registry. Availability is checked when you run.</p><button type="button" class="button secondary lab-full" id="lab-load">Load model catalog ↻</button><label class="lab-search-label" for="lab-search">Search models or providers</label><input class="field" type="search" id="lab-search" placeholder="Search Google, Meta, Qwen…" autocomplete="off"><div id="lab-catalog-meta" class="lab-catalog-meta">No catalog loaded</div><div id="lab-models" class="lab-model-list"></div><div class="lab-inline-actions"><button type="button" id="lab-import-selection" class="lab-text-button">Use comparison selection</button><button type="button" id="lab-clear-selection" class="lab-text-button">Clear</button></div></aside>
+      <div class="lab-compose-column"><section class="panel lab-composer"><div class="lab-section-heading"><h2>Your prompt</h2><span class="lab-count" id="lab-prompt-count">0 / 4,000</span></div><div class="lab-chips" id="lab-selected-chips"></div><label class="lab-sr" for="lab-prompt">Prompt sent to every selected model</label><textarea id="lab-prompt" class="lab-prompt" maxlength="4000" rows="8" placeholder="Give every model the same task. What would you like to compare?"></textarea><div class="lab-prompt-examples"><span>Try a task</span><button class="lab-text-button" type="button" data-lab-example="reasoning">Reasoning ↗</button><button class="lab-text-button" type="button" data-lab-example="code">Code ↗</button><button class="lab-text-button" type="button" data-lab-example="instructions">Instructions ↗</button></div><div class="lab-composer-footer"><label for="lab-max-tokens">Output limit <select id="lab-max-tokens" class="field"><option value="300">300 tokens</option><option value="600" selected>600 tokens</option><option value="1200">1,200 tokens</option><option value="2000">2,000 tokens</option></select></label><div class="lab-inline-actions"><button type="button" class="button secondary" id="lab-evaluate">Run + judge</button><button type="button" class="button primary" id="lab-run">Run prompt →</button></div></div><p class="lab-call-plan" id="lab-call-plan">Select at least one model to run.</p></section>${progressMarkup('lab')}<p class="lab-status" id="lab-status" aria-live="polite"></p><div class="lab-results-heading"><div><h2>Responses</h2><p id="lab-results-caption" class="muted">Actual answers appear here after you run a prompt.</p></div><button type="button" class="button secondary lab-small" id="lab-export" disabled>Export JSON ↓</button></div><div id="lab-results" class="lab-response-grid"></div></div>
+    </div>`;
+
+  $('evaluations-view').innerHTML = `
+    <header class="lab-page-heading"><div><p class="eyebrow">EVALUATE / YOUR WORKLOAD</p><h1>A benchmark that matters to you.</h1><p class="muted">Bring questions and reference answers. Compare results on your own golden set.</p></div><span class="lab-count">Local datasets · Optional AI judging</span></header>
+    <div class="lab-evaluation-grid"><section class="panel lab-dataset-editor"><div class="lab-section-heading"><div><span class="eyebrow">01 / GOLDEN SET</span><h2>Build an evaluation set</h2></div><button type="button" id="eval-example" class="lab-text-button">Load example ↗</button></div><label for="eval-name">Dataset name</label><input class="field" id="eval-name" maxlength="100" placeholder="e.g. Support assistant essentials"><div id="eval-cases" class="lab-cases"></div><div class="lab-inline-actions"><button type="button" class="button secondary" id="eval-add-case">+ Add case</button><span class="lab-count" id="eval-case-count">1 / 10 cases</span></div><details class="lab-import"><summary>Import JSON instead</summary><p class="lab-help">Use a JSON array with <code>prompt</code> and <code>reference</code> for each case. Ordinary questions belong in the fields above.</p><label class="lab-sr" for="eval-json">Dataset JSON</label><textarea id="eval-json" class="field" rows="4" placeholder='[{"prompt":"What is DNS?","reference":"DNS resolves names to IP addresses."}]'></textarea><button type="button" class="button secondary lab-small" id="eval-import">Import into editor</button><p class="lab-status" id="eval-import-status" aria-live="polite"></p></details><div class="lab-inline-actions lab-save-actions"><button type="button" class="button primary" id="eval-save">Save dataset →</button><button type="button" class="lab-text-button" id="eval-download">Download JSON</button></div><p class="lab-status" id="eval-status" aria-live="polite"></p></section>
+    <section class="panel lab-benchmark-launch"><span class="eyebrow">02 / BENCHMARK</span><h2>Put models to the test</h2><p class="muted lab-help">Uses the real models selected in Playground. One generation and one judge call per model and question.</p><div class="lab-field-heading"><label for="eval-dataset">Saved evaluation set</label><button type="button" class="lab-text-button" id="eval-refresh">Refresh ↻</button></div><select id="eval-dataset" class="field" disabled><option value="">Connect the backend to load datasets</option></select><div id="eval-preview" class="lab-dataset-preview"></div><button type="button" class="lab-text-button" id="eval-edit-selected" disabled>Load a copy into the editor ↗</button><div class="lab-benchmark-models"><span class="lab-label">Selected models</span><div id="eval-model-names" class="lab-chips"></div><button type="button" id="eval-use-comparison" class="lab-text-button">Use comparison selection ↗</button></div><div class="lab-benchmark-plan" id="eval-plan">Save an evaluation set to start.</div><button type="button" class="button primary lab-full" id="eval-run" disabled>Run benchmark →</button><p class="lab-help">Up to 24 provider calls per run. Judge scores are subjective evaluations, not measured accuracy.</p>${progressMarkup('bench')}<p class="lab-status" id="bench-status" aria-live="polite"></p></section></div>
+    <section class="lab-benchmark-output"><div class="lab-results-heading"><div><h2>Benchmark results</h2><p class="muted" id="bench-caption">Only fully evaluated models enter the final ranking.</p></div><button type="button" class="button secondary lab-small" id="bench-export" disabled>Export results ↓</button></div><div id="bench-results" class="lab-benchmark-grid"></div></section>
+    <section class="panel lab-intelligence"><div class="lab-section-heading"><div><span class="eyebrow">03 / DECISION BRIEF</span><h2>Turn evidence into a decision.</h2></div><span class="lab-count">Calculator estimates</span></div><p class="muted lab-help">Use your current model constraints to build a shortlist. An optional AI interpretation describes the calculated result.</p><div class="lab-decision-actions"><div class="lab-inline-actions"><button type="button" class="button primary" id="decision-local">Build shortlist →</button><button type="button" class="button secondary" id="decision-ai">Generate AI brief</button></div><div class="lab-route-controls"><label for="decision-share">Easy workload <output id="decision-share-value">70%</output></label><input type="range" id="decision-share" min="0" max="100" step="5" value="70"><button type="button" class="button secondary" id="decision-route">Simulate routing</button></div></div><p id="decision-evidence-caption" class="lab-help"></p>${progressMarkup('decision')}<p class="lab-status" id="decision-status" aria-live="polite"></p><div id="decision-results"></div></section>`;
+
+  function notify(id, message, type = '') {
+    const target = $(id); target.textContent = message || ''; target.className = `lab-status${type ? ' ' + type : ''}`;
+  }
+  function showError(id, error) {
+    const detail = errorDetails(error);
+    notify(id, [detail.message, detail.hint].filter(Boolean).join(' '), 'error');
+  }
+  function toast(message) { onToast(message); }
+  const apiBase = () => String(getApiBase() || 'http://localhost:8000').replace(/\/$/, '');
+  async function api(path, body, { timeout = 20000, base = apiBase() } = {}) {
+    const controller = new AbortController(), timeoutId = setTimeout(() => controller.abort(), timeout);
+    try {
+      const response = await fetch(base + path, { method: body === undefined ? 'GET' : 'POST', headers: body === undefined ? {} : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: controller.signal });
+      let data; try { data = await response.json(); } catch { throw Error('The API returned an unreadable response. Check the backend address in settings.'); }
+      if (!response.ok) throw Object.assign(new Error(), errorDetails(data.detail || data.error || data), { http_status: response.status });
+      return data;
+    } catch (error) {
+      if (error.name === 'AbortError') throw Error('The backend did not respond in time. Check its terminal, then retry.');
+      if (error instanceof TypeError) throw Error('Backend offline. Start the included FastAPI server on port 8000, then check the connection.');
+      throw error;
+    } finally { clearTimeout(timeoutId); }
+  }
+  function nameFor(id) { return catalog.find(model => model.id === id)?.name || getComparisonModels().find(model => model.id === id)?.name || id || 'Unknown model'; }
+  async function checkConnection() {
+    $('lab-check').disabled = true; $('lab-connection').textContent = 'Checking backend…';
+    try {
+      connection = await api('/health', undefined, { timeout: 5000 });
+      $('lab-connection').textContent = connection.key_configured ? 'Backend connected' : 'Connected · key needed';
+      $('lab-connection').className = `lab-connection ${connection.key_configured ? 'good' : 'warning'}`;
+      $('lab-notice').textContent = connection.key_configured ? 'Free endpoints may be busy or rate limited. Each response shows its actual model, timing and reported usage.' : 'Catalog and dataset tools are available. Add OPENROUTER_API_KEY to backend/.env and restart the API before running models.';
+      await refreshDatasets(false).catch(() => {});
+    } catch (error) {
+      connection = null; $('lab-connection').textContent = 'Backend offline'; $('lab-connection').className = 'lab-connection warning';
+      $('lab-notice').textContent = error.message;
+      $('eval-dataset').replaceChildren(new Option('Backend offline — check connection in Playground', '')); $('eval-dataset').disabled = true;
+    } finally { $('lab-check').disabled = false; updateControls(); }
+  }
+  async function refreshCatalog() {
+    if (catalogBusy) return catalog;
+    catalogBusy = true; $('lab-load').disabled = true; $('lab-load').textContent = 'Loading catalog…';
+    try {
+      const data = await api('/models', undefined, { timeout: 35000 });
+      if (!Array.isArray(data.models)) throw Error('The catalog did not return a model list.');
+      catalog = data.models.filter(model => typeof model.id === 'string');
+      onCatalog(catalog);
+      const runnable = catalog.filter(executable), allowed = new Set(runnable.map(model => model.id));
+      for (const id of selected) if (!allowed.has(id)) selected.delete(id);
+      $('lab-catalog-meta').textContent = `${runnable.length} free text endpoints${data.stale ? ' · stale cached listing' : ' · catalog listing'}`;
+      notify('lab-status', runnable.length ? 'Catalog ready. Choose one model to test or several to compare.' : 'No executable free endpoints are listed right now. Try refreshing later.');
+      paintCatalog(); updateSelection();
+    } catch (error) { showError('lab-status', error); return null; }
+    finally { catalogBusy = false; $('lab-load').disabled = false; $('lab-load').textContent = 'Refresh model catalog ↻'; }
+    return catalog;
+  }
+  function paintCatalog() {
+    const query = $('lab-search').value.trim().toLowerCase();
+    const rows = catalog.filter(model => executable(model) && `${model.name} ${model.provider} ${model.id}`.toLowerCase().includes(query));
+    const host = $('lab-models'); host.replaceChildren();
+    if (!rows.length) {
+      const empty = node('div', undefined, 'lab-empty compact'); empty.append(node('strong', catalog.length ? 'No matching free models' : 'Real models, when you need them.'), node('p', catalog.length ? 'Try another name or provider.' : 'Load the catalog to choose executable models. Atlas and the other examples are calculator estimates.')); host.append(empty); return;
+    }
+    for (const model of rows.slice(0, 150)) {
+      const option = node('label', undefined, `lab-model-option${selected.has(model.id) ? ' is-selected' : ''}`), check = node('input');
+      check.type = 'checkbox'; check.checked = selected.has(model.id); check.disabled = Boolean(activeJob) || (!check.checked && selected.size >= 6);
+      check.addEventListener('change', () => { check.checked ? selected.add(model.id) : selected.delete(model.id); paintCatalog(); updateSelection(); });
+      const details = node('span', undefined, 'lab-model-name'); details.append(node('strong', model.name || model.id), node('small', model.id));
+      option.append(check, details, node('span', model.is_router ? 'Router' : 'Free', 'lab-free-label')); host.append(option);
+    }
+    if (rows.length > 150) host.append(node('p', `${rows.length - 150} more matches. Refine your search.`, 'lab-help'));
+  }
+  function updateSelection() {
+    $('lab-selection-count').textContent = `${selected.size} / 6`;
+    $('lab-run').textContent = selected.size > 1 ? 'Compare answers →' : 'Run prompt →';
+    $('lab-evaluate').textContent = selected.size > 1 ? 'Compare + judge' : 'Run + judge';
+    $('lab-call-plan').textContent = selected.size ? `${selected.size} generation ${selected.size === 1 ? 'call' : 'calls'} · up to ${selected.size * 2} calls with judging · Free endpoints only` : 'Select at least one model to run.';
+    const chips = $('lab-selected-chips'), benchChips = $('eval-model-names'); chips.replaceChildren(); benchChips.replaceChildren();
+    for (const id of selected) {
+      const chip = node('span', undefined, 'lab-chip'), remove = button('×', () => { selected.delete(id); paintCatalog(); updateSelection(); }, 'lab-chip-remove');
+      remove.setAttribute('aria-label', 'Remove ' + nameFor(id)); remove.disabled = Boolean(activeJob); chip.append(node('span', nameFor(id)), remove); chips.append(chip); benchChips.append(node('span', nameFor(id), 'lab-chip'));
+    }
+    if (!selected.size) benchChips.append(node('p', 'Choose models in Playground first.', 'lab-help'));
+    updateControls();
+  }
+  async function importSelection() {
+    if (activeJob) return;
+    const comparisonModels = getComparisonModels();
+    if (comparisonModels.some(model => !model.demo) && !catalog.length) await refreshCatalog();
+    const available = new Set(catalog.filter(executable).map(model => model.id));
+    const ids = comparisonModels.filter(model => !model.demo && available.has(model.id)).map(model => model.id).slice(0, 6);
+    if (!ids.length) { selected.clear(); paintCatalog(); updateSelection(); const message = 'Your comparison has no executable free models. Example candidates cannot answer prompts; choose real endpoints from the catalog.'; notify('lab-status', message, 'error'); toast(message); return; }
+    selected = new Set(ids); paintCatalog(); updateSelection(); notify('lab-status', `Imported ${ids.length} real ${ids.length === 1 ? 'model' : 'models'} from comparison.`);
+  }
+  async function openWithModel(model) {
+    if (activeJob) { toast('Wait for the active run or stop it first.'); return false; }
+    if (!model || model.demo || String(model.id).startsWith('demo/')) {
+      const message = `${model?.name || 'This candidate'} is an illustrative calculator model. Choose a real free endpoint from the catalog to test a prompt.`;
+      $('lab-notice').textContent = message; notify('lab-status', message); toast(message); return false;
+    }
+    if (!catalog.some(item => item.id === model.id)) await refreshCatalog();
+    const real = catalog.find(item => item.id === model.id);
+    if (!real || !executable(real)) { const message = 'This model is not an executable free text endpoint. Select a free variant in Playground.'; notify('lab-status', message, 'error'); toast(message); return false; }
+    if (selected.size >= 6 && !selected.has(real.id)) { toast('Remove a model before adding another. The limit is six.'); return false; }
+    selected.add(real.id); paintCatalog(); updateSelection(); $('lab-prompt').focus(); return true;
+  }
+  function updateControls() {
+    const busy = Boolean(activeJob), canRun = selected.size > 0 && selected.size <= 6 && !busy;
+    $('lab-run').disabled = !canRun; $('lab-evaluate').disabled = !canRun; $('lab-prompt').disabled = busy; $('lab-max-tokens').disabled = busy;
+    for (const id of ['lab-import-selection', 'lab-clear-selection', 'eval-use-comparison', 'decision-local', 'decision-ai', 'decision-route']) $(id).disabled = busy;
+    $('lab-export').disabled = !lastRun; $('bench-export').disabled = !lastBenchmark;
+    updateBenchmarkPlan();
+  }
+  function metric(label, value) { const cell = node('div', undefined, 'lab-metric'); cell.append(node('span', label), node('strong', value)); return cell; }
+  function responseCard(row, id, judging, running) {
+    const card = node('article', undefined, 'lab-response-card');
+    const header = node('header', undefined, 'lab-response-header'), title = node('div'); title.append(node('h3', nameFor(id)), node('span', id, 'lab-model-id'));
+    const pending = !row, success = row?.success === true;
+    header.append(title, node('span', pending ? (running ? 'Running' : 'Stopped') : success ? 'Answered' : 'Failed', `lab-result-tag ${pending ? 'pending' : success ? 'good' : 'error'}`)); card.append(header);
+    if (pending) {
+      if (running) { const skeleton = node('div', undefined, 'lab-answer-pending'); skeleton.append(node('span', '', 'lab-spinner'), node('p', 'Waiting for the model’s response…')); for (let i = 0; i < 3; i++) skeleton.append(node('span', '', 'lab-skeleton-line')); card.append(skeleton); }
+      else card.append(node('p', 'No complete answer arrived before this run stopped.', 'lab-result-notice'));
+      return card;
+    }
+    if (!success) {
+      const error = errorDetails(row.error_details || row.error), box = node('div', undefined, 'lab-error-box');
+      box.append(node('strong', error.code ? error.code.replace(/_/g, ' ') : 'Request failed'), node('p', error.message)); if (error.hint) box.append(node('p', error.hint));
+      if (error.retry_after) box.append(node('small', `Try again after ${error.retry_after} seconds.`)); card.append(box); return card;
+    }
+    if (row.model && row.model !== id) card.append(node('p', 'Resolved model: ' + row.model, 'lab-resolved-model'));
+    const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Response', seconds(row.latency_seconds)), metric('Input / output', `${number(row.input_tokens)} / ${number(row.output_tokens)}`), metric('Reported cost', money(row.cost))); card.append(metrics);
+    if (row.truncated || row.finish_reason === 'length') card.append(node('p', 'Output limit reached. Increase the token limit for a longer answer.', 'lab-result-notice'));
+    card.append(renderAnswer(row.answer));
+    const footer = node('footer', undefined, 'lab-response-footer');
+    const copy = button('Copy answer', async () => { copy.textContent = await copyText(row.answer || '') ? 'Copied ✓' : 'Copy unavailable'; }, 'lab-text-button'); footer.append(copy); card.append(footer);
+    if (judging || row.evaluation_status) {
+      const evaluation = node('div', undefined, 'lab-judge'), score = row.quality_score, scored = row.evaluation_status === 'completed' && finite(score);
+      const label = node('div', undefined, 'lab-judge-heading'); label.append(node('strong', 'AI judge'), node('span', scored ? number(score) + ' / 100' : running && success ? 'Judging…' : 'Score unavailable')); evaluation.append(label);
+      if (scored) {
+        for (const [key, title] of [['correctness', 'Correctness'], ['relevance', 'Relevance'], ['completeness', 'Completeness'], ['clarity', 'Clarity'], ['instruction_following', 'Instructions']]) {
+          const value = row.evaluation?.[key]; if (!finite(value)) continue;
+          const track = node('div', undefined, 'lab-criterion'), fill = node('span'); fill.style.width = Math.max(0, Math.min(100, value * 10)) + '%'; const bar = node('span', undefined, 'lab-criterion-track'); bar.append(fill); track.append(node('span', title), bar, node('span', number(value) + '/10')); evaluation.append(track);
+        }
+        if (row.evaluation?.reasoning) evaluation.append(node('p', row.evaluation.reasoning));
+        evaluation.append(node('small', 'Subjective score · Judge: ' + (row.evaluation?.judge_model || 'Unknown')));
+      } else {
+        const error = errorDetails(row.evaluation_error_details || row.evaluation_error);
+        evaluation.append(node('p', running ? 'The answer is ready. Waiting for evaluation.' : row.evaluation_status === 'skipped' ? 'Evaluation was skipped.' : error.message));
+        if (!running && error.hint) evaluation.append(node('p', error.hint));
+      }
+      card.append(evaluation);
+    }
+    return card;
+  }
+  function renderResponses(rows, ids, kind, running) {
+    const signature = JSON.stringify({ rows, ids, kind, running }); if (signature === responseSignature) return; responseSignature = signature;
+    const byId = new Map(rows.map(row => [row.requested_model || row.model, row])), host = $('lab-results'); host.replaceChildren();
+    for (const id of ids) host.append(responseCard(byId.get(id), id, kind === 'evaluate', running));
+  }
+  function elapsed(start) { const value = Math.max(0, Math.floor((Date.now() - start) / 1000)); return value < 60 ? `${value}s` : `${Math.floor(value / 60)}m ${String(value % 60).padStart(2, '0')}s`; }
+  function showProgress(scope, job) {
+    $(scope + '-progress').hidden = false; $(scope + '-phase').textContent = job.phase || 'Starting requests…';
+    const completed = Number(job.completed_calls) || 0, total = Number(job.total_calls) || 0;
+    $(scope + '-calls').textContent = total ? `${completed} / ${total} calls completed` : 'Preparing requests';
+    $(scope + '-bar').style.width = (total ? Math.min(100, completed / total * 100) : 0) + '%';
+    $(scope + '-progress').classList.toggle('is-indeterminate', !completed && !terminal(job.status));
+    $(scope + '-cancel').disabled = !activeJob?.id || Boolean(job.cancel_requested);
+  }
+  async function cancelJob() {
+    if (!activeJob?.id) return;
+    const current = activeJob; $(current.scope + '-cancel').disabled = true;
+    try {
+      const job = await api(`/jobs/${encodeURIComponent(current.id)}/cancel`, {}, { base: current.base });
+      if (activeJob === current) { showProgress(current.scope, job); if (current.disconnected) await monitorJob(current, job); }
+    } catch (error) { showError(current.scope + '-status', error); $(current.scope + '-cancel').disabled = false; }
+  }
+  function clearRun(current) {
+    if (activeJob !== current) return;
+    clearInterval(timer); timer = null; activeJob = null; $(current.scope + '-progress').hidden = true; $(current.scope + '-resume').hidden = true; updateControls(); paintCatalog();
+  }
+  async function monitorJob(current, firstJob) {
+    const version = ++pollVersion; current.disconnected = false; $(current.scope + '-resume').hidden = true;
+    let job = firstJob, failures = 0;
+    try {
+      while (activeJob === current && version === pollVersion) {
+        if (job) {
+          showProgress(current.scope, job); current.onProgress?.(job);
+          if (terminal(job.status)) {
+            current.onResult?.(job.result || { results: job.results || [], partial: true }, job);
+            if (job.status === 'failed') showError(current.scope + '-status', job.error);
+            else if (job.status === 'cancelled') notify(current.scope + '-status', 'Run stopped. Finished responses are retained.');
+            else if (job.result?.run_status === 'failed') notify(current.scope + '-status', 'Run finished, but no complete results succeeded. Review the model errors below.', 'error');
+            else if (job.result?.run_status === 'partial') notify(current.scope + '-status', 'Finished with partial results. Missing evaluations are not scored as zero.');
+            else notify(current.scope + '-status', 'Finished in ' + elapsed(current.started) + '.', 'success');
+            clearRun(current); return;
+          }
+        }
+        await wait(850);
+        try { job = await api('/jobs/' + encodeURIComponent(current.id), undefined, { base: current.base, timeout: 10000 }); failures = 0; }
+        catch (error) {
+          failures++;
+          $(current.scope + '-phase').textContent = 'Reconnecting to progress updates…';
+          if (failures >= 3) throw error;
+          job = null;
+        }
+      }
+    } catch (error) {
+      if (activeJob !== current || version !== pollVersion) return;
+      current.disconnected = true; $(current.scope + '-resume').hidden = false;
+      $(current.scope + '-phase').textContent = 'Progress connection lost';
+      $(current.scope + '-progress').classList.remove('is-indeterminate');
+      notify(current.scope + '-status', error.message + ' The server may still be running. Reconnect to progress or stop the run before starting another.', 'error');
+    }
+  }
+  async function runJob(kind, payload, scope, onProgress, onResult) {
+    if (activeJob) { notify(scope + '-status', 'Another operation is active. Stop it or wait for it to finish.', 'error'); return; }
+    const current = { id: null, kind, scope, started: Date.now(), base: apiBase(), onProgress, onResult, disconnected: false }; activeJob = current; updateControls(); paintCatalog();
+    notify(scope + '-status', ''); showProgress(scope, { phase: 'Starting requests…', status: 'queued' }); $(scope + '-elapsed').textContent = '0s';
+    timer = setInterval(() => $(scope + '-elapsed').textContent = elapsed(current.started), 1000);
+    try { const job = await api('/jobs', { kind, payload }, { base: current.base }); current.id = job.id; await monitorJob(current, job); }
+    catch (error) { showError(scope + '-status', error); current.onResult?.({ results: [], error: error.message }, { status: 'failed' }); clearRun(current); }
+  }
+  async function runPrompt(judge) {
+    const ids = [...selected], prompt = $('lab-prompt').value.trim();
+    if (!ids.length) { notify('lab-status', 'Choose at least one model.', 'error'); return; }
+    if (!prompt) { notify('lab-status', 'Write a prompt first.', 'error'); $('lab-prompt').focus(); return; }
+    const kind = judge ? 'evaluate' : 'compare'; lastRun = { kind, ids, prompt, results: [] }; responseSignature = '';
+    $('lab-results-caption').textContent = ids.length === 1 ? 'Single-model test · waiting for one response' : `${ids.length} selected endpoints · the same prompt sent to each`;
+    renderResponses([], ids, kind, true);
+    await runJob(kind, { model_ids: ids, prompt, max_tokens: Number($('lab-max-tokens').value) }, 'lab', job => {
+      lastRun.results = job.results || []; renderResponses(lastRun.results, ids, kind, !terminal(job.status));
+    }, (data, job) => {
+      lastRun = { ...lastRun, ...data }; renderResponses(data.results || [], ids, kind, false);
+      const good = (data.results || []).filter(row => row.success).length, failed = (data.results || []).filter(row => !row.success).length;
+      $('lab-results-caption').textContent = `${good} ${good === 1 ? 'answer' : 'answers'} ready · ${failed} failed${judge ? ' · Scores are subjective judge evaluations' : ''}`;
+      if (data.comparison_warning) $('lab-results-caption').textContent += ' · ' + data.comparison_warning;
+      if (data.winner) $('lab-results-caption').textContent += ' · Highest judged score: ' + nameFor(data.winner.requested_model || data.winner.model);
+      if (job.status === 'failed' && data.error) notify('lab-status', data.error, 'error');
+    });
+  }
+
+  function renumberCases() {
+    const rows = [...$('eval-cases').children]; rows.forEach((row, index) => row.querySelector('.lab-case-title').textContent = `Case ${String(index + 1).padStart(2, '0')}`);
+    $('eval-case-count').textContent = `${rows.length} / 10 cases`; $('eval-add-case').disabled = rows.length >= 10;
+  }
+  function addCase(prompt = '', reference = '') {
+    if ($('eval-cases').children.length >= 10) return;
+    const row = node('article', undefined, 'lab-case'), heading = node('div', undefined, 'lab-case-heading'); heading.append(node('strong', '', 'lab-case-title'), button('Remove', () => {
+      if ($('eval-cases').children.length > 1) row.remove(); else row.querySelectorAll('textarea').forEach(field => field.value = ''); renumberCases();
+    }, 'lab-text-button'));
+    row.append(heading);
+    for (const [key, labelText, value, placeholder] of [['prompt', 'Question', prompt, 'What should the model answer?'], ['reference', 'Reference answer', reference, 'What must a correct answer include?']]) {
+      const label = node('label', labelText), field = node('textarea'); field.className = 'field'; field.rows = 2; field.maxLength = 4000; field.value = value; field.dataset.caseField = key; field.placeholder = placeholder; label.append(field); row.append(label);
+    }
+    $('eval-cases').append(row); renumberCases();
+  }
+  function readDataset() {
+    const name = $('eval-name').value.trim(); if (!name) throw Error('Give your dataset a name.');
+    const cases = [...$('eval-cases').children].map((row, index) => {
+      const prompt = row.querySelector('[data-case-field="prompt"]').value.trim(), reference = row.querySelector('[data-case-field="reference"]').value.trim();
+      if (!prompt || !reference) throw Error(`Case ${index + 1} needs both a question and a reference answer.`); return { prompt, reference };
+    }); return { name, cases };
+  }
+  function fillCases(rows) { $('eval-cases').replaceChildren(); rows.forEach(row => addCase(row.prompt, row.reference)); }
+  function importJSON() {
+    const raw = $('eval-json').value.trim(); let value;
+    try { value = JSON.parse(raw); } catch { notify('eval-import-status', 'That is not valid dataset JSON. Put plain questions in the Question fields above, or paste an array of {"prompt":"…","reference":"…"} objects.', 'error'); return; }
+    const cases = Array.isArray(value) ? value : value?.cases;
+    if (!Array.isArray(cases) || !cases.length || cases.length > 10 || cases.some(row => !row || typeof row.prompt !== 'string' || typeof row.reference !== 'string' || !row.prompt.trim() || !row.reference.trim() || row.prompt.length > 4000 || row.reference.length > 4000)) { notify('eval-import-status', 'Use 1–10 cases. Every case needs non-empty prompt and reference strings of up to 4,000 characters.', 'error'); return; }
+    fillCases(cases); if (typeof value.name === 'string') $('eval-name').value = value.name.slice(0, 100);
+    notify('eval-import-status', 'Imported into the editor. Review the cases, then save.', 'success');
+  }
+  async function refreshDatasets(show = true, selectId) {
+    try {
+      const data = await api('/datasets'); datasets = Array.isArray(data) ? data : data.datasets;
+      if (!Array.isArray(datasets)) throw Error('The API did not return a dataset list.');
+      const select = $('eval-dataset'), current = selectId || select.value; select.replaceChildren();
+      if (!datasets.length) { select.append(new Option('No saved datasets — save your first set', '')); select.disabled = true; }
+      else { select.append(new Option('Choose a saved dataset', '')); datasets.forEach(dataset => select.append(new Option(`${dataset.name} · ${dataset.cases.length} cases`, dataset.id))); select.disabled = false; if (datasets.some(item => item.id === current)) select.value = current; else if (datasets.length === 1) select.value = datasets[0].id; }
+      renderDatasetPreview(); if (show) notify('eval-status', datasets.length ? `${datasets.length} saved ${datasets.length === 1 ? 'dataset' : 'datasets'} loaded.` : 'No datasets saved yet.');
+    } catch (error) {
+      if (show) showError('eval-status', error);
+      if (!datasets.length) { $('eval-dataset').replaceChildren(new Option('Could not load datasets — check backend and refresh', '')); $('eval-dataset').disabled = true; }
+      throw error;
+    }
+  }
+  function currentDataset() { return datasets.find(dataset => dataset.id === $('eval-dataset').value); }
+  function renderDatasetPreview() {
+    const dataset = currentDataset(), host = $('eval-preview'); host.replaceChildren(); $('eval-edit-selected').disabled = !dataset;
+    if (dataset) { const list = node('ol'); dataset.cases.slice(0, 3).forEach(row => list.append(node('li', row.prompt))); host.append(list); if (dataset.cases.length > 3) host.append(node('small', `+ ${dataset.cases.length - 3} more cases`)); }
+    updateBenchmarkPlan();
+  }
+  function updateBenchmarkPlan() {
+    const dataset = currentDataset(), count = selected.size, cases = dataset?.cases.length || 0, calls = cases * count * 2;
+    $('eval-plan').textContent = !dataset ? 'Save and select an evaluation set.' : !count ? 'Choose real models in Playground to continue.' : calls > 24 ? `${cases} cases × ${count} models × 2 = ${calls} calls. Use fewer cases or models to stay within 24.` : `${cases} cases × ${count} models × 2 calls = up to ${calls} provider calls`;
+    $('eval-run').disabled = !dataset || !count || calls > 24 || Boolean(activeJob);
+  }
+  async function saveDataset() {
+    if (saving) return;
+    try {
+      const data = readDataset(); saving = true; $('eval-save').disabled = true; $('eval-save').textContent = 'Saving…';
+      const saved = await api('/datasets', data); await refreshDatasets(false, saved.id);
+      notify('eval-status', `Saved “${saved.name}”. It is selected for your next benchmark.`, 'success');
+    } catch (error) { showError('eval-status', error); }
+    finally { saving = false; $('eval-save').disabled = false; $('eval-save').textContent = 'Save dataset →'; }
+  }
+  function renderBenchmark(data) {
+    lastBenchmark = data; $('bench-export').disabled = false;
+    const host = $('bench-results'); host.replaceChildren();
+    if (!data.summary?.length) { host.append(node('div', 'No complete benchmark summary yet. Finished case responses will appear while the run progresses.', 'lab-empty compact')); return; }
+    for (const row of data.summary) {
+      const card = node('article', undefined, 'lab-benchmark-card'), top = node('div', undefined, 'lab-section-heading');
+      top.append(node('h3', nameFor(row.model)), node('span', `${row.completed} / ${row.total} judged`, 'lab-count')); card.append(top);
+      const value = node('div', undefined, 'lab-benchmark-score'); value.append(node('strong', number(row.mean_quality)), node('span', '/ 100 mean judge score')); card.append(value);
+      const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Mean response', seconds(row.mean_latency)), metric('Generation', money(row.generation_cost)), metric('Judge', money(row.judge_cost))); card.append(metrics);
+      if (!row.eligible_for_ranking) card.append(node('p', 'Incomplete evaluation — excluded from the final ranking.', 'lab-result-notice'));
+      const detail = node('details', undefined, 'lab-case-results'); detail.append(node('summary', 'Inspect case results'));
+      for (const [index, sample] of (data.cases || []).entries()) {
+        const result = sample.results?.find(item => item.requested_model === row.model); if (!result) continue;
+        const item = node('article'); item.append(node('h4', `Case ${index + 1} · ${sample.prompt}`));
+        if (!result.success) { const error = errorDetails(result.error_details || result.error); item.append(node('p', [error.message, error.hint].filter(Boolean).join(' '))); }
+        else { item.append(node('p', 'Judge score: ' + number(result.quality_score) + ' · ' + (result.evaluation_status || 'Not judged'))); if (result.evaluation_error) item.append(node('p', errorDetails(result.evaluation_error).message)); item.append(renderAnswer(result.answer)); }
+        detail.append(item);
+      }
+      card.append(detail); host.append(card);
+    }
+    const winner = data.rankings?.[0]; $('bench-caption').textContent = winner ? `Highest complete judge score: ${nameFor(winner.model)}. These are evaluator judgments, not measured accuracy.` : data.partial ? 'Run in progress or incomplete. Only fully evaluated models enter the final ranking.' : 'No model completed every evaluation. Review the case results.';
+  }
+  function partialBenchmark(rows, dataset, ids) {
+    const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    return { partial: true, dataset_name: dataset.name, rankings: [], summary: ids.map(id => { const values = rows.filter(row => row.requested_model === id), judged = values.filter(row => row.evaluation_status === 'completed'); return { model: id, completed: judged.length, total: dataset.cases.length, mean_quality: mean(judged.map(row => row.quality_score).filter(finite)), mean_latency: mean(values.filter(row => row.success).map(row => row.latency_seconds).filter(finite)), generation_cost: null, judge_cost: null, eligible_for_ranking: false }; }), cases: dataset.cases.map((sample, index) => ({ ...sample, results: rows.filter(row => row.case_index === index) })) };
+  }
+  async function runBenchmark() {
+    const dataset = currentDataset(), ids = [...selected]; if (!dataset || !ids.length || dataset.cases.length * ids.length * 2 > 24) return;
+    await runJob('benchmark', { dataset_id: dataset.id, model_ids: ids, max_tokens: Number($('lab-max-tokens').value) }, 'bench', job => renderBenchmark(partialBenchmark(job.results || [], dataset, ids)), (data, job) => renderBenchmark(data.summary ? data : partialBenchmark(job.results || [], dataset, ids)));
+  }
+
+  function evidence() {
+    const value = getEvidence();
+    if (!value || !Array.isArray(value.candidates) || !value.candidates.length) throw Error('Add at least one model with complete cost, quality, latency, context and weights information in Select.');
+    if (![value.budget, value.max_latency].every(value => finite(value) && value > 0)) throw Error('Enter positive budget and latency limits in Select.');
+    return value;
+  }
+  function buildShortlist(value) {
+    const weights = value.weights || { quality: .4, cost: .3, latency: .3 };
+    const rows = value.candidates.map(candidate => {
+      const reasons = [];
+      if (candidate.cost > value.budget) reasons.push(`Over budget by ${money(candidate.cost - value.budget)}.`);
+      if (candidate.quality < value.min_quality) reasons.push(`${number(value.min_quality - candidate.quality)} quality points below your minimum.`);
+      if (candidate.latency > value.max_latency) reasons.push(`${seconds(candidate.latency - value.max_latency)} over the response limit.`);
+      if (candidate.context < value.required_context) reasons.push(`Needs ${number(value.required_context - candidate.context)} more context tokens.`);
+      if (value.requires_open_weights && !candidate.open_weights) reasons.push('Does not meet your open-weights requirement.');
+      const qualified = !reasons.length, score = qualified ? candidate.quality / 100 * weights.quality + (1 - candidate.cost / value.budget) * weights.cost + (1 - candidate.latency / value.max_latency) * weights.latency : null;
+      return { ...candidate, qualified, reasons: reasons.length ? reasons : ['Meets all configured limits.'], weighted_score: score };
+    });
+    const recommended = rows.filter(row => row.qualified).sort((a, b) => b.weighted_score - a.weighted_score);
+    return { recommended, rejected: rows.filter(row => !row.qualified), winner: recommended[0] || null, includes_demo: rows.some(row => row.demo) };
+  }
+  function renderShortlist(data) {
+    lastDecision = data; const host = $('decision-results'); host.replaceChildren();
+    const intro = node('div', undefined, 'lab-decision-intro'); intro.append(node('span', 'CALCULATED SHORTLIST', 'eyebrow'), node('h3', data.winner ? `${data.winner.name || data.winner.id} fits your constraints.` : 'No model meets every constraint.'));
+    intro.append(node('p', data.includes_demo ? 'Includes illustrative candidates. Estimated quality is not a measured result on your workload.' : 'Uses your supplied model estimates. Validate the shortlist with your own benchmark.')); host.append(intro);
+    const grid = node('div', undefined, 'lab-shortlist-grid');
+    for (const row of [...(data.recommended || []), ...(data.rejected || [])]) {
+      const card = node('article', undefined, 'lab-shortlist-row'), heading = node('div', undefined, 'lab-section-heading'); heading.append(node('h4', row.name || row.id), node('span', row.qualified ? 'Within limits' : 'Outside limits', 'lab-result-tag ' + (row.qualified ? 'good' : 'error'))); card.append(heading);
+      card.append(node('p', `${money(row.cost)} / month · Quality ${number(row.quality)} · ${seconds(row.latency)}`));
+      const reasons = node('ul'); (row.reasons || []).forEach(reason => reasons.append(node('li', typeof reason === 'string' ? reason : reason.message || 'Constraint not met.'))); card.append(reasons); grid.append(card);
+    }
+    host.append(grid);
+    if (data.ai_brief) { const brief = node('div', undefined, 'lab-ai-brief'); brief.append(node('h3', 'AI interpretation'), renderAnswer(data.ai_brief.text), node('small', 'Generated by ' + data.ai_brief.model + ' · ' + money(data.ai_brief.cost))); host.append(brief); }
+    if (data.ai_brief_error) appendBriefError(data.ai_brief_error_details || data.ai_brief_error);
+  }
+  function appendBriefError(error) {
+    const details = errorDetails(error), section = node('div', undefined, 'lab-ai-brief'); section.append(node('h3', 'AI interpretation unavailable'), node('p', details.message), node('p', details.hint || 'Your calculated shortlist above remains valid.')); $('decision-results').append(section);
+  }
+  function simulateRouting(value, share) {
+    const pairs = [];
+    for (const easy of value.candidates) for (const hard of value.candidates) {
+      if (easy.id === hard.id || easy.cost > hard.cost) continue;
+      const active = [...(share > 0 ? [easy] : []), ...(share < 1 ? [hard] : [])], cost = share * easy.cost + (1 - share) * hard.cost;
+      const reasons = [];
+      if (cost > value.budget) reasons.push('Combined estimate exceeds the budget.');
+      if (active.some(model => model.quality < value.min_quality)) reasons.push('An active branch is below the quality minimum.');
+      if (active.some(model => model.latency > value.max_latency)) reasons.push('An active branch exceeds the response limit.');
+      if (active.some(model => model.context < value.required_context)) reasons.push('An active branch has insufficient context.');
+      if (value.requires_open_weights && active.some(model => !model.open_weights)) reasons.push('An active branch does not have open weights.');
+      pairs.push({ easy, hard, cost, reasons, qualified: !reasons.length, quality: share * easy.quality + (1 - share) * hard.quality, latency: Math.max(...active.map(model => model.latency)) });
+    }
+    return pairs.sort((a, b) => Number(b.qualified) - Number(a.qualified) || a.cost - b.cost);
+  }
+  function renderRoutes(value) {
+    const share = Number($('decision-share').value) / 100, rows = simulateRouting(value, share), host = $('decision-results'); host.replaceChildren();
+    const intro = node('div', undefined, 'lab-decision-intro'); intro.append(node('h3', 'A workload split, simulated.'), node('p', 'No live traffic is routed. Both branches assume the same token mix; classifier overhead is excluded. Hard limits apply to every active branch. Average quality is descriptive, not measured by task difficulty.')); host.append(intro);
+    if (!rows.length) { host.append(node('p', 'Add two distinct complete candidates to explore a routing pair.', 'lab-empty compact')); return; }
+    const grid = node('div', undefined, 'lab-shortlist-grid');
+    rows.slice(0, 8).forEach(row => { const card = node('article', undefined, 'lab-shortlist-row'); card.append(node('span', row.qualified ? 'Passes simulated limits' : 'Outside simulated limits', 'lab-result-tag ' + (row.qualified ? 'good' : 'error')), node('h4', `${row.easy.name || row.easy.id} → ${row.hard.name || row.hard.id}`), node('p', `${Math.round(share * 100)}% easy / ${Math.round((1 - share) * 100)}% hard workload`)); const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Monthly estimate', money(row.cost)), metric('Mean quality', number(row.quality)), metric('Worst response', seconds(row.latency))); card.append(metrics); if (row.reasons.length) card.append(node('p', row.reasons.join(' '))); grid.append(card); }); host.append(grid);
+  }
+  async function decide(mode) {
+    if (activeJob) return;
+    try {
+      const value = evidence();
+      if (mode === 'routing') { renderRoutes(value); notify('decision-status', 'Routing simulation ready. No model calls made.', 'success'); return; }
+      const local = buildShortlist(value); renderShortlist(local); notify('decision-status', 'Shortlist calculated locally. No model calls made.', 'success');
+      if (mode === 'ai') await runJob('recommend', { ...value, use_ai: true }, 'decision', null, data => { if (data.recommended) renderShortlist(data); else if (data.error) appendBriefError(data.error); });
+    } catch (error) { showError('decision-status', error); }
+  }
+  function updateEvidenceCaption() {
+    try { const value = getEvidence(); const count = value?.candidates?.length || 0; $('decision-evidence-caption').textContent = `${count} complete calculator ${count === 1 ? 'candidate' : 'candidates'} available${value?.candidates?.some(row => row.demo) ? ' · Includes illustrative data' : ''}. Decision briefs require known prices, quality, timing, context and open-weights status.`; }
+    catch { $('decision-evidence-caption').textContent = 'Complete the calculator inputs to prepare evidence.'; }
+  }
+
+  const examples = { reasoning: 'A bat and ball cost $1.10 together. The bat costs $1 more than the ball. What does the ball cost? Explain briefly.', code: 'Write a Python function that returns duplicate values from a list in O(n) expected time. Include a small example and explain space complexity.', instructions: 'Explain how DNS works in exactly three sentences, using everyday language. Do not use technical abbreviations.' };
+  $('lab-check').onclick = checkConnection; $('lab-load').onclick = refreshCatalog; $('lab-search').oninput = paintCatalog;
+  $('lab-clear-selection').onclick = () => { selected.clear(); paintCatalog(); updateSelection(); };
+  $('lab-import-selection').onclick = importSelection; $('eval-use-comparison').onclick = importSelection;
+  $('lab-prompt').oninput = () => $('lab-prompt-count').textContent = `${$('lab-prompt').value.length.toLocaleString()} / 4,000`;
+  document.querySelectorAll('[data-lab-example]').forEach(control => control.onclick = () => { if (activeJob) return; $('lab-prompt').value = examples[control.dataset.labExample]; $('lab-prompt').dispatchEvent(new Event('input')); $('lab-prompt').focus(); });
+  $('lab-run').onclick = () => runPrompt(false); $('lab-evaluate').onclick = () => runPrompt(true);
+  $('lab-export').onclick = () => lastRun && downloadJSON('constraint-playground-results.json', { ...lastRun, exported_at: new Date().toISOString() });
+  for (const scope of ['lab', 'bench', 'decision']) {
+    $(scope + '-cancel').onclick = cancelJob;
+    $(scope + '-resume').onclick = async () => { if (activeJob?.scope !== scope || !activeJob.id) return; const current = activeJob; try { await monitorJob(current, await api('/jobs/' + encodeURIComponent(current.id), undefined, { base: current.base })); } catch (error) { showError(scope + '-status', error); } };
+  }
+  $('eval-add-case').onclick = () => addCase(); $('eval-import').onclick = importJSON;
+  $('eval-example').onclick = () => { $('eval-name').value = 'Networking basics'; fillCases([{ prompt: 'What is DNS?', reference: 'DNS resolves domain names to IP addresses.' }, { prompt: 'Compare TCP and UDP in two sentences.', reference: 'TCP provides reliable, ordered delivery with retransmission. UDP sends datagrams without guaranteeing delivery or order.' }]); notify('eval-status', 'Example loaded. Review it, then save to the backend.'); };
+  $('eval-edit-selected').onclick = async () => { const saved = currentDataset(); if (!saved) return; try { const data = await api('/datasets/' + encodeURIComponent(saved.id)); $('eval-name').value = data.name; fillCases(data.cases); notify('eval-status', 'Loaded into the editor. Saving creates a new dataset and keeps the original.'); } catch (error) { showError('eval-status', error); } };
+  $('eval-save').onclick = saveDataset; $('eval-refresh').onclick = () => refreshDatasets().catch(() => {}); $('eval-dataset').onchange = renderDatasetPreview;
+  $('eval-download').onclick = () => { try { downloadJSON('constraint-golden-set.json', readDataset()); } catch (error) { showError('eval-status', error); } };
+  $('eval-run').onclick = runBenchmark; $('bench-export').onclick = () => lastBenchmark && downloadJSON('constraint-benchmark-results.json', lastBenchmark);
+  $('decision-local').onclick = () => decide('local'); $('decision-ai').onclick = () => decide('ai'); $('decision-route').onclick = () => decide('routing');
+  $('decision-share').oninput = () => { const percent = $('decision-share').value + '%'; $('decision-share-value').textContent = percent; $('decision-share').style.setProperty('--range-progress', percent); };
+  $('decision-share').style.setProperty('--range-progress', '70%');
+  window.addEventListener('constraint:statechange', updateEvidenceCaption);
+  $('lab-results').append(node('div', 'Choose real models, write a prompt, and run. Answers, timing, costs and any model errors will appear here.', 'lab-empty'));
+  $('bench-results').append(node('div', 'Your benchmark evidence will appear here after the first run.', 'lab-empty compact'));
+  addCase(); paintCatalog(); updateSelection(); updateEvidenceCaption(); checkConnection();
+  return {
+    refreshCatalog, openWithModel, useComparisonSelection: importSelection,
+    hasActiveJob: () => Boolean(activeJob),
+    connectionChanged: () => { if (activeJob) { toast('Stop the active run before changing the backend connection.'); return; } catalog = []; selected.clear(); datasets = []; onCatalog([]); $('lab-catalog-meta').textContent = 'No catalog loaded'; paintCatalog(); updateSelection(); checkConnection(); },
+    getSelectedModels: () => catalog.filter(model => selected.has(model.id)),
+    getCatalog: () => [...catalog]
+  };
+}

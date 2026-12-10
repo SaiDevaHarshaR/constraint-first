@@ -4,162 +4,110 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="Choose AI models using your actual cost, quality and latency constraints. Compare responses and evaluate your own datasets.">
-  <title>Constraint — The Model Observatory · V8</title>
-  <link rel="stylesheet" href="./interface-v8.css">
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}</script>
-  <link rel="stylesheet" href="./lab-v8.css">
+  <meta name="description" content="Find the right AI model for your workload. Compare constraints, explore tradeoffs and test real responses.">
+  <title>Constraint — Model selection</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="lab.css?v=9">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('constraint.theme.v9')||'dark';document.documentElement.dataset.motion=localStorage.getItem('constraint.motion.v9')||'on'}catch{}</script>
 </head>
 <body>
-<a class="skip-link" href="#builder">Skip to calculator</a>
-<svg class="symbol-bank" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 2 22 8v8l-10 6-10-6V8Z M2 8l10 6 10-6M12 14v8M7 5l10 6"/></symbol>
-  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16M8 4v6m8-1v6m-5-1v6"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
-  <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16"/></symbol>
-  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/><circle cx="8" cy="15" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="20" cy="6" r="1"/></symbol>
-  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol>
-  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/></symbol>
-  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
-  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7Z"/></symbol>
-</svg>
-<div class="cursor-light" aria-hidden="true"></div>
-<aside class="workspace-sidebar" id="workspace-sidebar" aria-label="Workspace sidebar">
-  <a href="#top" class="brand"><span class="brand-mark"><svg aria-hidden="true"><use href="#i-mark"/></svg></span><span>constraint<span class="brand-period">.</span><small>THE MODEL OBSERVATORY</small></span></a>
-  <div class="project-switch"><span class="project-icon" aria-hidden="true">CF</span><div><strong>Model selection</strong><small>Your personal workspace</small></div></div>
-  <p class="nav-label">WORKSPACE</p>
-  <nav class="workspace-nav" aria-label="Workspace navigation">
-    <a href="#builder" class="active" title="Configure your workload"><svg aria-hidden="true"><use href="#i-sliders"/></svg><span>Configure</span><span class="nav-num">01</span></a>
-    <a href="#decisions" title="Recommended and rejected models"><svg aria-hidden="true"><use href="#i-check"/></svg><span>Your shortlist</span><span class="nav-num">02</span></a>
-    <a href="#compare" title="Compare model specifications"><svg aria-hidden="true"><use href="#i-columns"/></svg><span>Model catalog</span><span class="nav-num">03</span></a>
-    <a href="#visuals" title="Explore tradeoff charts"><svg aria-hidden="true"><use href="#i-chart"/></svg><span>Tradeoff explorer</span><span class="nav-num">04</span></a>
-    <a href="#scenarios" title="Simulate traffic growth"><svg aria-hidden="true"><use href="#i-wave"/></svg><span>Cost simulator</span><span class="nav-num">05</span></a>
-    <a href="#playground" title="Run prompts on live models"><svg aria-hidden="true"><use href="#i-bolt"/></svg><span>Prompt studio</span><span class="nav-num">06</span></a>
-    <a href="#benchmarks" title="Build datasets and benchmark"><svg aria-hidden="true"><use href="#i-columns"/></svg><span>Evaluation sets</span><span class="nav-num">07</span></a>
-    <a href="#intelligence" title="Recommendations and routing simulation"><svg aria-hidden="true"><use href="#i-mark"/></svg><span>Decision studio</span><span class="nav-num">08</span></a>
-  </nav>
-  <div class="sidebar-bottom"><div class="sidebar-note"><strong>Evidence before instinct.</strong>Start with your limits. Explore the tradeoffs. Test your shortlist.</div><div class="sidebar-version"><span>OBSERVATORY</span><b>V8</b></div></div>
-</aside>
-<button type="button" class="nav-backdrop" id="nav-backdrop" aria-label="Close navigation" tabindex="-1"></button>
-<header class="workspace-bar">
-  <div class="breadcrumb"><button id="nav-toggle" class="icon-button nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-sidebar"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button><span>Workspace</span><span class="slash">/</span><strong>Model observatory</strong></div>
-  <div class="topbar-actions"><span class="release-pill">OBSERVATORY / V8</span><button type="button" class="motion-toggle" id="motion-toggle" aria-pressed="true">Motion on</button><button class="icon-button" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme"><svg aria-hidden="true"><use href="#i-sun"/></svg></button></div>
-</header>
-<main id="top" class="shell">
-  <div id="ui-status" class="ui-warning" role="alert" hidden></div>
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <div class="eyebrow hero-kicker"><span class="live-dot"></span> YOUR CONSTRAINTS. YOUR BEST FIT.</div>
-      <h1 id="hero-title">The right model.<br><span>Within your limits.</span></h1>
-      <p>Find the balance between intelligence, speed and cost. Turn your workload into a shortlist you can actually test.</p>
-      <div class="hero-actions"><a class="button primary" href="#builder">Build your shortlist <svg aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="button ghost" href="#playground">Open prompt studio <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 13A9 9 0 0 1 11 3.2 9 9 0 1 0 20.8 13Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h10m4 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5 8a7.5 7.5 0 0 1 12.5-3L20 8M4 16l2.5 3A7.5 7.5 0 0 0 19 16"/></symbol>
+  </svg>
+
+  <header class="app-header">
+    <a class="brand" href="#select" aria-label="Constraint home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>constraint.</span></a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <button type="button" class="nav-link active" data-view="select" aria-current="page">Select</button>
+      <button type="button" class="nav-link" data-view="compare">Compare <span id="compare-count" class="nav-count">2</span></button>
+      <button type="button" class="nav-link" data-view="playground">Playground</button>
+      <button type="button" class="nav-link" data-view="evaluations">Evaluations</button>
+    </nav>
+    <div class="header-actions">
+      <button type="button" id="search-shortcut" class="icon-button" title="Search models (Ctrl / ⌘ K)" aria-label="Search models"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button type="button" id="theme-toggle" class="icon-button" title="Switch to light mode" aria-label="Switch to light mode"><svg class="icon"><use href="#i-sun"/></svg></button>
+      <button type="button" id="settings-toggle" class="profile-button" title="Workspace settings" aria-label="Workspace settings">M</button>
     </div>
-    <div class="hero-visual" aria-hidden="true">
-      <canvas id="neural-canvas" width="800" height="650"></canvas>
-      <div class="visual-topline"><span>NEURAL SPACE</span><span>EXPLORE / 008</span></div>
-      <span class="hero-index">INTELLIGENCE IN PERSPECTIVE</span>
-      <div class="visual-tag quality"><i></i> QUALITY</div><div class="visual-tag cost"><i></i> COST</div><div class="visual-tag latency"><i></i> LATENCY</div>
-      <div class="visual-caption"><span>THREE DIMENSIONS.</span><span>ONE INFORMED DECISION.</span></div>
+  </header>
+
+  <main id="main">
+    <div class="page-heading">
+      <div class="page-title"><h1 id="page-title">Model selection</h1><span class="title-divider"></span><p id="page-subtitle">Find the best fit for your workload.</p></div>
+      <div class="page-tools">
+        <span class="data-notice" id="data-notice"><svg class="icon small"><use href="#i-info"/></svg><span>Illustrative data</span></span>
+        <label class="sr-only" for="scenario">Workload preset</label>
+        <select id="scenario" class="scenario-select"><option value="support">Support assistant</option><option value="coding">Coding assistant</option><option value="research">Long-context research</option><option value="custom">Custom workload</option></select>
+        <button type="button" id="export-open" class="button secondary compact"><svg class="icon"><use href="#i-download"/></svg>Export</button>
+      </div>
     </div>
-  </section>
-  <section class="overview-grid" aria-label="Your current operating limits">
-    <div class="overview-item"><span>MONTHLY CEILING</span><strong id="overview-budget">$100</strong><small>Budget for your workload</small></div>
-    <div class="overview-item"><span>QUALITY FLOOR</span><strong><span id="overview-quality">80</span> <small>/ 100</small></strong><small>Your minimum score</small></div>
-    <div class="overview-item"><span>RESPONSE LIMIT</span><strong><span id="overview-latency">5</span><small> seconds</small></strong><small>Estimated full response</small></div>
-    <div class="overview-item"><span>EVIDENCE COVERAGE</span><strong><span id="overview-models">—</span><small> evaluated</small></strong><small id="overview-scope">Saved calculator catalog</small></div>
-  </section>
-  <div class="workspace-meta"><div><span class="workspace-dot"></span><strong>Decision workspace</strong><span class="meta-divider"></span><span id="analysis-state" role="status">Loading model catalog</span></div><div><span id="data-state">Local catalog</span><span class="meta-divider"></span><button class="text-button" id="export" type="button"><svg><use href="#i-download"/></svg> Export decision</button></div></div>
-  <section class="panel builder" id="builder">
-    <div class="section-heading"><div><div class="eyebrow"><span class="section-no">01</span> WORKLOAD BUILDER</div><h2>Set your limits.</h2><p>Configure the workload you actually expect. Every model must pass these limits before it can rank.</p></div><div class="heading-actions"><button id="reset-form" class="button ghost small" type="button"><svg><use href="#i-reset"/></svg> Reset</button><button class="button secondary small" id="add-model" type="button"><svg><use href="#i-plus"/></svg> Add model</button></div></div>
-    <form id="calculator-form">
-      <div class="field-section"><div class="field-section-title"><strong>Hard constraints</strong><span>All must be met</span></div><div class="constraint-grid">
-        <label class="field" for="budget"><span>Monthly budget</span><div class="input-wrap"><span class="prefix">$</span><input id="budget" type="number" min="0.01" step="0.01" value="100" required><span class="unit">USD / mo</span></div></label>
-        <label class="field" for="quality"><span>Minimum quality</span><div class="input-wrap"><input id="quality" type="number" min="0" max="100" step="0.01" value="80" required><span class="unit">/ 100</span></div></label>
-        <label class="field" for="maxLatency"><span>Max response latency</span><div class="input-wrap"><input id="maxLatency" type="number" min="0.01" step="0.01" value="5" required><span class="unit">seconds</span></div></label>
-        <label class="field" for="requiredContext"><span>Required context</span><div class="input-wrap"><input id="requiredContext" type="number" min="1" step="1" value="32000" required><span class="unit">tokens</span></div></label>
-      </div></div>
-      <div class="field-section usage-section"><div class="field-section-title"><strong>Monthly workload</strong><span id="workload-summary">11M tokens</span></div><div class="workload-grid">
-        <label class="field" for="inputTokens"><span>Input tokens</span><div class="input-wrap"><input id="inputTokens" type="number" min="0" step="1" value="10000000" required><span class="unit">/ mo</span></div></label>
-        <label class="field" for="outputTokens"><span>Output tokens</span><div class="input-wrap"><input id="outputTokens" type="number" min="0" step="1" value="1000000" required><span class="unit">/ mo</span></div></label>
-        <label class="field" for="avgRespTokens"><span>Average response length</span><div class="input-wrap"><input id="avgRespTokens" type="number" min="1" step="1" value="200" required><span class="unit">tokens</span></div></label>
-      </div></div>
-      <div class="demo-callout" id="demo-explanation" hidden><svg aria-hidden="true"><use href="#i-info"/></svg><span><strong>Demo catalog:</strong> Model A and Model B are fictional examples. At the default settings, only Model B qualifies. Live AI Lab models come from the public registry.</span></div>
-      <div class="builder-bottom"><div class="switches"><label class="switch-label"><input id="requireOpenWeights" type="checkbox"><span class="switch"></span><span>Require open weights</span></label><label class="switch-label"><input id="include-demo" type="checkbox" checked><span class="switch"></span><span>Include demo models</span></label></div><button class="button primary run-button" type="submit">Run analysis <svg><use href="#i-arrow"/></svg></button></div>
-      <details class="weight-details"><summary><span><svg><use href="#i-sliders"/></svg> Ranking preferences</span><span id="weight-summary">40% quality / 30% cost / 30% latency</span></summary><div class="weight-grid"><label>Quality <output id="weight-q-out">40%</output><input id="weight-q" type="range" min="0" max="100" value="40"></label><label>Cost <output id="weight-c-out">30%</output><input id="weight-c" type="range" min="0" max="100" value="30"></label><label>Latency <output id="weight-l-out">30%</output><input id="weight-l" type="range" min="0" max="100" value="30"></label></div><p>Relative weights are normalized to 100%. They rank qualified models only; they do not override hard constraints.</p></details>
-    </form>
-    <details class="custom" id="custom-details"><summary><span><svg><use href="#i-plus"/></svg> Model registry / add or edit a model</span><span id="registry-count">0 models</span></summary><p>Enter an in-house model, an API model, or comparable benchmark evidence for an imported listing.</p><form id="custom-form"><div class="custom-grid">
-      <label>Model name<input id="custom-name" required maxlength="150" placeholder="e.g. My fine-tuned model"></label><label>Provider<input id="custom-provider" required maxlength="100" placeholder="e.g. Internal"></label><label>Input $ / million<input id="custom-in" type="number" min="0" step="any" required></label><label>Output $ / million<input id="custom-out" type="number" min="0" step="any" required></label><label>Context tokens<input id="custom-context" type="number" min="1" step="1" required></label>
-      <label>Quality / 100<input id="custom-quality" type="number" min="0" max="100" step="any" placeholder="Unknown"></label><label>TTFT (ms)<input id="custom-ttft" type="number" min="0" step="any" placeholder="Unknown"></label><label>Output tokens / sec<input id="custom-speed" type="number" min="0.0001" step="any" placeholder="Unknown"></label><label>Weights<select id="custom-weights"><option value="unknown">Unknown</option><option value="yes">Open</option><option value="no">Closed</option></select></label><label>Evidence source / note<input id="custom-source" maxlength="300" placeholder="Benchmark URL or note"></label>
-    </div><div class="inline-actions"><button class="button primary small" type="submit">Save model</button><button class="button secondary small" id="custom-reset" type="button">New model</button><span id="custom-status" role="status"></span></div></form><div id="registry-list" class="registry-list"></div></details>
-    <p id="errors" role="alert" class="error"></p>
-  </section>
-  <section id="decisions" class="section-block">
-    <div class="section-heading standalone"><div><div class="eyebrow"><span class="section-no">02</span> DECISION CENTER</div><h2>Your shortlist, explained.</h2><p>Qualified options, rejected alternatives, and the changes needed to qualify.</p></div><button id="copy-decision" class="button secondary small" type="button">Copy summary</button></div>
-    <div class="decision-layout"><section id="decision" class="panel decision" aria-live="polite"><p>Loading analysis...</p></section><div class="stats" aria-label="Analysis totals"><div class="panel stat"><span>Fully evaluated</span><strong id="evaluated">--</strong><small>Complete evidence</small></div><div class="panel stat"><span>Qualified</span><strong id="qualified">--</strong><small>All hard limits met</small></div><div class="panel stat"><span>Pareto optimal</span><strong id="pareto">--</strong><small>Non-dominated options</small></div><div class="panel stat"><span>Awaiting evidence</span><strong id="pending-count">--</strong><small>Not yet ranked</small></div></div></div>
-    <div id="results" class="results-grid"></div>
-    <details class="panel pending" id="pending-panel"><summary><span>Models awaiting evidence</span><span id="pending-label">0</span></summary><div id="pending"></div></details>
-  </section>
-  <section class="panel compare-panel" id="compare">
-    <div class="section-heading"><div><div class="eyebrow"><span class="section-no">03</span> MODEL LAB</div><h2>Find your next model.</h2><p>Compare the specifications of 2–6 models here. Use AI Lab to run the same prompt on live models.</p></div><span class="counter" id="compare-count" aria-live="polite">0 / 6 selected</span></div>
-    <div class="search-toolbar"><div class="search-box"><svg><use href="#i-search"/></svg><input id="model-search" type="search" placeholder="Search GPT, Gemini, Claude, Qwen, your models..." aria-label="Search local and public models"><kbd>/</kbd></div><button id="catalog-load" class="button secondary small" type="button">Refresh public catalog</button></div>
-    <div class="provider-strip"><span>Discover</span><div id="provider-filters"><button type="button" data-provider="OpenAI">OpenAI</button><button type="button" data-provider="Google">Google</button><button type="button" data-provider="Anthropic">Anthropic</button><button type="button" data-provider="DeepSeek">DeepSeek</button><button type="button" data-provider="Qwen">Qwen</button><button type="button" data-provider="Meta">Meta</button><button type="button" data-provider="Mistral">Mistral</button><button type="button" data-provider="xAI">xAI</button></div></div>
-    <p id="catalog-status" class="catalog-status" role="status">Search to load the OpenRouter public catalog. Local models remain available offline.</p>
-    <div id="catalog-results" class="catalog-results"></div>
-    <div class="compare-selection"><div class="selection-heading"><strong>Your comparison set</strong><div class="inline-actions"><button class="text-button" id="compare-auto" type="button">Select top models</button><button class="text-button" id="compare-clear" type="button">Clear</button></div></div><div id="selected-models" class="selected-models"></div><details id="picker-details"><summary>Browse your model registry</summary><div id="model-picker" class="model-picker"></div></details></div>
-    <div id="compare-table" class="compare-table" tabindex="0" aria-label="Model comparison"></div>
-  </section>
-  <section class="panel chart-panel" id="visuals">
-    <div class="section-heading"><div><div class="eyebrow"><span class="section-no">04</span> VISUAL INTELLIGENCE</div><h2>See the tradeoff.</h2><p>See where constraints intersect, and inspect the actual estimated model metrics.</p></div><span class="counter" id="chart-count">0 points</span></div>
-    <div class="chart-controls"><div class="tabs" role="group" aria-label="Chart view"><button data-view="cq" type="button" aria-pressed="true">Cost / Quality</button><button data-view="lq" type="button" aria-pressed="false">Latency / Quality</button><button data-view="cl" type="button" aria-pressed="false">Cost / Latency</button><button data-view="bars" type="button" aria-pressed="false">Budget bars</button><button data-view="3d" type="button" aria-pressed="false">3D space</button></div><label class="switch-label chart-scope"><input id="chart-selected" type="checkbox"><span class="switch"></span><span>Selected only</span></label></div>
-    <div class="chart-layout"><div class="chart-frame"><div id="plot" class="plot" aria-label="Tradeoff chart"></div><div class="legend"><span><i class="dot optimal"></i>Pareto optimal</span><span><i class="dot qualified"></i>Qualified</span><span><i class="dot rejected"></i>Rejected</span><span><i class="dot unknown"></i>Not evaluated</span><span><i class="region"></i>Plotted limits met</span></div></div><aside class="chart-inspector"><span class="eyebrow">POINT INSPECTOR</span><div id="point-detail" aria-live="polite"><p>Hover, tap, or focus a point to inspect its model.</p></div><div id="chart-note" class="chart-note"></div></aside></div>
-  </section>
-  <section id="scenarios" class="panel scenario">
-    <div class="section-heading"><div><div class="eyebrow"><span class="section-no">05</span> CAPACITY PLANNING</div><h2>What if usage grows?</h2><p>Estimate the impact of traffic growth and assumed task success without running paid inference.</p></div><span class="counter">ESTIMATED / USD</span></div>
-    <div class="scenario-controls"><label class="range-control"><span>Traffic multiplier <output id="traffic-out">2.0x</output></span><input id="traffic-multiplier" type="range" min="1" max="10" step="0.5" value="2"><span class="range-endpoints"><span>1x baseline</span><span>10x growth</span></span></label><label class="range-control"><span>Assumed task success rate <output id="success-out">90%</output></span><input id="success-rate" type="range" min="1" max="100" value="90"><span class="range-endpoints"><span>1%</span><span>100%</span></span></label></div>
-    <div id="scenario-table" class="compare-table" tabindex="0" aria-label="Traffic cost estimates"></div><p class="fine-print">Cost per successful task assumes one request per task and average response length; success rate is your assumption, not a benchmark. Excludes cache, reasoning, request fees, retries and infrastructure.</p>
-  </section>
-  <section class="ai-workspace" id="playground" aria-labelledby="lab-title">
-  <div class="ai-masthead">
-    <div class="ai-masthead-copy"><div class="ai-eyebrow"><span class="ai-signal"></span> CONSTRAINT / EXPERIMENTAL INTELLIGENCE</div><h2 id="lab-title">One prompt.<br><em>Different minds.</em></h2><p>Run real models, read their answers, and measure the tradeoffs. Every result keeps its evidence and its limitations visible.</p><div class="ai-meta"><span id="lab-connection" class="ai-pill">Checking backend</span><span class="ai-pill">Free-model execution</span><span class="ai-pill">1–6 distinct models</span></div></div>
-    <div class="ai-orbital" aria-hidden="true"><div class="ai-stars"></div><div class="ai-core"><div class="ai-core-inner"></div><span class="ai-ring ring-one"></span><span class="ai-ring ring-two"></span><span class="ai-ring ring-three"></span><span class="ai-satellite sat-one"></span><span class="ai-satellite sat-two"></span></div><div class="ai-coordinate">NEURAL ORBIT / SYSTEM SCHEMATIC</div></div>
-  </div>
-  <nav class="ai-subnav" aria-label="AI Lab sections"><a href="#lab-console" class="active"><span>01</span> Prompt studio</a><a href="#benchmarks"><span>02</span> Evaluation sets</a><a href="#intelligence"><span>03</span> Decision studio</a><button type="button" id="lab-check" class="ai-text-button">Check connection ↻</button></nav>
-  <section class="ai-surface" id="lab-console">
-    <header class="ai-section-head"><div><div class="ai-eyebrow">PROMPT STUDIO</div><h3>Choose your contenders.</h3><p>One model runs a prompt test. Two or more compare the same prompt side by side.</p></div><button type="button" class="ai-button secondary" id="lab-use-selection">Use comparison selection</button></header>
-    <div id="lab-notice" class="ai-notice" role="status"></div>
-    <div class="ai-selection-layout">
-      <div class="ai-model-browser"><div class="ai-field-title"><label for="lab-search">Model catalog</label><button type="button" class="ai-text-button" id="lab-load">Refresh catalog ↻</button></div><div class="ai-search"><span aria-hidden="true">⌕</span><input id="lab-search" type="search" placeholder="Find a model or provider…" autocomplete="off"></div><div id="lab-models" class="ai-model-list"><div class="ai-empty compact"><strong>Choose a real model</strong><p>Load the catalog to see free text models. A catalog listing is not a live availability check.</p><button type="button" class="ai-button secondary" id="lab-load-initial">Load free models</button></div></div><div class="ai-browser-foot"><span id="lab-catalog-count">No catalog loaded</span><span>Provider availability may vary</span></div></div>
-      <div class="ai-prompt-panel"><div class="ai-field-title"><label for="lab-prompt">Your prompt</label><span id="lab-char-count">0 / 4,000</span></div><textarea id="lab-prompt" rows="8" maxlength="4000" placeholder="What would you like the models to solve?">Explain TCP and UDP in three short bullet points.</textarea><div class="ai-prompt-examples"><span>Try a prompt</span><button type="button" data-prompt="reasoning">Reasoning</button><button type="button" data-prompt="code">Code</button><button type="button" data-prompt="instructions">Instructions</button></div><p class="ai-fine">Live runs send this prompt to the selected providers. Use non-sensitive test inputs.</p></div>
-    </div>
-    <div class="ai-selection-tray"><div><strong id="lab-selected">0 models selected</strong><span id="lab-call-budget">Select at least one model to run.</span></div><div id="lab-chips" class="ai-chips"></div><button type="button" class="ai-text-button" id="lab-clear">Clear selection</button></div>
-    <div class="ai-run-toolbar"><label class="ai-token-field" for="lab-max-tokens">Max output tokens <select id="lab-max-tokens"><option value="300">300 · short</option><option value="600" selected>600 · balanced</option><option value="1200">1,200 · detailed</option></select></label><div class="ai-run-actions"><button type="button" class="ai-button secondary" id="lab-compare" disabled><span aria-hidden="true">▷</span> Run prompt</button><button type="button" class="ai-button primary" id="lab-evaluate" disabled><span aria-hidden="true">✦</span> Run + judge</button></div></div>
-    <div id="lab-run-state" class="ai-run-state" hidden><div class="ai-run-indicator"><span class="ai-spinner" aria-hidden="true"></span><div><strong id="lab-run-label">Starting run</strong><p id="lab-run-phase">Preparing model requests</p></div></div><div class="ai-run-timing"><strong id="lab-run-elapsed">0s</strong><span id="lab-run-count">Preparing</span></div><button type="button" id="lab-cancel" class="ai-button danger">Cancel run</button><div class="ai-progress"><span id="lab-progress-bar"></span></div></div>
-    <p id="lab-status" class="ai-status" role="status" aria-live="polite"></p>
-    <div class="ai-results-heading"><div><h3>Response arena</h3><p id="lab-results-caption">Run a prompt to see actual model answers here.</p></div><button type="button" id="lab-export" class="ai-text-button" disabled>Export results ↓</button></div>
-    <div id="lab-results" class="ai-response-grid"><div class="ai-empty"><span class="ai-empty-icon" aria-hidden="true">✧</span><strong>Your next decision starts with evidence.</strong><p>Select a model and run the prompt. Answers, timing, token use and failures will appear here.</p></div></div>
-  </section>
-</section>
-<section class="ai-surface ai-dataset-section" id="benchmarks" aria-labelledby="dataset-title">
-  <header class="ai-section-head"><div><div class="ai-eyebrow">EVALUATION SETS / GOLDEN DATA</div><h3 id="dataset-title">Better questions. Better benchmarks.</h3><p>Write a question and the answer you expect. JSON is optional.</p></div><button type="button" id="dataset-sample" class="ai-button secondary">Load sample set</button></header>
-  <div class="ai-dataset-layout"><div class="ai-dataset-editor"><label for="dataset-name" class="ai-label">Dataset name</label><input id="dataset-name" class="ai-input" maxlength="100" placeholder="e.g. Networking basics"><div class="ai-field-title"><strong>Evaluation cases</strong><span id="dataset-case-count">1 / 10</span></div><div id="dataset-cases" class="ai-cases"></div><div class="ai-inline-actions"><button type="button" id="dataset-add-case" class="ai-button secondary">＋ Add question</button><button type="button" id="dataset-save" class="ai-button primary">Save evaluation set</button></div><details class="ai-import"><summary>Advanced · Import JSON</summary><p>Paste an array of objects with <code>prompt</code> and <code>reference</code>. For plain text, use the question fields above.</p><textarea id="dataset-json" rows="5" placeholder='[{"prompt":"What is DNS?","reference":"DNS resolves domain names to IP addresses."}]'></textarea><button type="button" id="dataset-import" class="ai-button secondary">Import into editor</button><p id="dataset-import-status" class="ai-status" role="status"></p></details><p id="dataset-status" class="ai-status" role="status" aria-live="polite"></p></div>
-  <aside class="ai-benchmark-launch"><div class="ai-eyebrow">BENCHMARK LAUNCHPAD</div><h4>Repeat the same test.</h4><p>Run every selected model against a saved evaluation set, with reference-aware judging.</p><label for="dataset-select" class="ai-label">Saved evaluation set</label><select id="dataset-select" class="ai-input" disabled><option value="">No saved datasets — save one first</option></select><button type="button" id="dataset-load" class="ai-text-button">Refresh saved sets ↻</button><div id="dataset-preview" class="ai-dataset-preview"><p>No evaluation set selected.</p></div><div id="benchmark-plan" class="ai-benchmark-plan">Save a dataset and select models in Prompt studio.</div><button type="button" id="benchmark-run" class="ai-button primary" disabled>Run benchmark →</button><p class="ai-fine">Up to 24 generation + judge requests per run. Unknown or failed evaluations are not zero scores.</p></aside></div>
-  <div id="benchmark-run-state" class="ai-run-state" hidden><div class="ai-run-indicator"><span class="ai-spinner" aria-hidden="true"></span><div><strong id="benchmark-run-label">Benchmark running</strong><p id="benchmark-run-phase">Preparing cases</p></div></div><div class="ai-run-timing"><strong id="benchmark-run-elapsed">0s</strong><span id="benchmark-run-count"></span></div><button type="button" id="benchmark-cancel" class="ai-button danger">Cancel benchmark</button><div class="ai-progress"><span id="benchmark-progress-bar"></span></div></div><p id="benchmark-status" class="ai-status" role="status" aria-live="polite"></p><div id="benchmark-results" class="ai-response-grid"></div>
-</section>
-<section class="ai-surface ai-decision-section" id="intelligence" aria-labelledby="intelligence-title">
-  <header class="ai-section-head"><div><div class="ai-eyebrow">DECISION STUDIO / YOUR EVIDENCE</div><h3 id="intelligence-title">Make the tradeoff explicit.</h3><p>Use calculator evidence to build a shortlist. An optional AI brief interprets it; routing models a possible traffic split.</p></div><span class="ai-pill" id="intelligence-evidence">Calculator inputs</span></header>
-  <div class="ai-decision-actions"><div class="ai-decision-action"><span class="ai-action-icon" aria-hidden="true">◎</span><h4>Constraint shortlist</h4><p>Models that meet your hard limits, with reasons for each rejection.</p><button type="button" class="ai-button secondary" id="recommend-run">Build shortlist →</button></div><div class="ai-decision-action"><span class="ai-action-icon" aria-hidden="true">✦</span><h4>AI interpretation</h4><p>Generate an explanation from the shortlist. The numeric decision stays deterministic.</p><button type="button" class="ai-button secondary" id="ai-run">Generate brief →</button></div><div class="ai-decision-action"><span class="ai-action-icon" aria-hidden="true">⤨</span><h4>Routing simulation</h4><label for="easy-share">Easy-task share <output id="easy-share-out">70%</output></label><input id="easy-share" type="range" min="0" max="100" step="5" value="70"><button type="button" class="ai-button secondary" id="route-run">Simulate split →</button></div></div>
-  <div id="intelligence-run-state" class="ai-run-state" hidden><div class="ai-run-indicator"><span class="ai-spinner" aria-hidden="true"></span><div><strong id="intelligence-run-label">Generating AI brief</strong><p id="intelligence-run-phase">Preparing evidence</p></div></div><div class="ai-run-timing"><strong id="intelligence-run-elapsed">0s</strong><span id="intelligence-run-count"></span></div><button type="button" id="intelligence-cancel" class="ai-button danger">Cancel brief</button><div class="ai-progress"><span id="intelligence-progress-bar"></span></div></div><p id="intelligence-status" class="ai-status" role="status" aria-live="polite"></p><div id="intelligence-results" class="ai-decision-results"><div class="ai-empty compact"><strong>The answer will appear here.</strong><p>Build a shortlist after setting your constraints. Model names, pass/fail reasons and suggested changes stay readable.</p></div></div>
-</section>
-<footer><span>CONSTRAINT / OBSERVATORY V8</span><p>Decision support, not a guarantee of model performance. Demo data is fictional; public catalog prices are provider-specific.</p><button class="text-button" id="back-top" type="button">Back to top &uarr;</button></footer>
-</main>
-<script type="module" src="./app.js?v=8"></script>
-<script type="module" src="./playground.js?v=8"></script>
-<script src="./workspace-v8.js" defer></script>
+
+    <section id="select-view" class="view active-view" aria-label="Model selection workspace">
+      <div class="workspace-grid">
+        <aside class="panel constraint-panel">
+          <div class="panel-heading"><h2>Your constraints</h2><button type="button" class="icon-button mobile-only" id="constraints-toggle" aria-label="Expand or collapse constraints" aria-expanded="true"><svg class="icon"><use href="#i-sliders"/></svg></button></div>
+          <form id="calculator-form" class="constraint-body">
+            <div class="field"><label for="budget">Monthly budget <span class="field-unit">USD</span></label><div class="input-prefix"><span>$</span><input id="budget" type="number" min="0.01" step="0.01" value="100" required></div></div>
+            <div class="field quality-field"><div class="label-line"><label for="quality">Minimum quality</label><output id="quality-value" for="quality">80 <span>/ 100</span></output></div><input id="quality" type="range" min="0" max="100" step="1" value="80" aria-describedby="quality-help"><span id="quality-help" class="sr-only">A supplied benchmark or estimate score, not guaranteed task accuracy.</span></div>
+            <div class="field"><label for="maxLatency">Response limit <span class="field-unit">seconds</span></label><input id="maxLatency" type="number" min="0.01" step="0.01" value="5" required></div>
+            <div class="field"><label for="requiredContext">Context window <span class="field-unit">tokens</span></label><input id="requiredContext" type="number" min="1" step="1" value="32000" required></div>
+            <label class="checkbox-field"><input type="checkbox" id="requireOpenWeights"><span>Open weights only</span></label>
+            <details class="workload-detail" id="workload-detail"><summary><span><strong>Monthly workload</strong><span id="workload-summary">10M input · 1M output</span></span><span class="summary-arrow" aria-hidden="true">⌄</span></summary><div class="workload-fields"><div class="field"><label for="inputTokens">Input tokens / month</label><input id="inputTokens" type="number" min="0" step="1" value="10000000" required></div><div class="field"><label for="outputTokens">Output tokens / month</label><input id="outputTokens" type="number" min="0" step="1" value="1000000" required></div><div class="field"><label for="avgRespTokens">Average response tokens</label><input id="avgRespTokens" type="number" min="1" step="1" value="200" required></div></div></details>
+            <details class="ranking-detail"><summary>Ranking priorities <span aria-hidden="true">⌄</span></summary><div class="field"><label for="ranking-mode">Prefer</label><select id="ranking-mode"><option value="balanced">Balanced · 40 / 30 / 30</option><option value="quality">Higher quality</option><option value="cost">Lower cost</option><option value="latency">Faster responses</option></select><p class="field-hint">Quality / cost / response. Hard limits always apply first.</p></div></details>
+            <div id="input-errors" class="inline-message error" role="alert" hidden></div>
+            <button type="submit" id="run-analysis" class="button secondary run-analysis"><svg class="icon"><use href="#i-play"/></svg><span>Run analysis</span></button>
+            <p class="live-caption"><span class="status-dot"></span>Updates as you edit</p>
+          </form>
+        </aside>
+
+        <section class="panel analysis-panel" aria-label="Tradeoff map and model candidates">
+          <div class="analysis-heading"><div><span class="analysis-kicker">01 / ANALYSIS</span><h2>Tradeoff map</h2></div><button type="button" id="chart-info" class="icon-button" aria-label="How to read this chart" title="How to read this chart"><svg class="icon"><use href="#i-info"/></svg></button></div>
+          <div class="chart-tabs" role="tablist" aria-label="Tradeoff view"><button type="button" role="tab" data-mode="cost-quality" aria-selected="true" class="active">Cost / Quality</button><button type="button" role="tab" data-mode="latency-quality" aria-selected="false">Latency / Quality</button><button type="button" role="tab" data-mode="cost-latency" aria-selected="false">Cost / Latency</button><button type="button" role="tab" data-mode="3d" aria-selected="false">3D</button></div>
+          <div id="chart-host" class="chart-host" aria-label="Interactive model tradeoff chart"></div>
+          <div class="chart-legend"><span><i class="legend-dot selected"></i>Selected</span><span><i class="legend-dot candidate"></i>Other candidates</span><span><i class="legend-ring"></i>Pareto frontier</span><span><i class="legend-area"></i>Within plotted limits</span><span><i class="legend-line"></i>Constraint</span></div>
+          <div class="candidate-heading"><h2>Candidates <span id="candidate-count" class="count-label">4 models</span></h2><button type="button" id="add-model" class="text-button"><svg class="icon small"><use href="#i-plus"/></svg>Add model</button></div>
+          <div class="table-scroll"><table class="candidates-table"><thead><tr><th scope="col">Model</th><th scope="col">Cost / mo</th><th scope="col">Quality</th><th scope="col">Response</th><th scope="col">Fit</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="candidate-rows"></tbody></table></div>
+          <div id="candidate-empty" class="empty-state" hidden></div>
+          <details id="rejected-details" class="rejected-details" hidden><summary><span id="rejected-count">Models outside your limits</span><span aria-hidden="true">⌄</span></summary><div id="rejected-models"></div></details>
+          <div class="analysis-footer"><span id="analysis-summary">Estimates for your monthly workload</span><button type="button" id="methodology-open" class="text-button subtle">How we rank ↗</button></div>
+        </section>
+
+        <aside class="panel recommendation-panel" id="recommendation-panel" aria-label="Recommended model"><div id="recommendation-content"></div><div class="recommendation-footnote"><svg class="icon small"><use href="#i-info"/></svg><p id="recommendation-note">Illustrative data for product demonstration purposes only.</p></div></aside>
+      </div>
+    </section>
+
+    <section id="compare-view" class="view" aria-label="Compare models" hidden>
+      <div class="compare-toolbar panel"><div><span class="eyebrow">YOUR MODEL WORKSPACE</span><h2>Put the tradeoffs side by side.</h2><p class="muted">Choose 2–6 models. Compare estimates before you test live answers.</p></div><div class="toolbar-actions"><button type="button" id="compare-add-model" class="button secondary"><svg class="icon"><use href="#i-plus"/></svg>Add model</button><button type="button" id="compare-test" class="button primary"><svg class="icon"><use href="#i-play"/></svg>Test selected models</button></div></div>
+      <div class="compare-layout"><aside class="panel model-picker"><div class="picker-title"><h3>Model library</h3><button type="button" id="catalog-refresh" class="icon-button" aria-label="Load public model catalog" title="Load public model catalog"><svg class="icon"><use href="#i-refresh"/></svg></button></div><label class="search-field"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="model-search" placeholder="Search models or providers" aria-label="Search models or providers"></label><div class="picker-filters" role="group" aria-label="Catalog filter"><button type="button" data-catalog-filter="workspace" class="active">My models</button><button type="button" data-catalog-filter="all">All catalog</button><button type="button" data-catalog-filter="free">Free to test</button></div><p id="catalog-status" class="field-hint" role="status">Your examples and saved models. Load the public catalog to discover providers.</p><div id="catalog-list" class="catalog-list"></div></aside><section class="panel comparison-panel"><div class="panel-heading"><h2>Side-by-side comparison</h2><span id="comparison-count" class="count-label">2 / 6 selected</span></div><div id="comparison-chips" class="selection-chips"></div><div id="comparison-content"></div><div class="comparison-foot"><svg class="icon small"><use href="#i-info"/></svg><p>Unknown metrics stay unknown. Catalog prices are provider listings; quality and speed require your own evidence.</p></div></section></div>
+    </section>
+    <section id="playground-view" class="view" aria-label="Model playground" hidden></section>
+    <section id="evaluations-view" class="view" aria-label="Evaluations and decision intelligence" hidden></section>
+  </main>
+
+  <footer class="app-footer"><span><i class="status-dot"></i><span id="workspace-status">Local workspace</span></span><span class="footer-middle">Constraints first. Evidence always.</span><button type="button" id="motion-toggle" aria-pressed="true">Motion on <span class="mini-toggle" aria-hidden="true"></span></button></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="model-dialog" class="modal model-modal"><div class="modal-heading"><div><span class="eyebrow">YOUR EVIDENCE</span><h2 id="model-dialog-title">Add a model</h2></div><button type="button" class="icon-button" data-close-dialog aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div><p class="muted">Add measured values or your own estimates. Empty metrics remain unknown and cannot qualify a model.</p><form id="model-form"><input id="model-edit-id" type="hidden"><div class="model-form-grid"><div class="field wide"><label for="model-name">Model name</label><input id="model-name" type="text" maxlength="100" placeholder="e.g. My fine-tuned model" required></div><div class="field"><label for="model-provider">Provider</label><input id="model-provider" type="text" maxlength="100" placeholder="e.g. Self-hosted"></div><div class="field"><label for="model-quality">Quality score / 100</label><input id="model-quality" type="number" min="0" max="100" step="0.01" placeholder="Unknown"></div><div class="field"><label for="model-input-price">Input price / 1M tokens ($)</label><input id="model-input-price" type="number" min="0" step="any" placeholder="Unknown"></div><div class="field"><label for="model-output-price">Output price / 1M tokens ($)</label><input id="model-output-price" type="number" min="0" step="any" placeholder="Unknown"></div><div class="field"><label for="model-ttft">Time to first token (ms)</label><input id="model-ttft" type="number" min="0" step="any" placeholder="Unknown"></div><div class="field"><label for="model-speed">Output tokens / second</label><input id="model-speed" type="number" min="0.001" step="any" placeholder="Unknown"></div><div class="field"><label for="model-context">Context window (tokens)</label><input id="model-context" type="number" min="1" step="1" placeholder="Unknown"></div><div class="field"><label for="model-open">Open weights</label><select id="model-open"><option value="">Unknown</option><option value="true">Yes</option><option value="false">No</option></select></div><div class="field wide"><label for="model-source">Evidence / source note</label><input id="model-source" type="text" maxlength="400" placeholder="e.g. Internal benchmark, date and workload"></div></div><p id="model-form-error" class="inline-message error" role="alert" hidden></p><div class="modal-actions"><button type="button" class="button secondary" data-close-dialog>Cancel</button><button type="submit" class="button primary">Save model</button></div></form></dialog>
+
+  <dialog id="settings-dialog" class="modal"><div class="modal-heading"><h2>Workspace settings</h2><button type="button" class="icon-button" data-close-dialog aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div><form id="settings-form"><div class="field"><label for="api-base">Local API address</label><input id="api-base" type="url" value="http://localhost:8000" required><p class="field-hint">Keep your OpenRouter key in backend/.env. The browser never needs the key.</p></div><div class="local-command"><span>Start the API from the backend folder</span><code>python -m uvicorn main:app --host 127.0.0.1 --port 8000</code></div><p class="field-hint">The bundled API accepts this frontend on localhost:5500. Custom addresses may need a CORS update.</p><div class="modal-actions"><button type="button" class="button secondary" data-close-dialog>Cancel</button><button type="submit" class="button primary">Save connection</button></div></form></dialog>
+
+  <dialog id="methodology-dialog" class="modal"><div class="modal-heading"><h2>How selection works</h2><button type="button" class="icon-button" data-close-dialog aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="methodology-content"><section><h3>01 / Filter first</h3><p>A model must meet your budget, minimum quality, response limit, context and open-weights requirements. Missing required metrics are shown as unknown.</p></section><section><h3>02 / Rank the models that fit</h3><p>Balanced ranking weights quality at 40%, monthly cost at 30% and response latency at 30%. You can change these priorities in the constraint panel.</p></section><section><h3>03 / Explore the Pareto frontier</h3><p>A ring marks a qualified model when no other qualified model is at least as good on all three metrics and better on one. It identifies a tradeoff, not a universal winner.</p></section><section><h3>Read the chart</h3><p>Shading shows only the two plotted limits. Context and open-weights checks still apply. Point tooltips show full model metrics. In 3D, drag to rotate or use the arrow keys.</p></section><section><h3>Understand the estimates</h3><p>Monthly cost uses input and output token prices. Response time is time to first token plus average response tokens divided by output speed. Caching, tools, reasoning-token billing, concurrency and infrastructure costs are not included. Use real workload tests before committing.</p><p>Atlas, Nova, Arc and Sage are fictional examples. A supplied quality score and a judge score are different kinds of evidence; neither guarantees task accuracy.</p></section></div></dialog>
+
+  <dialog id="export-dialog" class="modal compact-modal"><div class="modal-heading"><h2>Export this scenario</h2><button type="button" class="icon-button" data-close-dialog aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div><p class="muted">Includes your current inputs, model estimates and constraint results.</p><div class="export-options"><button type="button" id="export-json" class="button secondary"><svg class="icon"><use href="#i-download"/></svg>Scenario JSON</button><button type="button" id="export-csv" class="button secondary"><svg class="icon"><use href="#i-download"/></svg>Results CSV</button></div></dialog>
+  <noscript><div class="noscript-note">Enable JavaScript to use the calculator. No API key is needed for local estimates.</div></noscript>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

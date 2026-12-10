@@ -1,160 +1,309 @@
-import { runCalculator } from './engine/index.js';
+import { runCalculator, validateModel, DEFAULT_WEIGHTS } from './engine/index.js';
+import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
+import { TradeoffChart } from './charts.js';
+import { initLab } from './lab.js';
 
 const $ = id => document.getElementById(id);
-const form = $('calculator-form'), plot = $('plot'), root = document.documentElement;
-const selected = new Set();
-let models = [], catalog = [], catalogLoaded = false, catalogBusy = false;
-let result = null, constraints, workload, weights, activeModels = [], partialModels = [], view = 'cq', angle = 35, elevation = 22, editId = null;
-const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
-const svg = (tag, attrs = {}, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k,v] of Object.entries(attrs)) n.setAttribute(k, v); if (text !== undefined) n.textContent = text; return n; };
-function icon(name) { const n = svg('svg', {'aria-hidden':'true'}); n.append(svg('use',{href:'#i-'+name})); return n; }
-function button(text, cb, cls = 'button secondary small', iconName) { const n = el('button', undefined, cls); n.type='button'; if(iconName) n.append(icon(iconName)); n.append(document.createTextNode(text)); n.onclick=cb; return n; }
-const money = n => Number.isFinite(n) ? '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:n>0&&n<.01?6:2}) : 'Unknown';
-const seconds = n => Number.isFinite(n) ? n.toFixed(2)+'s' : 'Unknown';
-const number = n => Number.isFinite(n) ? n.toLocaleString('en-US',{maximumFractionDigits:2}) : 'Unknown';
-const compact = n => Number.isFinite(n) ? Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n) : 'Unknown';
-const demo = m => m.id === 'model-a' || m.id === 'model-b' || m.demo === true;
-const knownLatency = m => Number.isFinite(m.ttft_ms) && m.ttft_ms >= 0 && Number.isFinite(m.output_tokens_per_second) && m.output_tokens_per_second > 0;
-const validBase = m => !!m && typeof m==='object' && typeof m.id==='string' && typeof m.name==='string' && m.name.trim() && Number.isFinite(m.input_price_per_million) && m.input_price_per_million >= 0 && Number.isFinite(m.output_price_per_million) && m.output_price_per_million >= 0 && Number.isInteger(m.context_window) && m.context_window>0;
-const ready = m => validBase(m) && Number.isFinite(m.quality_score) && m.quality_score>=0 && m.quality_score<=100 && knownLatency(m) && typeof m.open_weights==='boolean';
-const missing = m => [!Number.isFinite(m.quality_score)||m.quality_score<0||m.quality_score>100?'quality':null,!knownLatency(m)?'latency':null,typeof m.open_weights!=='boolean'?'weights/license':null].filter(Boolean);
-const status = m => m.pending ? 'unknown' : result?.paretoFrontier.some(p=>p.model.id===m.model.id) ? 'optimal' : m.qualified ? 'qualified' : 'rejected';
-const statusLabel = m => ({optimal:'Pareto optimal',qualified:'Qualified',rejected:'Rejected',unknown:'Not evaluated'})[status(m)];
-const allEvaluated = () => result ? [...result.evaluatedModels,...partialModels] : [];
-const providerLabel = m => (m.provider || 'Unknown provider') + (demo(m) ? ' / Fictional demo' : m.id.startsWith('or:') ? ' / OpenRouter' : ' / Local');
-const statusTag = m => el('span',statusLabel(m),'status-tag '+status(m));
-const fmtWeight = v => Math.round(v*100)+'%';
-function setTheme(t) { root.dataset.theme=t==='dark'?'dark':'light'; const b=$('theme-toggle'); b.title=t==='dark'?'Switch to light theme':'Switch to dark theme'; b.setAttribute('aria-label',b.title); try{localStorage.setItem('theme',root.dataset.theme)}catch{} }
-setTheme(root.dataset.theme); $('theme-toggle').onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark');
-if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let frame=0, x=0,y=0; document.addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;if(!frame)frame=requestAnimationFrame(()=>{root.style.setProperty('--mx',x+'px');root.style.setProperty('--my',y+'px');frame=0})},{passive:true}); document.addEventListener('pointerleave',()=>{root.style.setProperty('--mx','-500px');root.style.setProperty('--my','-500px')}); }
-const nav = [...document.querySelectorAll('.workspace-nav a')];
-function updateNav(){const line=145;let current=nav[0];for(const a of nav){const target=document.querySelector(a.hash);if(target&&target.getBoundingClientRect().top<=line)current=a;}for(const a of nav){a.classList.toggle('active',a===current);if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}}
-let scrollFrame=0;window.addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{updateNav();scrollFrame=0})},{passive:true});
-$('back-top').onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-function focusSearch(){ $('model-search').focus(); $('compare').scrollIntoView({block:'start'}); }
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!e.target.isContentEditable){e.preventDefault();focusSearch()}});
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const node = (tag, text, className) => { const element = document.createElement(tag); if (text !== undefined) element.textContent = String(text); if (className) element.className = className; return element; };
+const icon = (name, small = false) => { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'icon' + (small ? ' small' : '')); svg.setAttribute('aria-hidden', 'true'); const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#i-' + name); svg.append(use); return svg; };
+const button = (label, action, cls = 'text-button') => { const b = node('button', label, cls); b.type = 'button'; b.addEventListener('click', action); return b; };
+const number = value => finite(value) ? value.toLocaleString('en-US', { maximumFractionDigits: 2 }) : 'Unknown';
+const money = value => finite(value) ? '$' + value.toLocaleString('en-US', { maximumFractionDigits: value > 0 && value < .01 ? 6 : 2 }) : 'Unknown';
+const seconds = value => finite(value) ? number(value) + 's' : 'Unknown';
+const compact = value => finite(value) ? new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value) : '—';
+const WEIGHTS = { balanced: DEFAULT_WEIGHTS, quality: { quality: .75, cost: .15, latency: .1 }, cost: { quality: .15, cost: .75, latency: .1 }, latency: { quality: .15, cost: .1, latency: .75 } };
+const MODEL_FIELDS = { input_price_per_million: 'input price', output_price_per_million: 'output price', quality_score: 'quality score', ttft_ms: 'first-token time', output_tokens_per_second: 'generation speed', context_window: 'context capacity', open_weights: 'open-weights status', monthlyCost: 'monthly cost', estimatedLatency: 'response time' };
+const VIEWS = { select: ['Model selection', 'Find the best fit for your workload.'], compare: ['Compare models', 'Evidence, side by side.'], playground: ['Model playground', 'One task. Real responses.'], evaluations: ['Evaluations', 'Build evidence for your workload.'] };
+const STORAGE = 'constraint.workspace.v9';
+const saved = readStorage(STORAGE);
+let models = Array.isArray(saved?.models) && saved.models.length <= 100 && saved.models.every(m => !validateModel(m, { allowUnknown: true }).length) && new Set(saved.models.map(m => m.id)).size === saved.models.length ? saved.models : structuredClone(SAMPLE_MODELS);
+let comparison = new Set(Array.isArray(saved?.comparison) ? saved.comparison.filter(id => models.some(m => m.id === id)).slice(0, 6) : models.slice(0, 2).map(m => m.id));
+let selectedId = models.some(m => m.id === saved?.selectedId) ? saved.selectedId : null;
+let constraints = { ...DEFAULT_CONSTRAINTS }, workload = { ...DEFAULT_WORKLOAD }, weights = DEFAULT_WEIGHTS;
+let analysis = null, currentView = 'select', chartMode = 'cost-quality', catalog = [], catalogFilter = 'workspace', calculatorTimer, toastTimer, lab;
+let apiBase = readTextStorage('constraint.api.v9') || 'http://localhost:8000';
+let restoring = false;
 
-function readWeights(){const v=['q','c','l'].map(k=>+$('weight-'+k).value), total=v.reduce((a,b)=>a+b,0);const w=total? v.map(n=>n/total):[.4,.3,.3];for(let i=0;i<3;i++)$('weight-'+['q','c','l'][i]+'-out').textContent=fmtWeight(w[i]);$('weight-summary').textContent=`${fmtWeight(w[0])} quality / ${fmtWeight(w[1])} cost / ${fmtWeight(w[2])} latency`;return {quality:w[0],cost:w[1],latency:w[2]};}
-function partial(m){return {model:m,pending:true,monthlyCost:(workload.inputTokens*m.input_price_per_million+workload.outputTokens*m.output_price_per_million)/1e6,estimatedLatency:knownLatency(m)?m.ttft_ms/1000+workload.avgResponseTokens/m.output_tokens_per_second:null,failedConstraints:[],missingEvidence:missing(m)}}
-function clearAnalysis(message){result=null;partialModels=[];$('errors').textContent=message;$('analysis-state').textContent='Check inputs';$('decision').replaceChildren(el('p','Analysis unavailable. Correct the configuration above.'));$('results').replaceChildren();$('pending').replaceChildren();$('pending-label').textContent='0';$('scenario-table').replaceChildren(el('p','A valid analysis is required.'));for(const id of ['evaluated','qualified','pareto','pending-count'])$(id).textContent='--';renderCompare();renderChart();window.dispatchEvent(new CustomEvent('constraint:analysis'));}
-function run(){
-  $('errors').textContent='';
-  constraints={budget:$('budget').valueAsNumber,minQuality:$('quality').valueAsNumber,maxLatency:$('maxLatency').valueAsNumber,requiredContext:$('requiredContext').valueAsNumber,requiresOpenWeights:$('requireOpenWeights').checked};
-  workload={inputTokens:$('inputTokens').valueAsNumber,outputTokens:$('outputTokens').valueAsNumber,avgResponseTokens:$('avgRespTokens').valueAsNumber};
-  weights=readWeights();
-  try {
-    activeModels=models.filter(m=>validBase(m)&&($('include-demo').checked||!demo(m)));
-    const next=runCalculator(activeModels.filter(ready),constraints,workload,weights);
-    if(!next.success)throw Error(next.errors.join(' | '));
-    result=next;partialModels=activeModels.filter(m=>!ready(m)).map(partial);
-    // Never expose placeholder strings from the original explanation module.
-    for(const group of [result.evaluatedModels,result.qualifiedModels,result.unqualifiedModels,result.rankedModels,result.paretoFrontier])for(const m of group)m.explanations=explanations(m);
-    if($('demo-explanation'))$('demo-explanation').hidden=!models.some(demo);
-    $('workload-summary').textContent=compact(workload.inputTokens+workload.outputTokens)+' tokens / month';
-    $('analysis-state').textContent='Analysis up to date';$('data-state').textContent=`${activeModels.length} active models${activeModels.some(demo)?' / includes demo data':''}`;
-    for(const [id,n] of [['evaluated',result.evaluatedModels.length],['qualified',result.qualifiedModels.length],['pareto',result.paretoFrontier.length],['pending-count',partialModels.length]])$(id).textContent=String(n).padStart(2,'0');
-    renderDecision();renderResults();renderPending();renderRegistry();renderCompare();renderChart();renderScenario();renderCatalog();window.dispatchEvent(new CustomEvent("constraint:analysis"));
-  } catch(e){clearAnalysis(e.message)}
+function readStorage(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+function readTextStorage(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function storeText(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } }
+function saveWorkspace() { storeText(STORAGE, JSON.stringify({ models, comparison: [...comparison], selectedId, constraints, workload, priority: $('ranking-mode').value, scenario: $('scenario').value })); }
+function toast(message) { clearTimeout(toastTimer); $('toast').textContent = message; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5200); }
+function announceChange() { window.dispatchEvent(new CustomEvent('constraint:statechange', { detail: { valid: analysis?.success === true, models: models.length } })); }
+
+function navigate(view, focus = false) {
+  if (!VIEWS[view]) view = 'select';
+  currentView = view;
+  document.querySelectorAll('.view').forEach(element => { element.hidden = element.id !== view + '-view'; element.classList.toggle('active-view', !element.hidden); });
+  document.querySelectorAll('[data-view]').forEach(control => { const active = control.dataset.view === view; control.classList.toggle('active', active); if (active) control.setAttribute('aria-current', 'page'); else control.removeAttribute('aria-current'); });
+  $('page-title').textContent = VIEWS[view][0]; $('page-subtitle').textContent = VIEWS[view][1];
+  $('scenario').hidden = view === 'playground' || view === 'evaluations';
+  $('export-open').hidden = view === 'playground' || view === 'evaluations';
+  $('data-notice').hidden = view === 'playground';
+  document.title = 'Constraint — ' + VIEWS[view][0];
+  try { history.replaceState(null, '', '#' + view); } catch { /* File previews may have restricted history. */ }
+  if (view === 'select') chart.update({ mode: chartMode });
+  if (view === 'compare') renderCompare();
+  if (focus) { $('page-title').tabIndex = -1; $('page-title').focus({ preventScroll: true }); }
 }
-let timer;form.addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);run();$('decisions').scrollIntoView({block:'start'})});
-form.addEventListener('input',()=>{clearTimeout(timer);$('analysis-state').textContent='Updating analysis...';timer=setTimeout(()=>{if(form.checkValidity())run();else clearAnalysis('Enter valid values in all required fields.')},220)});
-$('reset-form').onclick=()=>{form.reset();clearTimeout(timer);run()};
-function explanations(m){const d=m.model;return [m.monthlyCost<=constraints.budget?'Within the monthly budget.':`Over budget by ${money(m.monthlyCost-constraints.budget)}.`,d.quality_score>=constraints.minQuality?'Meets the quality threshold.':`Quality shortfall: ${number(constraints.minQuality-d.quality_score)} points.`,m.estimatedLatency<=constraints.maxLatency?'Meets the latency limit.':`Latency exceeds the limit by ${seconds(m.estimatedLatency-constraints.maxLatency)}.`,d.context_window>=constraints.requiredContext?'Meets the context requirement.':`Context shortfall: ${number(constraints.requiredContext-d.context_window)} tokens.`,!constraints.requiresOpenWeights?'Open weights are optional.':d.open_weights?'Meets the open-weights requirement.':'Open weights are required but unavailable.'];}
-function metricCell(label,value){const d=el('div',undefined,'metric');d.append(el('small',label),el('strong',value));return d;}
-function renderDecision(){
-  const host=$('decision');host.replaceChildren();const best=result.rankedModels[0];host.classList.toggle('no-fit',!best);
-  const intro=el('div');intro.append(el('div',best?'BEST QUALIFIED MATCH':'NO QUALIFIED MATCH','eyebrow'),el('h3',best?best.model.name:'No model satisfies every limit'),el('p',best?`${providerLabel(best.model)}. Highest weighted score of the qualified models.`:partialModels.length?'Some models need more evidence. Review rejected models or complete missing metrics below.':'Review the rejected models, or add a new candidate.'));
-  host.append(intro);
-  if(best){const metrics=el('div',undefined,'decision-metrics');metrics.append(metricCell('Monthly cost',money(best.monthlyCost)),metricCell('Quality',number(best.model.quality_score)+'/100'),metricCell('Response latency',seconds(best.estimatedLatency)));host.append(metrics);}
-  else host.append(el('p',`${result.unqualifiedModels.length} rejected / ${partialModels.length} awaiting evidence. No constraint is relaxed automatically.`));
+document.querySelectorAll('[data-view]').forEach(control => control.addEventListener('click', () => navigate(control.dataset.view)));
+window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
+document.querySelector('.brand').addEventListener('click', event => { event.preventDefault(); navigate('select'); });
+
+function syncTheme() {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  $('theme-toggle').replaceChildren(icon(dark ? 'sun' : 'moon'));
+  $('theme-toggle').setAttribute('aria-label', 'Switch to ' + (dark ? 'light' : 'dark') + ' mode');
+  $('theme-toggle').title = $('theme-toggle').getAttribute('aria-label');
 }
-function relaxationMessages(m){const r=m.relaxations, msg=[];if(r.budget>0)msg.push('Increase monthly budget to '+money(Math.ceil(m.monthlyCost*100)/100));if(r.quality>0)msg.push('Lower minimum quality to '+number(Math.floor(m.model.quality_score*100)/100));if(r.latency>0)msg.push('Increase maximum latency to '+seconds(Math.ceil(m.estimatedLatency*100)/100));if(r.context>0)msg.push('Reduce required context to '+number(m.model.context_window)+' tokens');if(m.failedConstraints.includes('requiresOpenWeights'))msg.push('Allow closed-weight models');return msg;}
-function applyRelaxation(m){if(!result||m.qualified)return;const r=m.relaxations;if(r.budget>0)$('budget').value=Math.ceil(m.monthlyCost*100)/100;if(r.quality>0)$('quality').value=Math.floor(m.model.quality_score*100)/100;if(r.latency>0)$('maxLatency').value=Math.ceil(m.estimatedLatency*100)/100;if(r.context>0)$('requiredContext').value=m.model.context_window;if(m.failedConstraints.includes('requiresOpenWeights'))$('requireOpenWeights').checked=false;run();}
-function addSelection(id, jump=false){if(!selected.has(id)&&selected.size>=6){$('compare-count').textContent='6 / 6 selected - remove one';return false;}selected.add(id);renderCompare();if($('chart-selected').checked)renderChart();if(jump)$('compare').scrollIntoView({block:'start'});return true;}
-function renderResults(){const host=$('results');host.replaceChildren();for(const [label,items,isQualified] of [['Recommended models',result.rankedModels,true],['Rejected models',result.unqualifiedModels,false]]){const group=el('section',undefined,'panel result-column');const head=el('div',undefined,'result-head');head.append(el('h3',label),el('span',String(items.length),'count'));group.append(head);if(!items.length)group.append(el('p',isQualified?'No model qualifies under these constraints.':'No evaluated models were rejected.','empty-state'));items.forEach((m,i)=>{const card=el('article',undefined,'result-card');const top=el('div',undefined,'result-top'),title=el('div');title.append(el('h4',(isQualified?'#'+(i+1)+'  ':'')+m.model.name),el('small',providerLabel(m.model)));top.append(title,statusTag(m));const metrics=el('div',undefined,'metrics');metrics.append(metricCell('Monthly cost',money(m.monthlyCost)),metricCell('Quality',number(m.model.quality_score)),metricCell('Latency',seconds(m.estimatedLatency)));card.append(top,metrics);const d=el('details');d.append(el('summary',isQualified?'Why it qualifies':'Required changes to qualify'));const ul=el('ul');for(const text of isQualified?m.explanations:relaxationMessages(m))ul.append(el('li',text));d.append(ul);if(!isQualified){d.append(el('p','All listed changes are needed together. Applying them changes your current constraints.'));d.append(button('Apply these changes',()=>applyRelaxation(m),'button secondary small'));d.open=i===0;}card.append(d);const actions=el('div',undefined,'inline-actions');actions.append(button('Compare',()=>addSelection(m.model.id,true),'text-button','plus'),button('Edit model',()=>editModel(m.model),'text-button'));if(isQualified)actions.append(el('small',`Weighted fit: ${(m.weightedScore*100).toFixed(1)} / 100`));card.append(actions);group.append(card);});host.append(group);}}
-function renderPending(){const host=$('pending');host.replaceChildren();$('pending-label').textContent=String(partialModels.length);if(!partialModels.length){host.append(el('p','All active models have complete evidence.','empty-state'));return;}for(const m of partialModels){const row=el('div',undefined,'pending-row'),text=el('div');text.append(el('strong',m.model.name),el('small',`${money(m.monthlyCost)}/mo estimate / Missing: ${m.missingEvidence.join(', ')}`));row.append(text,button('Complete evidence',()=>editModel(m.model)));host.append(row);}}
+$('theme-toggle').addEventListener('click', () => { const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = next; storeText('constraint.theme.v9', next); syncTheme(); });
+function syncMotion() { const enabled = document.documentElement.dataset.motion !== 'off'; $('motion-toggle').replaceChildren(document.createTextNode('Motion ' + (enabled ? 'on' : 'off') + ' '), node('span', undefined, 'mini-toggle')); $('motion-toggle').setAttribute('aria-pressed', String(enabled)); }
+$('motion-toggle').addEventListener('click', () => { const value = document.documentElement.dataset.motion === 'off' ? 'on' : 'off'; document.documentElement.dataset.motion = value; storeText('constraint.motion.v9', value); syncMotion(); });
+syncTheme(); syncMotion();
 
-// Local registry and public catalog. Unknown values remain null, never synthetic scores.
-function persist(){try{localStorage.setItem('constraint-custom-v4',JSON.stringify(models.filter(m=>m.userAdded)))}catch{}}
-function resetCustom(){editId=null;$('custom-form').reset();$('custom-status').textContent='';}
-function editModel(m){editId=m.id;$('custom-details').open=true;for(const [id,key] of [['name','name'],['provider','provider'],['in','input_price_per_million'],['out','output_price_per_million'],['context','context_window'],['quality','quality_score'],['ttft','ttft_ms'],['speed','output_tokens_per_second'],['source','source']])$('custom-'+id).value=m[key]??'';$('custom-weights').value=m.open_weights===true?'yes':m.open_weights===false?'no':'unknown';$('custom-status').textContent='Editing '+m.name;$('custom-details').scrollIntoView({block:'center'});$('custom-name').focus({preventScroll:true});}
-$('add-model').onclick=()=>{resetCustom();$('custom-details').open=true;$('custom-details').scrollIntoView({block:'center'});$('custom-name').focus({preventScroll:true})};$('custom-reset').onclick=resetCustom;
-$('custom-form').onsubmit=e=>{e.preventDefault();const num=id=>{const n=$('custom-'+id).valueAsNumber;return Number.isFinite(n)?n:null};const w=$('custom-weights').value;const old=models.find(m=>m.id===editId);const m={id:editId||'custom-'+(globalThis.crypto?.randomUUID?.()||Date.now()),name:$('custom-name').value.trim(),provider:$('custom-provider').value.trim(),input_price_per_million:num('in'),output_price_per_million:num('out'),context_window:num('context'),quality_score:num('quality'),ttft_ms:num('ttft'),output_tokens_per_second:num('speed'),open_weights:w==='unknown'?null:w==='yes',source:$('custom-source').value.trim(),userAdded:true};if(old?.demo||demo(m))m.demo=true;if(!validBase(m)||!m.provider){$('custom-status').textContent='Enter a valid name, provider, prices and context.';return;}models=models.filter(x=>x.id!==m.id).concat(m);editId=m.id;persist();run();$('custom-status').textContent=ready(m)?'Saved. Included in analysis when active.':'Saved. Complete missing evidence to rank.';};
-function renderRegistry(){const host=$('registry-list');host.replaceChildren();$('registry-count').textContent=`${models.length} models`;for(const m of models){const row=el('div',undefined,'registry-row'),text=el('div');text.append(el('strong',m.name),el('small',`${providerLabel(m)} / ${ready(m)?'Complete evidence':'Evidence missing'}`));const actions=el('div',undefined,'inline-actions');actions.append(button('Edit',()=>editModel(m),'text-button'));if(m.userAdded)actions.append(button('Remove',()=>{models=models.filter(x=>x.id!==m.id);selected.delete(m.id);if(editId===m.id)resetCustom();persist();run()},'text-button'));row.append(text,actions);host.append(row);}}
-async function loadCatalog() {
-  if (catalogBusy) return;
-  catalogBusy=true; $('catalog-load').disabled=true;
-  $('catalog-status').textContent='Loading model registry…';
-  try {
-    const base=(window.CONSTRAINT_API_BASE||'http://localhost:8000').replace(/\/$/,'');
-    const res=await fetch(base+'/models',{signal:AbortSignal.timeout(35000)});
-    let body;
-    try { body=await res.json(); } catch { throw Error('The backend returned a non-JSON response. Check that port 8000 is running the V7 API.'); }
-    if(!res.ok) throw Error(typeof body.detail==='string'?body.detail:body.detail?.message||body.error?.message||'Registry request failed (HTTP '+res.status+').');
-    if(!Array.isArray(body.models)) throw Error('Unexpected registry response. Restart the upgraded backend.');
-    catalog=body.models.filter(m=>m&&Number.isFinite(m.input_price_per_million)&&Number.isFinite(m.output_price_per_million)&&Number.isInteger(m.context_window)&&m.context_window>0).map(m=>({...m,api_id:m.id,id:'or:'+m.id,source:'OpenRouter catalog'+(body.stale?' (cached)':''),userAdded:true}));
-    catalogLoaded=true;
-    $('catalog-status').textContent=`${catalog.length} catalog listings${body.stale?' · cached, refresh unavailable':''}. Availability is checked when a live request runs. Missing benchmarks remain unknown.`;
-    renderCatalog();
-  } catch(e) {
-    $('catalog-status').textContent=(e instanceof TypeError?'Cannot reach the backend. Start it on port 8000, then retry.':e.message);
-  } finally { catalogBusy=false; $('catalog-load').disabled=false; }
+function openDialog(id) { $(id).showModal(); }
+document.querySelectorAll('[data-close-dialog]').forEach(control => control.addEventListener('click', () => control.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => { if (event.target !== dialog) return; const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); }));
+$('settings-toggle').onclick = () => { $('api-base').value = apiBase; openDialog('settings-dialog'); };
+$('settings-form').addEventListener('submit', event => { event.preventDefault(); if (lab?.hasActiveJob()) { toast('Stop the active model run before changing the API address.'); return; } try { const url = new URL($('api-base').value.trim()); if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw Error(); apiBase = url.href.replace(/\/$/, ''); storeText('constraint.api.v9', apiBase); $('settings-dialog').close(); lab?.connectionChanged(); toast('API address saved. Checking the connection…'); } catch { $('api-base').setCustomValidity('Enter an HTTP or HTTPS address without credentials, query parameters or fragments.'); $('api-base').reportValidity(); } });
+$('api-base').addEventListener('input', () => $('api-base').setCustomValidity(''));
+for (const id of ['methodology-open', 'chart-info']) $(id).onclick = () => openDialog('methodology-dialog');
+$('export-open').onclick = () => { if (!analysis?.success) return toast('Correct the calculator inputs before exporting.'); openDialog('export-dialog'); };
+
+function readInputs() {
+  constraints = { budget: $('budget').valueAsNumber, minQuality: $('quality').valueAsNumber, maxLatency: $('maxLatency').valueAsNumber, requiredContext: $('requiredContext').valueAsNumber, requiresOpenWeights: $('requireOpenWeights').checked };
+  workload = { inputTokens: $('inputTokens').valueAsNumber, outputTokens: $('outputTokens').valueAsNumber, avgResponseTokens: $('avgRespTokens').valueAsNumber };
+  weights = WEIGHTS[$('ranking-mode').value] || DEFAULT_WEIGHTS;
+  $('quality-value').replaceChildren(document.createTextNode(number(constraints.minQuality) + ' '), node('span', '/ 100'));
+  $('quality').style.setProperty('--range-progress', constraints.minQuality + '%');
+  $('workload-summary').textContent = compact(workload.inputTokens) + ' input · ' + compact(workload.outputTokens) + ' output';
+}
+function writeInputs(c, w) {
+  restoring = true;
+  for (const [id, key] of Object.entries({ budget: 'budget', quality: 'minQuality', maxLatency: 'maxLatency', requiredContext: 'requiredContext' })) $(id).value = c[key];
+  $('requireOpenWeights').checked = c.requiresOpenWeights;
+  for (const [id, key] of Object.entries({ inputTokens: 'inputTokens', outputTokens: 'outputTokens', avgRespTokens: 'avgResponseTokens' })) $(id).value = w[key];
+  restoring = false;
+}
+if (saved?.constraints && saved?.workload && runCalculator([], saved.constraints, saved.workload).success) {
+  writeInputs(saved.constraints, saved.workload);
+  if (WEIGHTS[saved.priority]) $('ranking-mode').value = saved.priority;
+  if (['support', 'coding', 'research', 'custom'].includes(saved.scenario)) $('scenario').value = saved.scenario;
+}
+function queueAnalysis() { if (restoring) return; $('scenario').value = 'custom'; clearTimeout(calculatorTimer); readInputs(); calculatorTimer = setTimeout(analyze, 100); }
+$('calculator-form').addEventListener('input', queueAnalysis);
+$('calculator-form').addEventListener('change', queueAnalysis);
+$('calculator-form').addEventListener('submit', event => { event.preventDefault(); clearTimeout(calculatorTimer); const control = $('run-analysis'); control.disabled = true; control.replaceChildren(node('span', undefined, 'spinner'), node('span', 'Analyzing')); requestAnimationFrame(() => requestAnimationFrame(() => { analyze(); control.disabled = false; control.replaceChildren(icon('play'), node('span', 'Run analysis')); $('workspace-status').textContent = analysis.success ? 'Analysis updated · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Check your inputs'; })); });
+$('scenario').addEventListener('change', () => {
+  const preset = $('scenario').value;
+  if (preset === 'custom') return;
+  const presets = { support: { c: DEFAULT_CONSTRAINTS, w: DEFAULT_WORKLOAD }, coding: { c: { budget: 100, minQuality: 90, maxLatency: 12, requiredContext: 64000, requiresOpenWeights: false }, w: { inputTokens: 6000000, outputTokens: 2000000, avgResponseTokens: 500 } }, research: { c: { budget: 200, minQuality: 90, maxLatency: 20, requiredContext: 128000, requiresOpenWeights: false }, w: { inputTokens: 25000000, outputTokens: 3000000, avgResponseTokens: 800 } } };
+  writeInputs(presets[preset].c, presets[preset].w); analyze();
+});
+function selectModel(id) { if (!models.some(model => model.id === id)) return; selectedId = id; chart.update({ selectedId }); renderCandidates(); renderRecommendation(); saveWorkspace(); }
+const chart = new TradeoffChart($('chart-host'), { onSelect: selectModel });
+document.querySelectorAll('[data-mode]').forEach(control => {
+  control.addEventListener('click', () => { chartMode = control.dataset.mode; document.querySelectorAll('[data-mode]').forEach(tab => { tab.classList.toggle('active', tab === control); tab.setAttribute('aria-selected', String(tab === control)); }); chart.update({ mode: chartMode }); });
+  control.addEventListener('keydown', event => { if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); const tabs = [...document.querySelectorAll('[data-mode]')]; const current = tabs.indexOf(control); const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length; tabs[index].focus(); tabs[index].click(); });
+});
+
+function analyze() {
+  readInputs();
+  analysis = runCalculator(models, constraints, workload, weights);
+  $('input-errors').hidden = analysis.success;
+  $('input-errors').textContent = analysis.success ? '' : analysis.errors.join('\n');
+  if (!analysis.success) {
+    $('candidate-rows').replaceChildren(); $('candidate-empty').hidden = false; $('candidate-empty').textContent = 'Correct the highlighted inputs to update your results.'; $('candidate-count').textContent = 'Check inputs'; $('rejected-details').hidden = true; $('analysis-summary').textContent = 'Waiting for valid inputs';
+    chart.update({ evaluatedModels: [], paretoFrontier: [], constraints: {}, selectedId: null });
+    $('recommendation-content').replaceChildren(node('div', 'Correct your inputs to calculate a recommendation.', 'empty-state')); $('recommendation-note').textContent = 'No recommendation is available for invalid inputs.';
+    renderCompare(); announceChange(); return;
+  }
+  if (!selectedId || !models.some(m => m.id === selectedId)) selectedId = analysis.rankedModels[0]?.model.id || models[0]?.id || null;
+  chart.update({ evaluatedModels: analysis.evaluatedModels, paretoFrontier: analysis.paretoFrontier, constraints, selectedId, mode: chartMode });
+  renderCandidates(); renderRecommendation(); renderCompare();
+  const demos = models.filter(model => model.demo).length;
+  $('data-notice').lastElementChild.textContent = demos === models.length ? 'Illustrative data' : demos ? 'Includes examples' : 'Your model evidence';
+  $('analysis-summary').textContent = analysis.qualifiedModels.length + ' fit · ' + analysis.paretoFrontier.length + ' Pareto options' + (analysis.unknownModels.length ? ' · ' + analysis.unknownModels.length + ' incomplete' : '');
+  saveWorkspace(); announceChange();
+}
+function fitTag(row) {
+  const unknown = row.unknownFields.length > 0;
+  const tag = node('span', undefined, 'fit-tag' + (unknown ? ' unknown' : row.qualified ? '' : ' bad'));
+  tag.append(icon(unknown ? 'info' : row.qualified ? 'check' : 'close', true), node('span', unknown ? 'Unknown metrics' : row.qualified ? 'Meets limits' : 'Outside limits'));
+  return tag;
+}
+function renderCandidates() {
+  if (!analysis?.success) return;
+  $('candidate-count').textContent = models.length + ' model' + (models.length === 1 ? '' : 's');
+  const host = $('candidate-rows'); host.replaceChildren();
+  for (const row of analysis.evaluatedModels) {
+    const tr = node('tr'); tr.dataset.modelId = row.model.id; tr.tabIndex = 0; tr.classList.toggle('selected', row.model.id === selectedId); tr.setAttribute('aria-selected', String(row.model.id === selectedId)); tr.setAttribute('aria-label', `${row.model.name}: ${money(row.monthlyCost)} per month, quality ${number(row.model.quality_score)}, response ${seconds(row.estimatedLatency)}. Select to inspect.`);
+    tr.addEventListener('click', () => selectModel(row.model.id)); tr.addEventListener('keydown', event => { if (event.target !== tr) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectModel(row.model.id); } });
+    const cell = node('td'), name = node('span', undefined, 'model-cell'); name.append(node('span', undefined, 'selection-dot'), node('span', row.model.name)); name.title = row.model.name; cell.append(name); tr.append(cell);
+    for (const value of [money(row.monthlyCost), number(row.model.quality_score), seconds(row.estimatedLatency)]) tr.append(node('td', value));
+    const status = node('td'); status.append(fitTag(row)); tr.append(status);
+    const action = node('td'), edit = button('⋯', event => { event.stopPropagation(); editModel(row.model); }, 'row-action'); edit.title = 'Edit ' + row.model.name; edit.setAttribute('aria-label', 'Edit ' + row.model.name); action.append(edit); tr.append(action); host.append(tr);
+  }
+  $('candidate-empty').hidden = models.length > 0;
+  if (!models.length) $('candidate-empty').textContent = 'Add a model to begin comparing your options.';
+  $('rejected-details').hidden = analysis.unqualifiedModels.length === 0;
+  const unknownCount = analysis.unknownModels.length, rejectedCount = analysis.unqualifiedModels.filter(row => !row.unknownFields.length).length;
+  $('rejected-count').textContent = [rejectedCount ? `${rejectedCount} outside limits` : '', unknownCount ? `${unknownCount} with missing evidence` : ''].filter(Boolean).join(' · ');
+  $('rejected-models').replaceChildren();
+  for (const row of analysis.unqualifiedModels) {
+    const item = node('div', undefined, 'rejected-item'); item.append(node('strong', row.model.name)); const reasons = node('ul');
+    if (row.unknownFields.length) reasons.append(node('li', 'Add ' + row.unknownFields.map(field => MODEL_FIELDS[field] || field).join(', ') + ' before ranking this model.'));
+    const r = row.relaxations;
+    if (r.budget > 0) reasons.append(node('li', `Budget: needs ${money(row.monthlyCost)} / month, ${money(r.budget)} above your limit.`));
+    if (r.quality > 0) reasons.append(node('li', `Quality: ${number(row.model.quality_score)}, ${number(r.quality)} points below your minimum.`));
+    if (r.latency > 0) reasons.append(node('li', `Response: ${seconds(row.estimatedLatency)}, ${seconds(r.latency)} above your limit.`));
+    if (r.context > 0) reasons.append(node('li', `Context: ${number(row.model.context_window)} tokens, ${number(r.context)} below your requirement.`));
+    if (r.openWeights) reasons.append(node('li', 'Open weights are required; this model is listed as closed.'));
+    item.append(reasons, button(row.unknownFields.length ? 'Add missing evidence ↗' : 'Edit model evidence ↗', () => editModel(row.model))); $('rejected-models').append(item);
+  }
 }
 
-function query(){const q=$('model-search').value.trim().toLowerCase();return q==='chatgpt'?'openai':q;}
-function matches(m,q){return `${m.name} ${m.provider||''} ${m.id}`.toLowerCase().includes(q);}
-function renderCatalog(){const host=$('catalog-results');host.replaceChildren();const q=query();if(!catalogLoaded||!q)return;const hits=catalog.filter(m=>matches(m,q));host.append(el('p',`${hits.length} public matches / showing up to 25`));for(const m of hits.slice(0,25)){const row=el('div',undefined,'pending-row'),text=el('div');text.append(el('strong',m.name),el('small',`${money(m.input_price_per_million)} input / ${money(m.output_price_per_million)} output per million / ${compact(m.context_window)} context`));const exists=models.some(x=>x.id===m.id);const b=button(exists?'In registry':'Add model',()=>{if(!exists){models.push({...m});persist();run();}if(selected.size<6)addSelection(m.id);else $('compare-count').textContent='6 / 6 selected - model added to registry';renderCatalog()});b.disabled=exists;row.append(text,b);host.append(row);}}
-$('model-search').oninput=()=>{document.querySelectorAll('[data-provider]').forEach(b=>b.classList.toggle('active',b.dataset.provider.toLowerCase()===query()));renderCatalog();renderCompare();if(query()&&!catalogLoaded&&!catalogBusy)loadCatalog();};$('catalog-load').onclick=loadCatalog;
-document.querySelectorAll('[data-provider]').forEach(b=>b.onclick=()=>{$('model-search').value=b.dataset.provider;$('model-search').dispatchEvent(new Event('input'));});
-
-function renderCompare(){const picker=$('model-picker'),table=$('compare-table'),chips=$('selected-models');picker.replaceChildren();table.replaceChildren();chips.replaceChildren();if(!result){$('compare-count').textContent='No valid analysis';table.append(el('p','A valid analysis is required.'));return;}const all=allEvaluated(), q=query(), byId=new Map(all.map(m=>[m.model.id,m]));for(const id of [...selected])if(!byId.has(id))selected.delete(id);const chosen=[...selected].map(id=>byId.get(id));$('compare-count').textContent=`${chosen.length} / 6 selected`;
-  for(const m of chosen){const chip=el('div',undefined,'model-chip'),text=el('div');text.append(el('strong',m.model.name),el('small',providerLabel(m.model)));const remove=button('',()=>{selected.delete(m.model.id);renderCompare();if($('chart-selected').checked)renderChart()},'icon-button','close');remove.setAttribute('aria-label','Remove '+m.model.name+' from comparison');chip.append(text,remove);chips.append(chip);}
-  if(chosen.length<6)chips.append(button('Add a model',()=>{if(!catalogLoaded&&!catalogBusy)loadCatalog();$('picker-details').open=true;focusSearch()},'model-chip placeholder','plus'));
-  for(const m of all.filter(m=>matches(m.model,q))){const label=el('label',undefined,'model-option'),check=el('input');check.type='checkbox';check.checked=selected.has(m.model.id);check.disabled=!check.checked&&selected.size>=6;check.onchange=()=>{if(check.checked)addSelection(m.model.id);else{selected.delete(m.model.id);renderCompare();if($('chart-selected').checked)renderChart()}};const text=el('div');text.append(el('strong',m.model.name),el('small',providerLabel(m.model)));label.append(check,text);picker.append(label);}if(!picker.children.length)picker.append(el('p','No active local matches. Search the public catalog or add a custom model.','empty-state'));
-  if(chosen.length<2){table.append(el('p','Select two or more models to unlock the comparison matrix.'));return;}
-  const t=el('table'),head=el('thead'),hr=el('tr');hr.append(el('th','Metric'));for(const m of chosen){const th=el('th',m.model.name);th.append(el('small',providerLabel(m.model)));hr.append(th);}head.append(hr);t.append(head);const body=el('tbody');
-  const rows=[['Monthly cost',m=>money(m.monthlyCost),m=>m.monthlyCost,false],['Input price / 1M',m=>money(m.model.input_price_per_million),m=>m.model.input_price_per_million,false],['Output price / 1M',m=>money(m.model.output_price_per_million),m=>m.model.output_price_per_million,false],['Quality / 100',m=>number(m.model.quality_score),m=>m.model.quality_score,true],['Response latency',m=>seconds(m.estimatedLatency),m=>m.estimatedLatency,false],['Context capacity',m=>number(m.model.context_window),m=>m.model.context_window,true],['Open weights',m=>typeof m.model.open_weights==='boolean'?(m.model.open_weights?'Yes':'No'):'Unknown'],['Constraint fit',m=>statusLabel(m)],['Missing / failed',m=>m.pending?m.missingEvidence.join(', '):m.failedConstraints.join(', ')||'None'],['Evidence',m=>demo(m.model)?'Fictional demo data':m.model.source||'Not documented']];
-  for(const [name,format,metric,high] of rows){const tr=el('tr');tr.append(el('th',name));const values=metric?chosen.map(metric).filter(Number.isFinite):[];const best=values.length?(high?Math.max:Math.min)(...values):null;for(const m of chosen){const td=el('td',format(m));if(metric&&Number.isFinite(metric(m))&&metric(m)===best&&values.length>=2)td.className='best';tr.append(td)}body.append(tr)}t.append(body);table.append(t);
+function renderRecommendation() {
+  if (!analysis?.success) return;
+  const host = $('recommendation-content'); host.replaceChildren();
+  const winner = analysis.rankedModels[0];
+  if (!winner) {
+    const empty = node('div', undefined, 'recommendation-empty'); empty.append(node('span', 'NO MATCH YET', 'eyebrow'), node('h2', 'Your limits come first.'), node('p', 'No model with complete evidence meets every constraint. Review the gaps below the candidate table, adjust your workload, or add another model.'));
+    empty.append(button('Review constraint gaps', () => { $('rejected-details').open = true; $('rejected-details').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 'button secondary')); host.append(empty); $('recommendation-note').textContent = 'A model outside your hard limits will never be presented as a fit.'; return;
+  }
+  const main = node('div', undefined, 'recommendation-main');
+  const badge = node('span', undefined, 'recommendation-label'); badge.append(icon('check', true), node('span', 'RECOMMENDED')); main.append(badge);
+  const title = node('h2', undefined, 'recommendation-title'); title.append(document.createTextNode(winner.model.name), node('span', ' fits.', 'light-fit')); main.append(title, node('p', winner.model.demo ? 'Example candidate' : winner.model.source_note ? 'Based on your model evidence' : (winner.model.provider || 'Your candidate'), 'recommendation-subtitle'));
+  const metrics = node('div', undefined, 'recommendation-metrics');
+  const cost = node('div', undefined, 'money'); const price = node('strong'); price.append(document.createTextNode(money(winner.monthlyCost)), node('small', ' / mo')); cost.append(price);
+  const quality = node('div'); quality.append(node('strong', number(winner.model.quality_score)), node('span', 'quality'));
+  const latency = node('div'); latency.append(node('strong', seconds(winner.estimatedLatency)), node('span', 'response')); metrics.append(cost, quality, latency); main.append(metrics);
+  const copy = winner.monthlyCost < constraints.budget ? 'Meets every hard limit with room in your budget.' : 'Meets every hard limit at your monthly budget.'; main.append(node('p', copy, 'recommendation-copy'));
+  const action = button('', () => testModel(winner.model), 'button primary recommendation-action'); action.append(icon('play'), node('span', 'Test in playground')); main.append(action);
+  const headroom = node('div', undefined, 'budget-headroom'), labels = node('div', undefined, 'headroom-labels'), track = node('div', undefined, 'budget-track'), fill = node('span');
+  labels.append(node('span', money(winner.monthlyCost) + ' estimated'), node('span', money(Math.max(0, constraints.budget - winner.monthlyCost)) + ' remaining')); fill.style.width = Math.min(100, winner.monthlyCost / constraints.budget * 100) + '%'; track.append(fill); headroom.append(labels, track); main.append(headroom); host.append(main);
+  const alternatives = node('section', undefined, 'alternatives'); alternatives.append(node('h3', 'Other tradeoffs'));
+  const others = analysis.rankedModels.filter(row => row.model.id !== winner.model.id);
+  const options = [];
+  const cheap = [...others].filter(row => row.monthlyCost < winner.monthlyCost).sort((a, b) => a.monthlyCost - b.monthlyCost)[0];
+  const high = [...others].filter(row => row.model.quality_score > winner.model.quality_score).sort((a, b) => b.model.quality_score - a.model.quality_score)[0];
+  if (cheap) options.push([cheap, 'Lower cost']); if (high && high !== cheap) options.push([high, 'Higher quality']);
+  if (options.length < 2) for (const row of others) { if (!options.some(([item]) => item === row)) options.push([row, row.estimatedLatency < winner.estimatedLatency ? 'Faster response' : 'Another fit']); if (options.length === 2) break; }
+  for (const [row, why] of options) {
+    const control = button('', () => selectModel(row.model.id), 'alternative-item'); const name = node('span', undefined, 'alternative-title'); name.append(node('strong', row.model.name), document.createTextNode(' — ' + why)); control.append(name, node('span', `${money(row.monthlyCost)} / mo · ${number(row.model.quality_score)} quality · ${seconds(row.estimatedLatency)} response`, 'alternative-meta')); alternatives.append(control);
+  }
+  if (!options.length) alternatives.append(node('p', 'This is the only model that meets every limit.', 'field-hint'));
+  host.append(alternatives);
+  const selected = analysis.evaluatedModels.find(row => row.model.id === selectedId);
+  if (selected && selected.model.id !== winner.model.id) { const inspector = node('div', undefined, 'selected-inspector'); inspector.append(node('h3', 'Inspecting ' + selected.model.name), node('p', selected.qualified ? 'Meets your constraints. The recommendation above is the highest weighted fit.' : selected.unknownFields.length ? 'Missing evidence prevents qualification. Add values using the model’s edit menu.' : 'Outside your constraints. Expand the gaps under the table for details.')); host.append(inspector); }
+  $('recommendation-note').textContent = winner.model.demo ? 'Illustrative data for product demonstration purposes only.' : 'Estimates from supplied evidence. Validate the choice on your own workload.';
 }
-$('compare-clear').onclick=()=>{selected.clear();renderCompare();if($('chart-selected').checked)renderChart()};$('compare-auto').onclick=()=>{if(!result)return;selected.clear();for(const m of [...result.rankedModels,...result.unqualifiedModels,...partialModels].slice(0,6))selected.add(m.model.id);renderCompare();if($('chart-selected').checked)renderChart()};
 
-// Native, responsive plots: no third-party scripts, no static fake datapoints.
-const metrics={c:{name:'Monthly cost (USD)',value:m=>m.monthlyCost,limit:()=>constraints.budget,fmt:v=>'$'+compact(v),high:false},q:{name:'Quality / 100',value:m=>m.model.quality_score,limit:()=>constraints.minQuality,fmt:v=>number(v),high:true},l:{name:'Response latency (s)',value:m=>m.estimatedLatency,limit:()=>constraints.maxLatency,fmt:v=>compact(v)+'s',high:false}};
-function chartModels(){return allEvaluated().filter(m=>!$('chart-selected').checked||selected.has(m.model.id));}
-function maxFor(k,items){if(k==='q')return 100;const metric=metrics[k];const max=Math.max(.01,metric.limit(),...items.map(metric.value).filter(Number.isFinite))*1.08;const base=10**Math.floor(Math.log10(max));return Math.ceil(max/base*2)/2*base;}
-function info(m){return `${m.model.name}\n${money(m.monthlyCost)} / month\nQuality: ${number(m.model.quality_score)} / 100\nLatency: ${seconds(m.estimatedLatency)}\n${statusLabel(m)}`;}
-function inspect(m){const host=$('point-detail');host.replaceChildren(statusTag(m),el('h3',m.model.name));for(const [label,value] of [['Monthly cost',money(m.monthlyCost)],['Quality',number(m.model.quality_score)],['Latency',seconds(m.estimatedLatency)],['Context',number(m.model.context_window)]]){const row=el('div',undefined,'inspector-metric');row.append(el('span',label),el('strong',value));host.append(row)}if(m.pending)host.append(el('p','Missing: '+m.missingEvidence.join(', ')));}
-function attachPoint(n,m){n.setAttribute('tabindex','0');n.setAttribute('aria-label',info(m).replaceAll('\n',', '));n.addEventListener('pointerenter',()=>inspect(m));n.addEventListener('focus',()=>inspect(m));n.addEventListener('click',()=>inspect(m));n.addEventListener('pointermove',e=>{let tip=plot.querySelector('.tooltip');if(!tip){tip=el('div',undefined,'tooltip');plot.append(tip)}tip.textContent=info(m);const r=plot.getBoundingClientRect();tip.style.left=Math.max(0,Math.min(e.clientX-r.left+12,plot.clientWidth-tip.offsetWidth-2))+'px';tip.style.top=Math.max(0,Math.min(e.clientY-r.top+10,plot.clientHeight-tip.offsetHeight-2))+'px';});n.addEventListener('pointerleave',()=>plot.querySelector('.tooltip')?.remove());}
-function markPoint(s,x,y,m){if(status(m)==='optimal')s.append(svg('circle',{cx:x,cy:y,r:11,fill:'none',stroke:'var(--accent)','stroke-opacity':.5,'pointer-events':'none'}));const n=svg('circle',{cx:x,cy:y,r:status(m)==='optimal'?6.5:5.5,class:'point '+status(m)});attachPoint(n,m);s.append(n);}
-function scatter(items){const [a,b]=view,x=metrics[a],y=metrics[b],data=items.filter(m=>Number.isFinite(x.value(m))&&Number.isFinite(y.value(m))),mx=maxFor(a,data),my=maxFor(b,data);const narrow=plot.clientWidth<480,W=narrow?360:700,H=narrow?300:342,L=narrow?61:77,R=W-(narrow?21:38),T=20,B=H-60,X=v=>L+v/mx*(R-L),Y=v=>B-v/my*(B-T);const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'group','aria-label':x.name+' versus '+y.name});const xl=X(x.limit()),yl=Y(y.limit());s.append(svg('rect',{x:x.high?xl:L,y:y.high?T:yl,width:x.high?R-xl:xl-L,height:y.high?yl-T:B-yl,fill:'var(--region)'}));const ticks=narrow?3:4;for(let i=0;i<=ticks;i++){const xx=L+(R-L)*i/ticks,yy=B-(B-T)*i/ticks;s.append(svg('line',{x1:xx,y1:T,x2:xx,y2:B,class:'gridline'}),svg('line',{x1:L,y1:yy,x2:R,y2:yy,class:'gridline'}),svg('text',{x:xx,y:B+21,'text-anchor':'middle'},x.fmt(mx*i/ticks)),svg('text',{x:L-10,y:yy+4,'text-anchor':'end'},y.fmt(my*i/ticks)))}s.append(svg('path',{d:`M${L} ${T} V${B} H${R}`,class:'axis',fill:'none'}),svg('line',{x1:xl,x2:xl,y1:T,y2:B,class:'limit'}),svg('line',{x1:L,x2:R,y1:yl,y2:yl,class:'limit'}),svg('text',{x:(L+R)/2,y:H-10,'text-anchor':'middle',class:'axis-label'},x.name),svg('text',{transform:`translate(15 ${(T+B)/2}) rotate(-90)`,'text-anchor':'middle',class:'axis-label'},y.name));for(const m of data)markPoint(s,X(x.value(m)),Y(y.value(m)),m);plot.append(s);$('chart-count').textContent=`${data.length} / ${items.length} plotted`;$('chart-note').textContent=`Limits: ${x.name} ${x.fmt(x.limit())}; ${y.name} ${y.fmt(y.limit())}. Shading shows only the two plotted limits. Colors use all constraints; incomplete evidence is grey. ${items.length-data.length} entries lack a plotted metric.`;}
-function bars(items){const data=items.filter(m=>Number.isFinite(m.monthlyCost)).sort((a,b)=>a.monthlyCost-b.monthlyCost),max=maxFor('c',data);for(const m of data){const row=el('div',undefined,'bar-row'),track=el('div',undefined,'bar-track'),fill=el('div',undefined,'bar-fill '+status(m)),line=el('div',undefined,'bar-limit');fill.style.width=m.monthlyCost/max*100+'%';line.style.left=constraints.budget/max*100+'%';const name=el('span',m.model.name);name.title=m.model.name;row.tabIndex=0;row.title=info(m);row.onfocus=row.onmouseenter=row.onclick=()=>inspect(m);track.append(fill,line);row.append(name,track,el('span',money(m.monthlyCost)));plot.append(row)}$('chart-count').textContent=data.length+' bars';$('chart-note').textContent='Dashed marker = monthly budget '+money(constraints.budget)+'. Bar lengths include available public token-cost estimates, even if quality or speed is unknown.';}
-function three(items){const data=items.filter(m=>Number.isFinite(m.monthlyCost)&&Number.isFinite(m.model.quality_score)&&Number.isFinite(m.estimatedLatency));const maxC=maxFor('c',data),maxL=maxFor('l',data);const controls=el('div',undefined,'rotation');for(const [label,min,max,value,fn] of [['Rotate',-180,180,angle,v=>angle=v],['Tilt',-60,60,elevation,v=>elevation=v]]){const lab=el('label',label),r=el('input');r.type='range';r.min=min;r.max=max;r.value=value;r.setAttribute('aria-label',label);r.oninput=()=>{fn(+r.value);draw()};lab.append(r);controls.append(lab);}plot.append(controls);const host=el('div');plot.append(host);const key=el('div',undefined,'axis-key');for(const [name,col] of [['Cost','#d6a66d'],['Quality','#7ab8a0'],['Latency','#8bb5ec']]){const label=el('span'),line=el('i');line.style.background=col;label.append(line,document.createTextNode(name));key.append(label)}plot.append(key);function draw(){host.replaceChildren();plot.querySelector('.tooltip')?.remove();const s=svg('svg',{viewBox:'0 0 700 360','aria-label':'Rotatable three-dimensional tradeoff chart'}),a=angle*Math.PI/180,e=elevation*Math.PI/180;const project=(x,y,z)=>{x-=.5;y-=.5;z-=.5;const u=x*Math.cos(a)-z*Math.sin(a),v=x*Math.sin(a)+z*Math.cos(a);return [350+u*210,175-(y*Math.cos(e)-v*Math.sin(e))*210,v*Math.cos(e)+y*Math.sin(e)];};const line=(p1,p2,cls='gridline',color)=>{const [x1,y1]=project(...p1),[x2,y2]=project(...p2);s.append(svg('line',{x1,y1,x2,y2,...(color?{stroke:color,'stroke-width':2}:{class:cls})}))};for(const x of [0,1])for(const y of [0,1])line([x,y,0],[x,y,1]);for(const x of [0,1])for(const z of [0,1])line([x,0,z],[x,1,z]);for(const y of [0,1])for(const z of [0,1])line([0,y,z],[1,y,z]);line([0,0,0],[1,0,0],'','#d6a66d');line([0,0,0],[0,1,0],'','#7ab8a0');line([0,0,0],[0,0,1],'','#8bb5ec');const cx=constraints.budget/maxC,qy=constraints.minQuality/100,lz=constraints.maxLatency/maxL;for(const x of [0,cx])for(const y of [qy,1])line([x,y,0],[x,y,lz],'limit');for(const x of [0,cx])for(const z of [0,lz])line([x,qy,z],[x,1,z],'limit');for(const y of [qy,1])for(const z of [0,lz])line([0,y,z],[cx,y,z],'limit');const points=data.map(m=>({m,p:project(m.monthlyCost/maxC,m.model.quality_score/100,m.estimatedLatency/maxL)})).sort((a,b)=>a.p[2]-b.p[2]);for(const {m,p} of points)markPoint(s,p[0],p[1],m);host.append(s)}draw();$('chart-count').textContent=`${data.length} / ${items.length} plotted`;$('chart-note').textContent=`Rotate and tilt to explore. Axes: cost 0-${money(maxC)}, quality 0-100, latency 0-${seconds(maxL)}. Dashed volume meets the three plotted limits; colors also account for context and weights.`;}
-function renderChart(){plot.replaceChildren();$('point-detail').replaceChildren(el('p','Hover, tap, or focus a point to inspect its model.'));if(!result){$('chart-count').textContent='0 points';$('chart-note').textContent='A valid analysis is required.';return;}const items=chartModels();if(!items.length){plot.append(el('p','No active models in this chart scope.','empty-state'));$('chart-count').textContent='0 points';$('chart-note').textContent='Choose models in the comparison lab or turn off Selected only.';return;}if(view==='bars')bars(items);else if(view==='3d')three(items);else scatter(items);}
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderChart()});$('chart-selected').onchange=renderChart;let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(renderChart,160)});
+function allModels() { const merged = new Map(catalog.map(model => [model.id, model])); models.forEach(model => merged.set(model.id, model)); return [...merged.values()]; }
+function getComparisonModels() { return [...comparison].map(id => allModels().find(model => model.id === id)).filter(Boolean); }
+function onCatalog(rows) { catalog = rows.filter(model => model && typeof model.id === 'string' && typeof model.name === 'string'); $('catalog-status').textContent = `${catalog.length.toLocaleString()} public listings loaded. A listing does not guarantee live availability.`; renderCatalog(); renderComparisonTable(); }
+function toggleComparison(model) {
+  if (comparison.has(model.id)) comparison.delete(model.id);
+  else {
+    if (comparison.size >= 6) return toast('Six models are selected. Remove one before adding another.');
+    if (!models.some(item => item.id === model.id)) {
+      if (models.length >= 100) return toast('Your workspace contains 100 models. Remove one before importing another.');
+      models.push({ ...model, demo: false, source_note: 'Public registry listing. Quality and speed are not provided.' });
+    }
+    comparison.add(model.id);
+  }
+  analyze();
+}
+function renderCatalog() {
+  const host = $('catalog-list'); host.replaceChildren();
+  const q = $('model-search').value.trim().toLowerCase();
+  const list = (catalogFilter === 'workspace' ? models : allModels()).filter(model => catalogFilter !== 'free' || (!model.demo && model.free_to_run === true && model.executable === true)).filter(model => (model.name + ' ' + (model.provider || '') + ' ' + model.id).toLowerCase().includes(q));
+  if (!list.length) { const empty = node('div', undefined, 'empty-state'); empty.append(node('strong', q ? 'No matching models' : 'Discover real models'), node('p', q ? 'Try a shorter name or another provider.' : 'Load the public catalog to browse model providers and current listings.')); if (!q) empty.append(button('Load public catalog', loadCatalog, 'button secondary')); host.append(empty); return; }
+  for (const model of list.slice(0, 150)) {
+    const control = button('', () => toggleComparison(model), 'catalog-item' + (comparison.has(model.id) ? ' selected' : '')); control.setAttribute('aria-pressed', String(comparison.has(model.id))); control.dataset.modelId = model.id;
+    const check = node('span', comparison.has(model.id) ? '✓' : '', 'catalog-check'), content = node('span'); content.append(node('strong', model.name), node('small', model.demo ? 'Illustrative model · ' + (model.provider || 'Example') : model.provider ? model.provider + ' · ' + model.id : model.id)); control.append(check, content, node('span', model.demo ? 'Example' : model.free_to_run ? 'Free' : 'Listed', 'catalog-badge')); host.append(control);
+  }
+  if (list.length > 150) host.append(node('p', 'Showing 150 matches. Narrow your search to find a specific model.', 'field-hint'));
+}
+function renderCompare() { $('compare-count').textContent = String(comparison.size); $('comparison-count').textContent = `${comparison.size} / 6 selected`; renderCatalog(); renderComparisonTable(); }
+function renderComparisonTable() {
+  const selected = getComparisonModels(), chips = $('comparison-chips'); chips.replaceChildren();
+  selected.forEach(model => { const chip = node('span', undefined, 'selection-chip'); const remove = button('×', () => toggleComparison(model), ''); remove.setAttribute('aria-label', 'Remove ' + model.name + ' from comparison'); chip.append(node('span', model.name), remove); chips.append(chip); });
+  $('compare-test').disabled = selected.length === 0;
+  const host = $('comparison-content'); host.replaceChildren();
+  if (selected.length < 2) { const empty = node('div', undefined, 'empty-state'); empty.append(node('strong', 'Choose at least two models'), node('p', 'Select models from your library to compare costs, quality, response times and context. You can compare up to six.')); host.append(empty); return; }
+  if (!analysis?.success) { host.append(node('div', 'Correct the calculator inputs in Select to calculate comparison estimates.', 'empty-state')); return; }
+  const evaluation = runCalculator(selected, constraints, workload, weights), rows = evaluation.success ? evaluation.evaluatedModels : [];
+  const wrap = node('div', undefined, 'comparison-table-wrapper'), table = node('table', undefined, 'comparison-table'), head = node('thead'), header = node('tr'); header.append(node('th', 'Your workload'));
+  selected.forEach(model => { const th = node('th'); th.scope = 'col'; th.append(node('span', model.name), node('small', model.demo ? 'Illustrative example' : model.provider || 'Your model')); header.append(th); }); head.append(header); table.append(head);
+  const body = node('tbody');
+  const attributes = [
+    ['Monthly estimate', row => money(row.monthlyCost)],
+    ['Quality / 100', row => number(row.model.quality_score)],
+    ['Response estimate', row => seconds(row.estimatedLatency)],
+    ['Context window', row => finite(row.model.context_window) ? number(row.model.context_window) + ' tokens' : 'Unknown'],
+    ['Input / 1M tokens', row => money(row.model.input_price_per_million)],
+    ['Output / 1M tokens', row => money(row.model.output_price_per_million)],
+    ['First-token time', row => finite(row.model.ttft_ms) ? number(row.model.ttft_ms) + ' ms' : 'Unknown'],
+    ['Generation speed', row => finite(row.model.output_tokens_per_second) ? number(row.model.output_tokens_per_second) + ' tokens / s' : 'Unknown'],
+    ['Open weights', row => row.model.open_weights === true ? 'Yes' : row.model.open_weights === false ? 'No' : 'Unknown'],
+    ['Fits your constraints', row => fitTag(row)],
+    ['Evidence', row => row.model.source_note || (row.model.demo ? 'Fictional sample data' : 'User-supplied estimates')]
+  ];
+  for (const [label, getter] of attributes) { const tr = node('tr'); const th = node('th', label); th.scope = 'row'; tr.append(th); for (const row of rows) { const td = node('td'); const value = getter(row); typeof value === 'string' ? td.textContent = value : td.append(value); tr.append(td); } body.append(tr); }
+  const actions = node('tr'); actions.append(node('th', 'Actions')); for (const model of selected) { const td = node('td'), buttons = node('div', undefined, 'table-actions'); buttons.append(button('Edit evidence ↗', () => editModel(model)), button('Inspect ↗', () => { selectModel(model.id); navigate('select'); })); if (!model.demo && model.free_to_run) buttons.append(button('Test live ↗', () => testModel(model))); td.append(buttons); actions.append(td); } body.append(actions); table.append(body); wrap.append(table); host.append(wrap);
+}
+async function loadCatalog() { const control = $('catalog-refresh'); control.disabled = true; $('catalog-status').textContent = 'Loading public model listings…'; try { const rows = await lab.refreshCatalog(); if (rows === null) $('catalog-status').textContent = catalog.length ? 'Refresh failed. Showing the last loaded catalog. Check the backend status in Playground.' : 'Catalog unavailable. Open Playground for the connection status, or start your FastAPI backend on port 8000.'; else if (catalog.length) { catalogFilter = 'all'; updateCatalogFilter(); renderCatalog(); } else $('catalog-status').textContent = 'The public catalog returned no models. Try refreshing later.'; } catch (error) { $('catalog-status').textContent = error.message || 'Cannot load the catalog. Check your backend connection.'; } finally { control.disabled = false; } }
+$('catalog-refresh').onclick = loadCatalog;
+$('model-search').addEventListener('input', renderCatalog);
+function updateCatalogFilter() { document.querySelectorAll('[data-catalog-filter]').forEach(control => { const active = control.dataset.catalogFilter === catalogFilter; control.classList.toggle('active', active); control.setAttribute('aria-pressed', String(active)); }); }
+document.querySelectorAll('[data-catalog-filter]').forEach(control => control.onclick = () => { catalogFilter = control.dataset.catalogFilter; updateCatalogFilter(); renderCatalog(); });
+$('search-shortcut').onclick = () => { navigate('compare'); $('model-search').focus(); };
+document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); if (document.querySelector('dialog[open]')) return; navigate('compare'); $('model-search').focus(); } });
+async function testModel(model) { navigate('playground'); await lab.openWithModel(model); }
+$('compare-test').onclick = async () => { navigate('playground'); await lab.useComparisonSelection(); };
 
-function renderScenario(){if(!result)return;const growth=+$('traffic-multiplier').value,rate=+$('success-rate').value/100; $('traffic-out').textContent=growth.toFixed(1)+'x';$('success-out').textContent=number(rate*100)+'%';const requests=workload.outputTokens/workload.avgResponseTokens;const host=$('scenario-table');host.replaceChildren();const t=el('table'),thead=el('thead'),tr=el('tr');for(const s of ['Model','Baseline / mo',growth.toFixed(1)+'x traffic / mo','Budget headroom','Cost / successful task'])tr.append(el('th',s));thead.append(tr);t.append(thead);const body=el('tbody');for(const m of [...result.rankedModels,...result.unqualifiedModels,...partialModels]){const row=el('tr'),scaled=m.monthlyCost*growth,headroom=constraints.budget-scaled;const name=el('th',m.model.name);row.append(name,el('td',money(m.monthlyCost)),el('td',money(scaled),scaled>constraints.budget?'over':''),el('td',(headroom<0?'−':'')+money(Math.abs(headroom)),headroom<0?'over':''),el('td',requests>0?money(scaled/(requests*growth*rate)):'Unknown'));body.append(row)}t.append(body);if(!body.children.length)host.append(el('p','No active models to simulate.'));else host.append(t);}
-$('traffic-multiplier').oninput=renderScenario;$('success-rate').oninput=renderScenario;
-function decisionSummary(){if(!result)return 'No valid analysis.';const best=result.rankedModels[0];return ['Constraint First / Decision summary',`Monthly budget: ${money(constraints.budget)}; quality threshold: ${constraints.minQuality}; latency: ${seconds(constraints.maxLatency)}`,best?`Recommended: ${best.model.name} / ${money(best.monthlyCost)} per month / quality ${best.model.quality_score} / latency ${seconds(best.estimatedLatency)}${demo(best.model)?' (fictional demo)':''}`:'No qualified model.',`Qualified: ${result.qualifiedModels.length}; rejected: ${result.unqualifiedModels.length}; awaiting evidence: ${partialModels.length}`,`Pareto options: ${result.paretoFrontier.map(m=>m.model.name).join(', ')||'None'}`,'Estimates only; benchmark scores are not workload accuracy.'].join('\n')}
-$('copy-decision').onclick=async()=>{try{await navigator.clipboard.writeText(decisionSummary());$('copy-decision').textContent='Copied';setTimeout(()=>$('copy-decision').textContent='Copy summary',1500)}catch{$('copy-decision').textContent='Copy unavailable'}};
-$('export').onclick=()=>{if(!result)return;const payload={exportedAt:new Date().toISOString(),constraints,workload,weights,result,unrated:partialModels,scenario:{trafficMultiplier:+$('traffic-multiplier').value,assumedSuccessRate:+$('success-rate').value/100},note:'Estimates; demo data is fictional; public catalog prices may change.'};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='constraint-decision.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+const formModelKeys = { 'model-input-price': 'input_price_per_million', 'model-output-price': 'output_price_per_million', 'model-quality': 'quality_score', 'model-ttft': 'ttft_ms', 'model-speed': 'output_tokens_per_second', 'model-context': 'context_window' };
+function editModel(model = null) {
+  $('model-form').reset(); $('model-form-error').hidden = true; $('model-edit-id').value = model?.id || ''; $('model-dialog-title').textContent = model ? 'Edit model evidence' : 'Add a model';
+  $('model-name').value = model?.name || ''; $('model-provider').value = model?.provider || ''; $('model-source').value = model?.source_note || '';
+  for (const [id, key] of Object.entries(formModelKeys)) $(id).value = finite(model?.[key]) ? model[key] : '';
+  $('model-open').value = typeof model?.open_weights === 'boolean' ? String(model.open_weights) : '';
+  $('model-remove')?.remove();
+  if (model) { const remove = button('Remove model', () => { models = models.filter(item => item.id !== model.id); comparison.delete(model.id); if (selectedId === model.id) selectedId = null; $('model-dialog').close(); analyze(); toast(model.name + ' removed from this workspace.'); }, 'text-button model-remove'); remove.id = 'model-remove'; $('model-form').querySelector('.modal-actions').prepend(remove); }
+  openDialog('model-dialog');
+}
+$('add-model').onclick = () => editModel(); $('compare-add-model').onclick = () => editModel();
+$('model-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const old = models.find(model => model.id === $('model-edit-id').value) || allModels().find(model => model.id === $('model-edit-id').value);
+  if (!old && models.length >= 100) { $('model-form-error').textContent = 'Your workspace can hold up to 100 models. Remove one before adding another.'; $('model-form-error').hidden = false; return; }
+  const model = { ...old, id: old?.id || 'custom/' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 8)), name: $('model-name').value.trim(), provider: $('model-provider').value.trim() || 'Custom', demo: old?.demo === true, source_note: $('model-source').value.trim() || (old?.demo ? 'Edited fictional sample' : 'User-supplied estimates') };
+  for (const [id, key] of Object.entries(formModelKeys)) model[key] = $(id).value === '' ? null : $(id).valueAsNumber;
+  model.open_weights = $('model-open').value === '' ? null : $('model-open').value === 'true';
+  const errors = validateModel(model, { allowUnknown: true });
+  if (errors.length) { $('model-form-error').textContent = errors.join(' '); $('model-form-error').hidden = false; return; }
+  const index = models.findIndex(item => item.id === model.id); if (index < 0) models.push(model); else models[index] = model;
+  selectedId = model.id; $('model-dialog').close(); analyze(); toast(model.name + ' saved to your workspace.');
+});
 
-try{const response=await fetch('./data/models.json');if(!response.ok)throw Error('Could not load local model catalog (HTTP '+response.status+')');const local=await response.json();if(!Array.isArray(local))throw Error('Model catalog must be an array.');models=local.filter(validBase);try{const saved=JSON.parse(localStorage.getItem('constraint-custom-v4')||'[]');if(Array.isArray(saved))for(const m of saved.filter(validBase))models=models.filter(x=>x.id!==m.id).concat(m)}catch{}run();if(result){for(const m of [...result.rankedModels,...result.unqualifiedModels,...partialModels].slice(0,2))selected.add(m.model.id);renderCompare();}}catch(e){clearAnalysis(e.message);$('data-state').textContent='Local catalog unavailable';}
+function getEvidence() {
+  if (!analysis?.success) throw Error('Correct the calculator inputs in Select first.');
+  const candidates = analysis.evaluatedModels.filter(row => row.unknownFields.length === 0 && typeof row.model.open_weights === 'boolean').map(row => ({ id: row.model.id, name: row.model.name, provider: row.model.provider || 'Custom', demo: row.model.demo === true, cost: row.monthlyCost, quality: row.model.quality_score, latency: row.estimatedLatency, context: row.model.context_window, open_weights: row.model.open_weights }));
+  return { candidates, budget: constraints.budget, min_quality: constraints.minQuality, max_latency: constraints.maxLatency, required_context: constraints.requiredContext, requires_open_weights: constraints.requiresOpenWeights, weights: { ...weights }, use_ai: false };
+}
+function download(filename, content, type) { const url = URL.createObjectURL(new Blob([content], { type })); const link = node('a'); link.href = url; link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+$('export-json').onclick = () => { if (!analysis?.success) return; download('constraint-scenario.json', JSON.stringify({ version: 9, exported_at: new Date().toISOString(), includes_illustrative_data: models.some(model => model.demo), constraints, workload, weights, models, results: analysis.evaluatedModels, pareto_model_ids: analysis.paretoFrontier.map(row => row.model.id), comparison: [...comparison] }, null, 2), 'application/json'); $('export-dialog').close(); };
+function csvCell(value) { let text = value === null || value === undefined ? '' : String(value); if (/^[=+\-@\t\r]/.test(text)) text = "'" + text; return '"' + text.replace(/"/g, '""') + '"'; }
+$('export-csv').onclick = () => { if (!analysis?.success) return; const rows = [['Model', 'Provider', 'Monthly cost USD', 'Quality', 'Estimated response seconds', 'Context tokens', 'Qualified', 'Missing metrics', 'Failed constraints', 'Evidence type', 'Source']]; analysis.evaluatedModels.forEach(row => rows.push([row.model.name, row.model.provider, row.monthlyCost, row.model.quality_score, row.estimatedLatency, row.model.context_window, row.qualified, row.unknownFields.join('; '), row.failedConstraints.join('; '), row.model.demo ? 'Illustrative example' : 'Supplied estimate', row.model.source_note])); download('constraint-results.csv', '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8'); $('export-dialog').close(); };
 
-// The live lab receives model names and evidence, never fictional API IDs.
-window.constraintEvidence = () => {
-  if (!result || !form.checkValidity()) return null;
-  return {
-    candidates: result.evaluatedModels.map(x=>({
-      id:x.model.id, name:x.model.name, provider:x.model.provider||'', demo:demo(x.model),
-      cost:x.monthlyCost, quality:x.model.quality_score, latency:x.estimatedLatency,
-      context:x.model.context_window, open_weights:x.model.open_weights
-    })),
-    budget:constraints.budget, min_quality:constraints.minQuality, max_latency:constraints.maxLatency,
-    required_context:constraints.requiredContext, requires_open_weights:constraints.requiresOpenWeights,
-    weights:{...weights}
-  };
-};
-window.constraintSelection = () => [...selected].map(id=>models.find(m=>m.id===id))
-  .filter(m=>m&&!demo(m)&&(m.id.startsWith('or:')||typeof m.api_id==='string'))
-  .map(m=>({id:m.api_id||m.id.slice(3), name:m.name, provider:m.provider||''}));
-window.dispatchEvent(new CustomEvent('constraint:ready'));
+$('constraints-toggle').onclick = () => { const collapsed = document.body.classList.toggle('constraints-collapsed'); $('constraints-toggle').setAttribute('aria-expanded', String(!collapsed)); };
+if (matchMedia('(max-width: 760px)').matches) { document.body.classList.add('constraints-collapsed'); $('constraints-toggle').setAttribute('aria-expanded', 'false'); }
+let pointerFrame = null;
+$('recommendation-panel').addEventListener('pointermove', event => { if (!matchMedia('(hover: hover)').matches || document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches || pointerFrame !== null) return; pointerFrame = requestAnimationFrame(() => { const panel = $('recommendation-panel'), r = panel.getBoundingClientRect(); panel.style.setProperty('--pointer-x', event.clientX - r.left + 'px'); panel.style.setProperty('--pointer-y', event.clientY - r.top + 'px'); pointerFrame = null; }); });
+
+analyze();
+lab = initLab({ getApiBase: () => apiBase, getEvidence, getComparisonModels, onCatalog, onToast: toast });
+updateCatalogFilter();
+navigate(VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'select');
