@@ -7,8 +7,8 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC_FILES = {
-    'index.html', 'style.css', 'app.js', 'playground.js', 'lab.css',
-    'shell-motion.css', 'shell-motion.js', 'favicon.ico',
+    'index.html', 'interface-v8.css', 'lab-v8.css', 'app.js', 'playground.js',
+    'workspace-v8.js', 'constraint-v8-design-preview.html', 'favicon.ico',
 }
 PUBLIC_FOLDERS = {'engine', 'data', 'assets', 'examples'}
 PUBLIC_SUFFIXES = {'.js', '.json', '.css', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.ico', '.woff', '.woff2'}
@@ -65,7 +65,7 @@ def main():
         server = ThreadingHTTPServer(('127.0.0.1', args.port), handler)
     except OSError as error:
         parser.error(f'Cannot start port {args.port}. Stop the old frontend server first. {error}')
-    print(f'Constraint First V7: http://localhost:{args.port}')
+    print(f'Constraint First V8: http://localhost:{args.port}')
     print('Keep the backend running on port 8000. Press Ctrl+C to stop this server.')
     try:
         server.serve_forever()

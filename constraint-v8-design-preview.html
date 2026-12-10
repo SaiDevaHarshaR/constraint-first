@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Choose AI models using your actual cost, quality and latency constraints. Compare responses and evaluate your own datasets.">
+  <title>Constraint V8 — Design preview · fictional examples</title>
+  <style data-source="interface-v8.css">/* CONSTRAINT / OBSERVATORY V8. Complete main workspace design. */
+:root {
+  --ui-version: 8;
+  color-scheme: light;
+  --bg: #efeee9; --surface: #fffefa; --surface-alt: #f5f4ef; --surface-raised: #ffffff;
+  --ink: #20232a; --muted: #656872; --subtle: #6b6d77;
+  --line: #e0dfd8; --strong-line: #c9c8c1;
+  --accent: #b94823; --accent-ink: #fffaf4; --accent-soft: #fff0e8;
+  --qualified: #17678e; --bad: #ba3f4f; --bad-soft: #fcedef; --unknown: #7c8290;
+  --region: #edf4ed; --grid: #e4e2dc; --ice: #236f98; --success: #326b4e;
+  --rail-bg: #e7e6e0; --rail-ink: #272a31; --hero-bg: #171d28;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --shadow: 0 5px 24px #24252a05; --radius: 20px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0f15; --surface: #141923; --surface-alt: #10151e; --surface-raised: #1b2230;
+  --ink: #f0f2f7; --muted: #a3acbd; --subtle: #8a94a7;
+  --line: #283142; --strong-line: #414e65;
+  --accent: #ff9b70; --accent-ink: #28180f; --accent-soft: #362720;
+  --qualified: #85ccf5; --bad: #f49aa7; --bad-soft: #34232d; --unknown: #98a3b9;
+  --region: #19312d; --grid: #263142; --ice: #85ccf5; --success: #9bd7b5;
+  --rail-bg: #10141d; --rail-ink: #f0f2f7; --hero-bg: #141c2b;
+  --shadow: 0 7px 35px #00000014;
+}
+*,*::before,*::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+body { margin: 0; min-width: 320px; color: var(--ink); background: var(--bg); font: 14px/1.6 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; }
+h1,h2,h3,h4,h5,p { margin: 0; }
+button,input,select,textarea { font: inherit; color: inherit; }
+button,a,input,summary { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: .45; }
+a { text-decoration: none; color: inherit; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible { outline: 2px solid var(--ice); outline-offset: 4px; }
+::selection { color: var(--ink); background: var(--accent-soft); }
+input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=range],input[type=checkbox] { accent-color: var(--accent); }
+[hidden] { display: none !important; }
+.symbol-bank { position: absolute; width: 0; height: 0; overflow: hidden; }
+button svg,a svg,summary svg,.search-box>svg,.brand-mark svg,.demo-callout svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.skip-link { position: fixed; left: 235px; top: -80px; z-index: 100; background: var(--accent); color: var(--accent-ink); padding: 12px 18px; border-radius: 12px; }
+.skip-link:focus { top: 14px; }
+.cursor-light { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(340px circle at var(--mx,-500px) var(--my,-500px),#ff9b7006,transparent 70%); }
+.workspace-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 40; width: 220px; display: flex; flex-direction: column; background: var(--rail-bg); border-right: 1px solid var(--line); padding: 30px 18px 20px; overflow-y: auto; }
+:root:not([data-theme="dark"]) .workspace-sidebar { --subtle: #636570; --muted: #636570; }
+.brand { display: flex; gap: 10px; align-items: center; font-size: 23px; font-weight: 720; letter-spacing: -1.1px; line-height: 1.15; color: var(--rail-ink); padding: 0 6px; }
+.brand-mark { width: 31px; height: 36px; color: var(--accent); display: grid; place-items: center; }
+.brand-mark svg { width: 30px; height: 30px; stroke-width: 1.45; }
+.brand-period { color: var(--accent); }
+.brand small { display: block; font: 9px/1.4 var(--mono); letter-spacing: 1.8px; color: var(--subtle); margin-top: 5px; }
+.project-switch { display: flex; gap: 9px; align-items: center; margin: 31px 0 29px; padding: 12px 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.project-icon { width: 29px; height: 29px; border-radius: 8px; border: 1px solid var(--line); display: grid; place-items: center; font: 11px var(--mono); color: var(--accent); }
+.project-switch strong { font-size: 12px; display: block; font-weight: 600; } .project-switch small { font-size: 10px; color: var(--muted); display: block; }
+.nav-label { color: var(--subtle); font: 9px var(--mono); letter-spacing: 1.6px; padding: 0 12px 13px; }
+.workspace-nav { display: flex; flex-direction: column; gap: 5px; }
+.workspace-nav a { display: flex; align-items: center; gap: 12px; min-height: 43px; padding: 10px 12px; border-radius: 9px; font-size: 12px; font-weight: 550; color: var(--muted); transition: background .18s, color .18s, transform .18s; border: 1px solid transparent; }
+.workspace-nav a:hover { color: var(--ink); background: var(--surface); transform: translateX(2px); }
+.workspace-nav a.active { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb,var(--accent) 20%,transparent); }
+.workspace-nav a svg { width: 17px; height: 17px; }
+.workspace-nav a .nav-num { margin-left: auto; opacity: .5; font: 9px var(--mono); }
+.sidebar-bottom { margin-top: auto; padding: 30px 8px 0; }
+.sidebar-note { padding: 14px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.sidebar-note strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: 5px; }
+.sidebar-version { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; color: var(--subtle); font: 9px var(--mono); letter-spacing: .8px; }
+.sidebar-version b { color: var(--accent); font-size: 11px; }
+.workspace-bar { margin-left: 220px; min-height: 73px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 32px; border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 30; }
+@supports(backdrop-filter:blur(12px)) { .workspace-bar { background: color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter: blur(16px); } }
+.breadcrumb { display: flex; align-items: center; gap: 12px; color: var(--subtle); font-size: 12px; }
+.breadcrumb strong { color: var(--ink); font-weight: 550; } .breadcrumb .slash { color: var(--strong-line); }
+.topbar-actions { display: flex; align-items: center; gap: 9px; flex: none; }
+.release-pill { font: 10px var(--mono); color: var(--accent); border: 1px solid var(--strong-line); padding: 5px 8px; border-radius: 6px; }
+.icon-button { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+.icon-button:hover { color: var(--ink); border-color: var(--strong-line); }
+.motion-toggle { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--surface); font-size: 11px; color: var(--muted); }
+.nav-toggle { display: none; }
+.nav-backdrop { display: none; }
+.shell { margin-left: 220px; padding: 28px 32px 0; max-width: 1620px; }
+.ui-warning { padding: 16px; margin-bottom: 18px; background: #fff0dc; color: #703b08; border: 1px solid #e59b4c; border-radius: 12px; }
+.hero { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; overflow: hidden; position: relative; min-height: 400px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); isolation: isolate; }
+.hero::before { content: ''; position: absolute; right: -10%; top: -50%; width: 70%; height: 150%; z-index: -1; background: radial-gradient(ellipse, #f7a46c0f,transparent 65%); }
+.hero-copy { padding: 37px 0 38px 38px; position: relative; z-index: 2; }
+.eyebrow { display: flex; align-items: center; gap: 9px; color: var(--muted); font: 10px/1.5 var(--mono); letter-spacing: 1.5px; }
+.hero-kicker { margin-bottom: 24px; color: var(--accent); }
+.live-dot,.workspace-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: none; background: var(--accent); }
+.hero h1 { font-size: clamp(40px,4.5vw,70px); letter-spacing: -.065em; line-height: 1.04; font-weight: 600; }
+.hero h1 span { color: var(--accent); }
+.hero-copy>p { font-size: 14px; color: var(--muted); max-width: 410px; line-height: 1.8; margin-top: 22px; }
+.hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 43px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 600; transition: transform .18s, box-shadow .18s, border-color .18s; line-height: 1.5; }
+.button:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--strong-line); box-shadow: 0 6px 16px #0000000b; }
+.button:active:not(:disabled) { transform: translateY(0); }
+.button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.button.primary:hover:not(:disabled) { box-shadow: 0 5px 26px color-mix(in srgb,var(--accent) 20%,transparent); }
+.button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.button.small { min-height: 36px; padding: 7px 12px; font-size: 11px; }
+.button.small svg { width: 15px; height: 15px; }
+.text-button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; color: var(--muted); font-size: 12px; font-weight: 550; }
+.text-button:hover { color: var(--accent); }
+.hero-visual { height: 390px; min-width: 0; position: relative; margin: 5px; overflow: hidden; border-radius: 20px; background: radial-gradient(ellipse at 56% 40%,#80b8d50b,transparent 64%); }
+#neural-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.visual-topline { position: absolute; inset: 20px 23px auto; display: flex; justify-content: space-between; color: var(--subtle); font: 8px var(--mono); letter-spacing: 1.8px; z-index: 1; pointer-events: none; }
+.visual-tag { position: absolute; display: flex; align-items: center; gap: 7px; border: 1px solid var(--strong-line); background: var(--surface); box-shadow: var(--shadow); color: var(--muted); padding: 7px 11px; border-radius: 7px; font: 9px var(--mono); letter-spacing: .8px; pointer-events: none; animation: float-tag 8s ease-in-out infinite; }
+.visual-tag i { width: 5px; height: 5px; display: inline-block; border-radius: 50%; background: var(--accent); }
+.visual-tag.quality { top: 81px; left: 16%; } .visual-tag.quality i { background: var(--ice); }
+.visual-tag.cost { bottom: 80px; left: 8%; animation-delay: -2s; }
+.visual-tag.latency { bottom: 111px; right: 5%; animation-delay: -5s; }
+.visual-caption { position: absolute; bottom: 24px; left: 24px; right: 24px; display: flex; justify-content: space-between; gap: 10px; color: var(--subtle); font: 8px var(--mono); letter-spacing: 1px; }
+.hero-index { position: absolute; top: 72px; right: 20px; color: var(--strong-line); font: 10px var(--mono); writing-mode: vertical-rl; letter-spacing: 4px; }
+.overview-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); margin-top: 18px; overflow: hidden; }
+.overview-item { padding: 19px 23px; min-width: 0; border-right: 1px solid var(--line); } .overview-item:last-child { border: 0; }
+.overview-item>span { color: var(--subtle); font: 9px var(--mono); letter-spacing: 1px; display: block; }
+.overview-item strong { display: block; margin-top: 8px; font-size: 27px; letter-spacing: -1.1px; font-weight: 550; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.overview-item strong small { color: var(--muted); font-size: 12px; letter-spacing: 0; font-weight: 450; }
+.overview-item>small { display: block; color: var(--muted); font-size: 10px; margin-top: 7px; }
+.workspace-meta { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; padding: 25px 2px 17px; color: var(--muted); font-size: 11px; }
+.workspace-meta>div { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; } .workspace-meta strong { color: var(--ink); font-weight: 550; }
+.meta-divider { width: 1px; height: 12px; background: var(--line); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0; }
+.builder,.compare-panel,.chart-panel,.scenario { padding: 30px; }
+.section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; margin-bottom: 27px; }
+.section-heading h2 { font-size: clamp(24px,2.8vw,34px); line-height: 1.2; letter-spacing: -.045em; font-weight: 550; margin: 9px 0; }
+.section-heading p { color: var(--muted); font-size: 13px; max-width: 650px; line-height: 1.75; }
+.section-no { color: var(--accent); font-weight: 600; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; font-size: 9px; }
+.heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; flex: none; padding-top: 7px; }
+#calculator-form { display: grid; grid-template-columns: 1.18fr 1fr; column-gap: 26px; }
+.field-section { background: var(--surface-alt); border: 1px solid var(--line); padding: 22px; border-radius: 15px; min-width: 0; }
+.field-section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 23px; }
+.field-section-title strong { font-size: 14px; font-weight: 600; } .field-section-title>span { font: 9px var(--mono); color: var(--subtle); }
+.constraint-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px 16px; }
+.workload-grid { display: grid; grid-template-columns: 1fr; gap: 13px; }
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.field>span { font-size: 12px; color: var(--muted); font-weight: 500; }
+.input-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 56px; padding: 0 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; transition: border-color .18s, box-shadow .18s; }
+.input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.input-wrap input { flex: 1; min-width: 0; width: 100%; padding: 13px 0; color: var(--ink); font-size: 23px; letter-spacing: -.9px; font-weight: 550; border: 0; background: transparent; outline: 0; font-variant-numeric: tabular-nums; }
+.input-wrap input:focus-visible { outline: none; }
+.input-wrap .prefix { font-size: 17px; color: var(--subtle); }
+.unit { font: 9px var(--mono); color: var(--subtle); white-space: nowrap; }
+.usage-section .field { display: grid; grid-template-columns: minmax(90px,.8fr) minmax(0,1fr); align-items: center; gap: 15px; }
+.usage-section .input-wrap { min-height: 47px; } .usage-section .input-wrap input { font-size: 19px; padding: 10px 0; }
+.demo-callout { grid-column: 1/-1; display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; margin: 18px 0 0; border: 1px dashed var(--line); border-radius: 10px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.demo-callout svg { color: var(--ice); margin-top: 1px; }
+.demo-callout strong { font-weight: 600; color: var(--ink); }
+.builder-bottom { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 23px 0; }
+.switches { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.switch-label { position: relative; display: inline-flex; align-items: center; gap: 9px; font-size: 11px; color: var(--muted); cursor: pointer; }
+.switch-label input { position: absolute; opacity: 0; width: 34px; height: 20px; }
+.switch { position: relative; width: 34px; height: 20px; background: var(--surface-alt); border: 1px solid var(--strong-line); border-radius: 99px; flex: none; transition: background .2s; }
+.switch::after { content: ''; position: absolute; width: 12px; height: 12px; border-radius: 50%; left: 3px; top: 3px; background: var(--subtle); transition: transform .2s; }
+.switch-label input:checked+.switch { background: var(--accent); border-color: var(--accent); } .switch-label input:checked+.switch::after { transform: translateX(14px); background: var(--accent-ink); }
+.switch-label input:focus-visible+.switch { outline: 2px solid var(--ice); outline-offset: 4px; }
+.run-button { min-width: 180px; justify-content: space-between; }
+details { min-width: 0; } summary { cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.weight-details,.custom { grid-column: 1/-1; border-top: 1px solid var(--line); padding-top: 18px; }
+.weight-details { padding-bottom: 18px; }
+.weight-details summary,.custom summary,.pending summary { display: flex; justify-content: space-between; gap: 12px; align-items: center; list-style: none; font-size: 12px; font-weight: 600; }
+.weight-details summary>span:first-child,.custom summary>span:first-child { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.weight-details summary>span:last-child,.custom summary>span:last-child,.pending summary>span:last-child { font: 10px var(--mono); color: var(--subtle); }
+.weight-details summary::after,.custom summary::after,.pending summary::after { content: '+'; color: var(--accent); font-size: 20px; line-height: 1; }
+.weight-details[open] summary::after,.custom[open] summary::after,.pending[open] summary::after { content: '−'; }
+.weight-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; margin: 23px 0 10px; }
+.weight-grid label { display: grid; grid-template-columns: 1fr auto; gap: 9px; color: var(--muted); font-size: 12px; }
+.weight-grid input { grid-column: 1/-1; width: 100%; margin: 0; } .weight-grid output { color: var(--ink); font: 12px var(--mono); }
+.weight-details p,.custom>p { font-size: 12px; color: var(--muted); margin: 13px 0; }
+.custom-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 15px; }
+.custom-grid label { display: flex; flex-direction: column; gap: 7px; font-size: 11px; color: var(--muted); min-width: 0; }
+.custom-grid input,.custom-grid select { width: 100%; min-width: 0; background: var(--surface-alt); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 11px; font-size: 12px; }
+.inline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.custom .inline-actions { margin-top: 16px; } #custom-status { font-size: 12px; color: var(--muted); }
+.registry-list { max-height: 310px; overflow: auto; margin-top: 17px; }
+.registry-row,.pending-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.registry-row>div:first-child,.pending-row>div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.registry-row small,.pending-row small { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
+.error:empty { display: none; } .error:not(:empty) { margin-top: 18px; padding: 13px 16px; border-radius: 10px; background: var(--bad-soft); color: var(--bad); font-size: 12px; }
+.section-block,.compare-panel,.chart-panel,.scenario { margin-top: 32px; }
+.standalone { padding: 9px 3px 0; margin-bottom: 21px; }
+.decision-layout { display: grid; grid-template-columns: 1.12fr 1fr; gap: 18px; }
+.decision { position: relative; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; border-color: color-mix(in srgb,var(--accent) 36%,var(--line)); overflow: hidden; background: linear-gradient(125deg,var(--accent-soft),var(--surface) 72%); }
+.decision::before { content: ''; position: absolute; top: 23px; right: 24px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb,var(--accent) 8%,transparent); }
+.decision.no-fit { border-color: var(--bad); background: var(--surface); } .decision.no-fit::before { background: var(--bad); }
+.decision .eyebrow { color: var(--accent); } .decision.no-fit .eyebrow { color: var(--bad); }
+.decision h3 { font-size: clamp(29px,3.4vw,44px); font-weight: 550; letter-spacing: -.055em; line-height: 1.15; margin: 10px 0 13px; overflow-wrap: anywhere; }
+.decision p { font-size: 12px; color: var(--muted); line-height: 1.8; }
+.decision-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+.decision-metrics small,.metric small { display: block; color: var(--muted); font-size: 10px; }
+.decision-metrics strong { display: block; margin-top: 8px; font-size: clamp(19px,2vw,29px); font-weight: 550; letter-spacing: -1px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
+.stat { padding: 22px; display: flex; flex-direction: column; gap: 7px; justify-content: center; }
+.stat>span { font-size: 11px; color: var(--muted); } .stat strong { font-size: 38px; line-height: 1.1; font-weight: 500; letter-spacing: -1.8px; } .stat small { font: 9px/1.6 var(--mono); color: var(--subtle); }
+.stats .stat:nth-child(2) strong { color: var(--ice); }
+.results-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin-top: 18px; align-items: start; }
+.result-column { padding: 23px; }
+.result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 19px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.result-head h3 { font-size: 16px; font-weight: 550; letter-spacing: -.3px; }
+.count,.counter { display: inline-flex; align-items: center; border: 1px solid var(--line); padding: 5px 9px; border-radius: 7px; color: var(--muted); font: 10px var(--mono); white-space: nowrap; }
+.result-card { padding: 19px; margin-top: 13px; border: 1px solid var(--line); background: var(--surface-alt); border-radius: 13px; }
+.result-card:first-of-type { margin-top: 0; }
+.result-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.result-top h4 { font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; letter-spacing: -.3px; }
+.result-top small { display: block; margin-top: 4px; color: var(--subtle); font-size: 10px; }
+.status-tag { display: inline-block; padding: 5px 7px; border-radius: 6px; font: 9px/1.4 var(--mono); }
+.status-tag.optimal { color: var(--accent); background: var(--accent-soft); } .status-tag.qualified { color: var(--qualified); background: var(--surface-raised); }
+.status-tag.rejected { color: var(--bad); background: var(--bad-soft); } .status-tag.unknown { color: var(--muted); background: var(--surface-raised); }
+.metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 19px 0; }
+.metric { min-width: 0; } .metric strong { display: block; font: 550 20px/1.3 'Segoe UI',sans-serif; letter-spacing: -.7px; margin-top: 6px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.result-card details { font-size: 11px; color: var(--muted); line-height: 1.8; border-top: 1px solid var(--line); padding-top: 12px; }
+.result-card summary { font-weight: 500; color: var(--ink); margin-bottom: 8px; }
+.result-card ul { padding-left: 17px; margin: 8px 0 12px; } .result-card li { margin: 5px 0; }
+.result-card .inline-actions { margin-top: 15px; gap: 12px; } .result-card .text-button { font-size: 11px; }
+.result-card .inline-actions>small { font: 9px var(--mono); color: var(--subtle); margin-left: auto; }
+.empty-state { color: var(--muted); font-size: 13px; padding: 24px 8px; line-height: 1.8; }
+.pending { margin-top: 18px; padding: 20px 23px; } #pending { margin-top: 17px; }
+.search-toolbar { display: flex; gap: 12px; align-items: center; }
+.search-box { display: flex; align-items: center; gap: 12px; border: 1px solid var(--strong-line); background: var(--surface-alt); border-radius: 12px; padding: 0 15px; flex: 1; min-width: 0; }
+.search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); } .search-box>svg { color: var(--subtle); }
+.search-box input { flex: 1; min-width: 0; width: 100%; padding: 15px 0; font-size: 14px; outline: 0; border: 0; background: transparent; }
+.search-box input:focus-visible { outline: 0; } .search-box kbd { border: 1px solid var(--line); color: var(--subtle); border-radius: 5px; padding: 3px 7px; font: 11px var(--mono); }
+.provider-strip { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+.provider-strip>span { font: 9px var(--mono); color: var(--subtle); text-transform: uppercase; letter-spacing: 1px; }
+#provider-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+#provider-filters button { border: 1px solid var(--line); background: var(--surface); color: var(--muted); padding: 7px 12px; border-radius: 99px; font-size: 11px; }
+#provider-filters button:hover,#provider-filters button.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.catalog-status { color: var(--muted); font-size: 11px; margin: 15px 0 19px; }
+.catalog-results:not(:empty) { max-height: 380px; overflow: auto; padding: 0 18px; margin-bottom: 19px; border: 1px solid var(--line); border-radius: 12px; }
+.catalog-results>p { font-size: 11px; color: var(--muted); margin: 14px 0; }
+.compare-selection { padding: 20px 0; border-top: 1px solid var(--line); }
+.selection-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+.selection-heading strong { font-weight: 550; }
+.selected-models { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; margin: 18px 0; }
+.model-chip { display: flex; gap: 12px; align-items: center; min-width: 0; background: var(--surface-alt); padding: 14px; border-radius: 12px; border: 1px solid var(--line); }
+.model-chip>div { flex: 1; min-width: 0; } .model-chip strong { display: block; font-size: 13px; font-weight: 550; overflow-wrap: anywhere; } .model-chip small { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+.model-chip .icon-button { width: 26px; height: 26px; background: none; border: 0; } .model-chip .icon-button svg { width: 13px; height: 13px; }
+.model-chip.placeholder { border-style: dashed; justify-content: center; font-size: 12px; color: var(--muted); min-height: 65px; }
+.model-chip.placeholder:hover { color: var(--accent); border-color: var(--accent); }
+.model-picker { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-top: 17px; max-height: 320px; overflow: auto; }
+.model-option { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); background: var(--surface-alt); border-radius: 10px; padding: 12px; cursor: pointer; min-width: 0; }
+.model-option input { margin: 5px 0 0; flex: none; } .model-option>div { min-width: 0; } .model-option strong { font-size: 12px; display: block; font-weight: 550; overflow-wrap: anywhere; } .model-option small { font-size: 10px; color: var(--muted); display: block; margin-top: 4px; }
+#picker-details>summary { font-size: 12px; color: var(--muted); }
+.compare-table { max-width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.compare-table table { width: 100%; border-spacing: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.compare-table th,.compare-table td { padding: 16px 18px; min-width: 138px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.compare-table thead th { background: var(--surface-alt); font-size: 13px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.compare-table thead th small { display: block; color: var(--muted); font-size: 10px; font-weight: 400; margin-top: 5px; }
+.compare-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-alt); min-width: 150px; max-width: 240px; }
+.compare-table tbody th { font-size: 11px; color: var(--muted); font-weight: 500; }
+.compare-table tr:last-child td,.compare-table tbody tr:last-child th { border-bottom: 0; }
+.compare-table .best { color: var(--accent); background: var(--accent-soft); font-weight: 650; } .compare-table .over { color: var(--bad); }
+.compare-table p { padding: 20px; color: var(--muted); }
+.chart-controls { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 21px; }
+.tabs { display: flex; gap: 3px; flex-wrap: wrap; border: 1px solid var(--line); background: var(--surface-alt); border-radius: 11px; padding: 5px; }
+.tabs button { border: 1px solid transparent; border-radius: 7px; background: transparent; padding: 9px 11px; font-size: 11px; color: var(--muted); }
+.tabs button[aria-pressed=true] { border-color: var(--strong-line); background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow); }
+.tabs button:hover { color: var(--accent); }
+.chart-layout { display: grid; grid-template-columns: minmax(0,1fr) 235px; gap: 18px; }
+.chart-frame { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface-alt); }
+.plot { min-width: 0; min-height: 200px; position: relative; }
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plot svg text { fill: var(--muted); font: 11px var(--mono); }
+.plot svg .axis-label { fill: var(--ink); font-size: 12px; }
+.plot svg .gridline { stroke: var(--grid); stroke-width: 1; }
+.plot svg .axis { stroke: var(--strong-line); stroke-width: 1.1; }
+.plot svg .limit { stroke: var(--accent); stroke-width: 1.3; stroke-dasharray: 4 6; }
+.plot svg .point { cursor: pointer; stroke: var(--surface-alt); stroke-width: 2; transition: r .15s; }
+.plot svg .point:hover,.plot svg .point:focus { r: 9; outline: 0; stroke: var(--ink); }
+.point.optimal,.dot.optimal,.bar-fill.optimal { fill: var(--accent); background: var(--accent); }
+.point.qualified,.dot.qualified,.bar-fill.qualified { fill: var(--qualified); background: var(--qualified); }
+.point.rejected,.dot.rejected,.bar-fill.rejected { fill: var(--bad); background: var(--bad); }
+.point.unknown,.dot.unknown,.bar-fill.unknown { fill: var(--unknown); background: var(--unknown); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 10px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+.legend span { display: flex; gap: 6px; align-items: center; } .dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; }
+.region { display: inline-block; width: 10px; height: 8px; background: var(--region); border: 1px solid var(--accent); }
+.chart-inspector { min-width: 0; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 15px; padding: 22px; }
+.chart-inspector>.eyebrow { font-size: 9px; color: var(--ice); }
+#point-detail { margin-top: 18px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+#point-detail h3 { color: var(--ink); font-size: 20px; line-height: 1.35; letter-spacing: -.6px; margin: 13px 0; }
+.inspector-metric { display: flex; justify-content: space-between; gap: 9px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 11px; }
+.inspector-metric strong { color: var(--ink); font: 11px var(--mono); text-align: right; }
+.chart-note { font-size: 11px; line-height: 1.8; color: var(--muted); border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+.tooltip { position: absolute; z-index: 10; pointer-events: none; max-width: min(250px,95%); background: var(--surface-raised); color: var(--ink); border: 1px solid var(--strong-line); border-radius: 10px; padding: 13px 15px; box-shadow: 0 6px 30px #0003; font-size: 11px; white-space: pre-line; overflow-wrap: anywhere; }
+.bar-row { display: grid; grid-template-columns: minmax(90px,1fr) minmax(55px,2fr) 85px; align-items: center; gap: 13px; margin: 19px 0; font-size: 12px; }
+.bar-row span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .bar-row span:last-child { text-align: right; font: 11px var(--mono); }
+.bar-track { height: 11px; background: var(--grid); border-radius: 4px; position: relative; }
+.bar-fill { height: 100%; border-radius: 4px; transform-origin: left; animation: grow-bar .5s ease both; }
+.bar-limit { position: absolute; top: -5px; bottom: -5px; border-left: 2px dashed var(--accent); }
+.rotation { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 15px; }
+.rotation label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; } .rotation input { width: 100px; }
+.axis-key { display: flex; gap: 15px; margin: 14px 0; flex-wrap: wrap; font: 10px var(--mono); color: var(--muted); }
+.axis-key span { display: flex; align-items: center; gap: 6px; } .axis-key i { display: inline-block; width: 10px; height: 2px; }
+.scenario-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin-bottom: 22px; }
+.range-control { display: flex; flex-direction: column; gap: 17px; padding: 23px; border-radius: 15px; background: var(--surface-alt); border: 1px solid var(--line); }
+.range-control>span:first-child { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+.range-control output { font-size: 29px; color: var(--accent); font-weight: 500; letter-spacing: -1px; }
+.range-control input { width: 100%; margin: 0; } .range-endpoints { display: flex; justify-content: space-between; font: 9px var(--mono); color: var(--subtle); }
+.fine-print { font-size: 11px; line-height: 1.8; color: var(--muted); margin-top: 18px; }
+.shell>footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); padding: 24px 0; margin-top: 40px; font-size: 10px; color: var(--muted); }
+.shell>footer>span { color: var(--ink); white-space: nowrap; font: 10px var(--mono); } .shell>footer p { max-width: 540px; text-align: center; }
+@keyframes float-tag { 50% { transform: translateY(-8px); } }
+@keyframes grow-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes enter-card { from { opacity: .4; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.result-card,.decision-metrics,.plot svg { animation: enter-card .38s ease-out both; }
+.observatory-ready .reveal-section { transition: opacity .5s ease,transform .5s ease; } .observatory-ready .reveal-section:not(.in-view) { opacity: .72; transform: translateY(15px); }
+:root[data-motion=off] .visual-tag,:root[data-motion=off] .bar-fill,:root[data-motion=off] .result-card,:root[data-motion=off] .decision-metrics,:root[data-motion=off] .plot svg { animation: none; }
+:root[data-motion=off] .cursor-light { display: none; }
+:root[data-motion=off] .reveal-section { transition: none; opacity: 1; transform: none; }
+@media(min-width:1840px) { .shell { margin-right: auto; margin-left: calc(220px + (100vw - 1840px)/2); } }
+@media(max-width:1300px) {
+  .workspace-sidebar { width: 192px; padding-inline: 13px; } .workspace-bar,.shell { margin-left: 192px; } .workspace-bar { padding-inline: 25px; } .shell { padding: 24px 25px 0; }
+  .hero h1 { font-size: 53px; } .hero-copy { padding-left: 30px; } .hero-visual { height: 360px; } .hero { min-height: 370px; } .brand { font-size: 21px; }
+  #calculator-form { gap: 20px; } .builder-bottom { padding-top: 5px; padding-bottom: 5px; } .field-section { padding: 18px; } .usage-section .field { grid-template-columns: 1fr; gap: 6px; }
+  .input-wrap input { font-size: 21px; } .input-wrap { padding-inline: 10px; } .custom-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .chart-layout { grid-template-columns: minmax(0,1fr) 210px; } .chart-inspector { padding: 17px; } .decision { padding: 23px; } .stat { padding: 19px; }
+}
+@media(max-width:1050px) {
+  .workspace-sidebar { width: 77px; padding: 26px 10px 19px; overflow: visible; } .brand { padding: 0; justify-content: center; } .brand>span:last-child,.project-switch,.nav-label,.sidebar-note,.sidebar-version span { display: none; }
+  .workspace-nav { margin-top: 33px; gap: 10px; } .workspace-nav a { min-height: 45px; padding: 10px; justify-content: center; } .workspace-nav a>span { display: none; } .workspace-nav a svg { width: 20px; height: 20px; }
+  .sidebar-bottom { padding: 0; } .sidebar-version { justify-content: center; } .workspace-bar,.shell { margin-left: 77px; } .hero h1 { font-size: 49px; }
+  .decision-layout { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(4,minmax(0,1fr)); } .stat { padding: 17px; } .stat strong { font-size: 32px; }
+  .chart-layout { grid-template-columns: 1fr; } .chart-inspector { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; padding: 21px; }
+  .chart-inspector>.eyebrow { grid-column: 1/-1; } #point-detail { margin-top: 0; } .chart-note { margin-top: 0; border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 24px; }
+}
+@media(max-width:780px) {
+  .workspace-bar { padding: 12px 20px; min-height: 67px; } .shell { padding: 20px 20px 0; } .release-pill { display: none; } .breadcrumb { font-size: 11px; }
+  .hero { grid-template-columns: 1fr; } .hero-copy { padding: 30px 28px 0; } .hero h1 { font-size: 52px; } .hero-copy>p { max-width: 470px; } .hero-visual { height: 300px; margin: 0 15px 5px; }
+  .hero-visual .visual-topline { display: none; } .hero-actions { margin-top: 23px; } .visual-tag.quality { top: 40px; } .hero-index { top: 50px; }
+  .overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .overview-item:nth-child(2) { border-right: 0; } .overview-item:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  #calculator-form { grid-template-columns: 1fr; gap: 16px; } .usage-section .field { grid-template-columns: minmax(110px,.8fr) minmax(0,1fr); } .builder-bottom { padding-block: 5px; flex-wrap: wrap; }
+  .section-heading { flex-wrap: wrap; gap: 10px; } .heading-actions { justify-content: flex-start; padding-top: 0; }
+  .builder,.compare-panel,.chart-panel,.scenario { padding: 24px; } .results-grid { grid-template-columns: 1fr; } .result-column { padding: 22px; }
+  .selected-models,.model-picker { grid-template-columns: repeat(2,minmax(0,1fr)); } .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .search-toolbar { flex-wrap: wrap; } .search-box { flex-basis: 100%; } .weight-grid { grid-template-columns: 1fr; } .weight-details summary>span:last-child { font-size: 9px; }
+  .scenario-controls { grid-template-columns: 1fr; } .shell>footer { flex-wrap: wrap; } .shell>footer p { order: 3; text-align: left; }
+}
+@media(max-width:580px) {
+  html { scroll-padding-top: 83px; } .workspace-sidebar { width: 245px; padding: 28px 18px; transform: translateX(-100%); transition: transform .25s ease; overflow-y: auto; }
+  body.nav-open .workspace-sidebar { transform: translateX(0); } .nav-backdrop { position: fixed; inset: 0; z-index: 35; background: #0008; border: 0; }
+  body.nav-open .nav-backdrop { display: block; } .brand { justify-content: flex-start; } .brand>span:last-child,.nav-label,.project-switch,.sidebar-note,.sidebar-version span { display: block; }
+  .project-switch { display: flex; margin-top: 28px; } .workspace-nav { margin-top: 0; gap: 6px; } .workspace-nav a { justify-content: flex-start; } .workspace-nav a>span { display: inline; }
+  .sidebar-bottom { padding: 30px 8px 0; } .sidebar-version { justify-content: space-between; } .workspace-bar,.shell { margin-left: 0; }
+  .workspace-bar { padding: 11px 15px; gap: 8px; min-height: 64px; } .nav-toggle { display: inline-grid; background: transparent; border-color: transparent; width: 31px; }
+  .breadcrumb { gap: 5px; } .breadcrumb>span:first-of-type,.breadcrumb .slash { display: none; } .topbar-actions { gap: 6px; } .motion-toggle { font-size: 9px; padding: 8px; } .icon-button { width: 33px; height: 33px; }
+  .shell { padding: 16px 14px 0; } .hero { border-radius: 18px; } .hero-copy { padding: 26px 22px 0; } .hero h1 { font-size: clamp(39px,10vw,50px); } .hero-kicker { font-size: 8px; letter-spacing: 1px; margin-bottom: 19px; }
+  .hero-copy>p { font-size: 13px; margin-top: 19px; } .hero-actions { gap: 6px; } .hero-actions .button { padding: 9px 12px; font-size: 11px; } .hero-visual { height: 275px; margin: 0; }
+  .visual-tag { font-size: 8px; } .visual-caption { font-size: 7px; } .visual-tag.cost { bottom: 70px; } .visual-tag.latency { bottom: 90px; }
+  .overview-item { padding: 16px 18px; } .overview-item>span { font-size: 8px; } .overview-item strong { font-size: 25px; } .overview-item>small { font-size: 9px; }
+  .workspace-meta { gap: 8px; padding-top: 18px; font-size: 10px; } .workspace-meta .text-button { font-size: 10px; }
+  .builder,.compare-panel,.chart-panel,.scenario { padding: 20px 17px; border-radius: 16px; } .section-heading h2 { font-size: 28px; } .section-heading p { font-size: 12px; } .section-heading { margin-bottom: 22px; }
+  .field-section { padding: 16px 13px; } .field-section-title { margin-bottom: 18px; } .field-section-title strong { font-size: 13px; } .field-section-title>span { font-size: 8px; }
+  .constraint-grid { gap: 18px 12px; } .field>span { font-size: 10px; } .input-wrap { padding: 0 9px; min-height: 52px; } .input-wrap input { font-size: 20px; } .unit { font-size: 8px; }
+  .usage-section .field { grid-template-columns: .8fr 1fr; gap: 10px; } .usage-section .input-wrap input { font-size: 18px; } .switches { gap: 15px; } .switch-label { font-size: 10px; }
+  .builder-bottom { gap: 18px; padding-top: 8px; } .run-button { width: 100%; } .weight-details summary { flex-wrap: wrap; gap: 7px; } .weight-details summary>span:last-child { font-size: 8px; }
+  .custom summary { font-size: 11px; } .custom-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .registry-row,.pending-row { flex-wrap: wrap; align-items: flex-start; }
+  .section-block,.compare-panel,.chart-panel,.scenario { margin-top: 25px; } .standalone { padding-inline: 2px; } .decision { padding: 22px; border-radius: 17px; }
+  .decision h3 { font-size: 34px; } .decision-metrics { gap: 10px; } .decision-metrics strong { font-size: 23px; } .decision-metrics small { font-size: 9px; }
+  .result-column { padding: 18px; } .result-card { padding: 16px; } .result-top h4 { font-size: 16px; } .metric strong { font-size: 20px; } .metric small { font-size: 9px; }
+  .result-card .inline-actions>small { margin-left: 0; } .selected-models,.model-picker { grid-template-columns: 1fr; } .selection-heading { flex-wrap: wrap; } .selection-heading .text-button { font-size: 11px; }
+  .compare-table th,.compare-table td { padding: 13px 14px; } .chart-frame { padding: 12px 8px; } .tabs { gap: 2px; } .tabs button { padding: 8px; font-size: 10px; }
+  .chart-inspector { display: block; padding: 18px; } #point-detail { margin-top: 14px; } .chart-note { border-left: 0; border-top: 1px solid var(--line); margin-top: 16px; padding: 16px 0 0; }
+  .plot { min-height: 130px; } .legend { gap: 9px; font-size: 9px; } .bar-row { grid-template-columns: minmax(70px,1fr) minmax(45px,1.5fr) 65px; gap: 7px; font-size: 10px; }
+  .bar-row span:last-child { font-size: 9px; } .range-control { padding: 20px; } .skip-link { left: 15px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior: auto; } *,*::before,*::after { animation: none !important; transition: none !important; }
+  .cursor-light { display: none; } .observatory-ready .reveal-section:not(.in-view) { opacity: 1; transform: none; }
+}
+@media(max-width:380px) {
+  .constraint-grid { grid-template-columns: 1fr; }
+  .input-wrap input { font-size: 23px; }
+  .usage-section .field { grid-template-columns: 1fr; }
+  .weight-details summary>span:last-child { flex-basis: 100%; }
+}
+</style><style data-source="lab-v8.css">/* V8 / OBSERVATORY — complete AI workspace design. No UI library or external fonts. */
+:root {
+  --ai-blue: #236683;
+  --ai-blue-soft: #e4f1f6;
+  --ai-warm-soft: #fff0e5;
+  --ai-plate: #fbfcfd;
+  --ai-orbit: #b2c5cd;
+}
+:root[data-theme="dark"] {
+  --ai-blue: #85ccf5;
+  --ai-blue-soft: #1b2a36;
+  --ai-warm-soft: #32241e;
+  --ai-plate: #171f2b;
+  --ai-orbit: #405264;
+}
+.ai-workspace, .ai-surface { min-width: 0; scroll-margin-top: 100px; }
+.ai-workspace { margin-top: 42px; }
+.ai-eyebrow {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--muted); font: 600 10px/1.6 var(--mono);
+  letter-spacing: 1.5px; text-transform: uppercase;
+}
+.ai-signal { height: 7px; width: 7px; border-radius: 2px; background: var(--accent); flex: none; }
+.ai-masthead {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(250px, .65fr);
+  align-items: center; gap: 28px; padding: 38px 40px;
+  min-height: 300px; border: 1px solid var(--line); border-radius: 24px;
+  background: var(--surface); overflow: hidden; isolation: isolate; position: relative;
+}
+.ai-masthead::before {
+  content: ''; position: absolute; z-index: -1; inset: 0;
+  background: radial-gradient(ellipse at 96% 50%, var(--ai-blue-soft), transparent 60%);
+}
+.ai-masthead::after {
+  content: ''; position: absolute; top: 24px; bottom: 24px; right: 31%; width: 1px;
+  background: linear-gradient(transparent, var(--line), transparent); pointer-events: none;
+}
+.ai-masthead-copy { min-width: 0; position: relative; z-index: 2; }
+.ai-masthead h2 {
+  font-size: clamp(40px, 4vw, 58px); font-weight: 570; line-height: 1.04;
+  letter-spacing: -.055em; margin: 20px 0 18px; color: var(--ink);
+}
+.ai-masthead h2 em { color: var(--accent); font-style: normal; }
+.ai-masthead-copy > p { font-size: 14px; line-height: 1.8; color: var(--muted); max-width: 475px; }
+.ai-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 23px; }
+.ai-pill {
+  display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line);
+  background: var(--surface-alt); padding: 6px 10px; border-radius: 7px;
+  color: var(--muted); font: 10px/1.5 var(--mono); overflow-wrap: anywhere;
+}
+.ai-pill.connected { color: var(--accent); border-color: var(--strong-line); }
+.ai-pill.connected::before { content: ''; width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
+.ai-pill.warning { color: var(--bad); background: var(--bad-soft); }
+/* An exploded compute stack: three dimensional planes instead of another sphere. */
+.ai-orbital { position: relative; display: grid; place-items: center; min-height: 250px; perspective: 1000px; pointer-events: none; }
+.ai-stars {
+  position: absolute; inset: -20px;
+  background-image: radial-gradient(circle, var(--ai-orbit) 1px, transparent 1.5px);
+  background-size: 22px 22px; opacity: .5;
+  mask-image: radial-gradient(ellipse, black 30%, transparent 70%);
+}
+.ai-core { width: 142px; height: 142px; position: relative; transform-style: preserve-3d; animation: ai-compute-float 12s ease-in-out infinite; }
+.ai-core-inner {
+  position: absolute; inset: 17px; border: 1px solid var(--accent); border-radius: 17px;
+  background: linear-gradient(130deg, var(--accent-soft), var(--surface-raised));
+  transform: translateZ(36px); box-shadow: 0 0 35px var(--accent-soft);
+  transform-style: preserve-3d;
+}
+.ai-core-inner::before {
+  content: ''; position: absolute; inset: 22px; border-radius: 8px;
+  background: var(--accent); box-shadow: 0 0 40px var(--accent-soft); opacity: .9;
+}
+.ai-core-inner::after {
+  content: ''; position: absolute; inset: -14px; border: 1px solid var(--strong-line); border-radius: 22px;
+  background-image: repeating-linear-gradient(90deg, transparent 0 12px, var(--line) 12px 13px);
+  transform: translateZ(-17px); opacity: .7;
+}
+.ai-ring { position: absolute; inset: -16px; border: 1px solid var(--ai-orbit); border-radius: 23px; background: var(--ai-plate); opacity: .72; }
+.ai-ring::before, .ai-ring::after { content: ''; position: absolute; width: 6px; height: 6px; border-radius: 2px; background: var(--ai-blue); }
+.ai-ring::before { left: 13px; top: 13px; }.ai-ring::after { right: 13px; bottom: 13px; }
+.ai-ring.ring-one { transform: translateZ(-6px); background: linear-gradient(140deg, var(--ai-blue-soft), var(--surface-alt)); }
+.ai-ring.ring-two { transform: translateZ(-42px); inset: -28px; opacity: .55; border-style: dashed; }
+.ai-ring.ring-three { transform: translateZ(-76px); inset: -42px; background: transparent; opacity: .35; }
+.ai-satellite { position: absolute; width: 12px; height: 12px; background: var(--accent); border-radius: 3px; box-shadow: 0 0 30px var(--accent-soft); }
+.sat-one { top: -35px; right: -10px; transform: translateZ(60px); }
+.sat-two { bottom: 0; left: -50px; transform: translateZ(-20px); background: var(--ai-blue); width: 7px; height: 7px; }
+.ai-coordinate { position: absolute; bottom: -5px; left: -20px; right: -20px; text-align: center; font: 8px/1.8 var(--mono); color: var(--subtle); letter-spacing: 1.1px; }
+.ai-subnav {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 13px 0;
+  margin: 5px 0 11px; border-bottom: 1px solid var(--line);
+}
+.ai-subnav a { display: inline-flex; gap: 10px; align-items: center; padding: 11px 15px; border-radius: 9px; font-size: 13px; font-weight: 550; color: var(--muted); }
+.ai-subnav a > span { font: 10px var(--mono); color: var(--subtle); }
+.ai-subnav a:hover, .ai-subnav a.active { background: var(--surface); color: var(--ink); }
+.ai-subnav a.active { box-shadow: inset 0 0 0 1px var(--line); }
+.ai-subnav a.active > span { color: var(--accent); }
+.ai-subnav > .ai-text-button { margin-left: auto; }
+.ai-surface { margin-top: 26px; padding: clamp(22px, 3vw, 34px); border: 1px solid var(--line); border-radius: 24px; background: var(--surface); }
+.ai-section-head { display: flex; justify-content: space-between; align-items: start; gap: 20px; margin-bottom: 26px; }
+.ai-section-head > div { min-width: 0; }
+.ai-section-head h3 { margin: 10px 0 9px; color: var(--ink); font-size: clamp(28px, 3vw, 38px); line-height: 1.18; letter-spacing: -.045em; font-weight: 570; }
+.ai-section-head p { color: var(--muted); font-size: 14px; line-height: 1.8; max-width: 650px; }
+.ai-section-head > .ai-button { flex: none; margin-top: 7px; }
+.ai-button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 9px;
+  border: 1px solid var(--strong-line); border-radius: 10px; background: var(--surface-alt);
+  color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.5;
+  padding: 11px 16px; min-height: 45px; cursor: pointer;
+  transition: background .2s, border-color .2s, transform .2s, box-shadow .2s;
+}
+.ai-button:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--muted); box-shadow: 0 5px 14px #00000010; }
+.ai-button.primary { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); box-shadow: 0 3px 0 #00000010; }
+.ai-button.primary:hover:not(:disabled) { box-shadow: 0 0 0 4px var(--accent-soft); }
+.ai-button.danger { color: var(--bad); border-color: var(--line); background: var(--surface); }
+.ai-button:disabled { opacity: .43; cursor: not-allowed; transform: none; }
+.ai-text-button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px 0; cursor: pointer; line-height: 1.5; }
+.ai-text-button:hover { color: var(--accent); }
+.ai-button:focus-visible, .ai-text-button:focus-visible, .ai-workspace input:focus-visible, .ai-workspace textarea:focus-visible, .ai-surface input:focus-visible, .ai-surface textarea:focus-visible, .ai-surface select:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.ai-notice:empty { display: none; }
+.ai-notice { color: var(--muted); font-size: 12px; line-height: 1.75; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 10px; padding: 13px 16px; margin-bottom: 22px; }
+.ai-notice.error { border-left: 3px solid var(--bad); }
+/* Input workspace */
+.ai-selection-layout { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(0, 1.15fr); gap: 20px; }
+.ai-model-browser, .ai-prompt-panel { min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-alt); padding: 20px; }
+.ai-prompt-panel { background: var(--surface-raised); }
+.ai-field-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; font-size: 13px; font-weight: 650; color: var(--ink); }
+.ai-field-title > span { font: 10px var(--mono); color: var(--subtle); white-space: nowrap; }
+.ai-search { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+.ai-search > span { color: var(--muted); font-size: 25px; }
+.ai-search input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; padding: 12px 0; font-size: 13px; color: var(--ink); }
+.ai-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ai-model-list { height: 265px; overflow: auto; margin-top: 14px; scrollbar-width: thin; }
+.ai-model-option { display: flex; align-items: start; gap: 10px; border: 1px solid transparent; border-bottom-color: var(--line); padding: 13px 9px; border-radius: 7px; cursor: pointer; }
+.ai-model-option:last-child { border-bottom-color: transparent; }
+.ai-model-option:hover { background: var(--surface); }
+.ai-model-option.checked { border-color: var(--strong-line); background: var(--surface); box-shadow: inset 2px 0 var(--accent); }
+.ai-model-option input { accent-color: var(--accent); margin: 4px 0 0; flex: none; width: 15px; height: 15px; }
+.ai-model-option > div { flex: 1; min-width: 0; }
+.ai-model-option strong { color: var(--ink); display: block; font-size: 13px; line-height: 1.55; font-weight: 600; overflow-wrap: anywhere; }
+.ai-model-option small { display: block; margin-top: 3px; font: 10px/1.6 var(--mono); color: var(--subtle); overflow-wrap: anywhere; }
+.ai-model-tag { font: 9px/1.5 var(--mono); color: var(--ai-blue); padding: 3px 5px; border-radius: 4px; background: var(--ai-blue-soft); flex: none; margin-top: 1px; max-width: 75px; }
+.ai-browser-foot { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; font: 9px/1.6 var(--mono); color: var(--subtle); }
+.ai-prompt-panel textarea, .ai-surface textarea, .ai-input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface-alt); font: inherit; font-size: 14px; line-height: 1.8; padding: 13px 15px; resize: vertical; }
+.ai-prompt-panel textarea { display: block; background: var(--surface); min-height: 258px; font-size: 16px; line-height: 1.85; }
+.ai-prompt-panel textarea:focus, .ai-case textarea:focus, .ai-input:focus { border-color: var(--accent); }
+.ai-prompt-examples { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 14px 0 12px; }
+.ai-prompt-examples > span { color: var(--subtle); font: 9px var(--mono); text-transform: uppercase; letter-spacing: .6px; margin-right: 3px; }
+.ai-prompt-examples button { padding: 5px 9px; background: var(--surface-alt); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; }
+.ai-prompt-examples button:hover { color: var(--accent); border-color: var(--accent); }
+.ai-fine { font-size: 11px; line-height: 1.75; color: var(--subtle); }
+.ai-selection-tray { margin-top: 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 16px 18px; border: 1px dashed var(--strong-line); border-radius: 12px; background: var(--surface-alt); }
+.ai-selection-tray > div:first-child { min-width: 150px; }
+.ai-selection-tray strong { display: block; font-size: 12px; font-weight: 600; color: var(--ink); }
+.ai-selection-tray > div > span { display: block; font-size: 10px; color: var(--subtle); margin-top: 5px; }
+.ai-selection-tray > .ai-text-button { margin-left: auto; }
+.ai-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; flex: 1; min-width: 0; }
+.ai-chip { display: inline-flex; gap: 9px; align-items: center; padding: 6px 9px; border: 1px solid var(--strong-line); border-radius: 6px; background: var(--surface); max-width: 100%; font-size: 11px; color: var(--ink); }
+.ai-chip span { max-width: 200px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ai-chip button { border: 0; background: transparent; color: var(--subtle); padding: 0 1px; font-size: 15px; cursor: pointer; }
+.ai-run-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; }
+.ai-token-field { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.ai-token-field select { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 12px; }
+.ai-run-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ai-run-actions > .ai-button { min-width: 135px; }
+/* Running is deliberately visible: clear status, elapsed time and real completed counts. */
+.ai-run-state[hidden] { display: none !important; }
+.ai-run-state { position: relative; display: flex; gap: 20px; align-items: center; overflow: hidden; padding: 22px 22px 26px; margin-top: 24px; background: var(--ai-blue-soft); color: var(--ink); border: 1px solid var(--strong-line); border-radius: 14px; animation: ai-enter .25s ease-out both; }
+.ai-run-indicator { display: flex; align-items: center; gap: 15px; flex: 1; min-width: 0; }
+.ai-run-indicator > div { min-width: 0; }
+.ai-run-indicator strong { font-size: 15px; font-weight: 600; }
+.ai-run-indicator p { color: var(--muted); font-size: 12px; line-height: 1.7; margin-top: 5px; overflow-wrap: anywhere; }
+.ai-spinner { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--strong-line); border-top: 2px solid var(--accent); border-right: 2px solid var(--ai-blue); animation: ai-spin .85s linear infinite; flex: none; }
+.ai-run-timing { display: flex; flex-direction: column; align-items: end; gap: 5px; min-width: 85px; }
+.ai-run-timing strong { font: 500 25px/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.ai-run-timing span { font: 10px/1.5 var(--mono); color: var(--muted); }
+.ai-run-state > .ai-button { min-height: 35px; padding: 7px 11px; font-size: 11px; }
+.ai-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: var(--line); }
+.ai-progress > span { display: block; width: 0; height: 100%; background: var(--accent); transition: width .35s ease; }
+.ai-run-state.indeterminate .ai-progress > span { width: 25% !important; animation: ai-scan 1.6s ease-in-out infinite; }
+.ai-status { color: var(--muted); font-size: 13px; line-height: 1.8; margin-top: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.ai-status:empty { display: none; }
+.ai-status.error { color: var(--bad); background: var(--bad-soft); border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 8px; padding: 12px 15px; }
+.ai-status.success { color: var(--accent); }
+/* Answer arena */
+.ai-results-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; border-top: 1px solid var(--line); margin-top: 34px; padding-top: 28px; }
+.ai-results-heading h3 { color: var(--ink); font-size: 29px; letter-spacing: -.04em; font-weight: 560; line-height: 1.25; }
+.ai-results-heading p { color: var(--muted); font-size: 12px; line-height: 1.7; margin-top: 7px; }
+.ai-response-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; margin-top: 22px; }
+.ai-response-grid > .ai-empty:only-child { grid-column: 1 / -1; }
+.ai-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 210px; border: 1px dashed var(--strong-line); border-radius: 16px; background: var(--surface-alt); padding: 34px 24px; text-align: center; }
+.ai-empty.compact { min-height: 150px; padding: 24px 16px; border: 0; background: transparent; }
+.ai-empty-icon { display: grid; place-items: center; font-size: 25px; border: 1px solid var(--line); background: var(--surface); width: 48px; height: 48px; border-radius: 13px; margin-bottom: 10px; color: var(--accent); }
+.ai-empty strong { display: block; color: var(--ink); font-size: 16px; font-weight: 550; line-height: 1.5; margin: 8px 0; }
+.ai-empty p { color: var(--muted); font-size: 13px; line-height: 1.8; max-width: 480px; margin: 0 auto 14px; }
+.ai-response-card { min-width: 0; border: 1px solid var(--strong-line); border-radius: 16px; background: var(--surface-raised); overflow: hidden; animation: ai-enter .35s ease-out both; box-shadow: 0 7px 24px #00000008; }
+.ai-response-card.completed { border-top: 3px solid var(--accent); }
+.ai-response-card.failed { border-top: 3px solid var(--bad); }
+.ai-response-card.pending { border-top: 3px solid var(--ai-blue); }
+.ai-response-head { display: flex; align-items: start; gap: 12px; padding: 20px; border-bottom: 1px solid var(--line); background: var(--surface-alt); }
+.ai-provider-glyph { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--strong-line); border-radius: 11px; color: var(--accent); background: var(--surface); font: 600 12px var(--mono); }
+.ai-response-title { flex: 1; min-width: 0; }
+.ai-response-title h4 { color: var(--ink); font-size: 16px; line-height: 1.45; font-weight: 650; margin: 0; overflow-wrap: anywhere; }
+.ai-response-title small { display: block; color: var(--subtle); font: 10px/1.65 var(--mono); margin-top: 5px; overflow-wrap: anywhere; }
+.ai-badge { display: inline-flex; align-items: center; flex: none; font: 500 10px/1.5 var(--mono); padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: var(--surface); }
+.ai-badge.good { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.ai-badge.bad { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+.ai-badge.pending { color: var(--ai-blue); background: var(--ai-blue-soft); border-color: transparent; }
+.ai-response-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); background: var(--surface); padding: 17px 20px; gap: 12px; }
+.ai-response-metrics > div { min-width: 0; }
+.ai-response-metrics small { display: block; color: var(--subtle); font-size: 10px; line-height: 1.5; }
+.ai-response-metrics strong { display: block; color: var(--ink); font: 500 15px/1.5 var(--mono); margin-top: 6px; overflow-wrap: anywhere; }
+.ai-answer { color: var(--ink); padding: 24px; font-size: 15px; line-height: 1.85; max-height: 540px; overflow: auto; scrollbar-width: thin; overflow-wrap: anywhere; }
+.ai-answer.expanded { max-height: none; }
+.ai-answer p { margin: 0 0 16px; }
+.ai-answer p:last-child { margin-bottom: 0; }
+.ai-answer h4, .ai-answer h5 { color: var(--ink); font-size: 17px; font-weight: 650; line-height: 1.5; margin: 23px 0 11px; letter-spacing: -.01em; }
+.ai-answer h4:first-child, .ai-answer h5:first-child { margin-top: 0; }
+.ai-answer ul, .ai-answer ol { padding-left: 23px; margin: 12px 0 18px; }
+.ai-answer li { padding-left: 3px; margin: 8px 0; }
+.ai-answer li::marker { color: var(--accent); }
+.ai-answer code { color: var(--ai-blue); background: var(--surface-alt); border: 1px solid var(--line); padding: 2px 5px; border-radius: 5px; font: 12px/1.7 var(--mono); }
+.ai-code-block { margin: 18px 0; border: 1px solid var(--strong-line); background: var(--surface-alt); border-radius: 12px; overflow: hidden; }
+.ai-code-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border-bottom: 1px solid var(--line); padding: 9px 13px; color: var(--subtle); font: 10px var(--mono); }
+.ai-code-label .ai-text-button { font-size: 10px; }
+.ai-code-block pre { margin: 0; padding: 17px; overflow-x: auto; tab-size: 2; max-width: 100%; font: 12px/1.85 var(--mono); }
+.ai-code-block pre code { padding: 0; border: 0; color: var(--ink); background: transparent; white-space: pre; }
+.ai-answer a { color: var(--ai-blue); text-decoration: underline; text-underline-offset: 3px; }
+.ai-answer blockquote { border-left: 3px solid var(--accent); background: var(--surface-alt); border-radius: 0 8px 8px 0; margin: 16px 0; padding: 12px 15px; color: var(--muted); }
+.ai-table-wrap { overflow-x: auto; margin: 17px 0; border: 1px solid var(--line); border-radius: 8px; }
+.ai-table-wrap table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ai-table-wrap th, .ai-table-wrap td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 11px 13px; min-width: 95px; }
+.ai-table-wrap th { background: var(--surface-alt); font-weight: 600; }
+.ai-table-wrap tr:last-child td { border-bottom: 0; }
+.ai-response-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface-alt); }
+.ai-judgment { border-top: 1px solid var(--line); padding: 21px; background: var(--surface); }
+.ai-judgment-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: 9px/1.6 var(--mono); letter-spacing: .3px; color: var(--subtle); margin-bottom: 14px; }
+.ai-score { font: 500 27px/1.2 var(--mono); letter-spacing: -1px; color: var(--accent); }
+.ai-score small { font: 10px var(--mono); color: var(--subtle); letter-spacing: 0; }
+.ai-criterion { display: grid; grid-template-columns: minmax(0, 1fr) 75px 34px; align-items: center; gap: 10px; margin: 9px 0; color: var(--muted); font-size: 11px; }
+.ai-criterion-track { display: block; height: 4px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.ai-criterion-track > span { display: block; height: 100%; background: var(--ai-blue); border-radius: 5px; }
+.ai-criterion > strong { color: var(--ink); font: 11px var(--mono); text-align: right; }
+.ai-judgment > p { font-size: 12px; line-height: 1.8; color: var(--muted); margin: 15px 0 0; }
+.ai-error-panel { padding: 26px 23px; }
+.ai-error-panel h5 { margin: 0 0 12px; font-size: 16px; font-weight: 600; color: var(--bad); text-transform: capitalize; }
+.ai-error-panel p { color: var(--muted); font-size: 13px; line-height: 1.85; margin: 10px 0; }
+.ai-error-code { display: inline-block; font: 10px var(--mono); color: var(--subtle); margin-top: 10px; }
+.ai-truncation { padding: 12px 20px; font-size: 12px; line-height: 1.8; color: var(--bad); background: var(--bad-soft); overflow-wrap: anywhere; }
+.ai-skeleton { padding: 25px 23px; min-height: 230px; }
+.ai-skeleton span { display: block; height: 10px; margin-bottom: 17px; border-radius: 3px; background: linear-gradient(90deg, var(--line), var(--surface-raised), var(--line)); background-size: 200% 100%; animation: ai-shimmer 1.7s ease-in-out infinite; }
+.ai-skeleton span:nth-child(2) { width: 83%; }.ai-skeleton span:nth-child(3) { width: 93%; }.ai-skeleton span:nth-child(4) { width: 61%; }
+.ai-skeleton p { font: 10px/1.7 var(--mono); color: var(--subtle); margin-top: 27px; }
+/* Saved evaluation sets */
+.ai-dataset-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr); gap: 28px; }
+.ai-dataset-editor, .ai-benchmark-launch { min-width: 0; }
+.ai-label { display: block; color: var(--muted); font-size: 12px; font-weight: 600; margin: 0 0 9px; }
+.ai-input { display: block; margin-bottom: 22px; }
+.ai-cases { display: flex; flex-direction: column; gap: 16px; counter-reset: case; }
+.ai-case { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-alt); }
+.ai-case-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; padding-bottom: 11px; border-bottom: 1px solid var(--line); }
+.ai-case-head strong { color: var(--accent); font: 500 10px var(--mono); letter-spacing: 1.5px; }
+.ai-case-head .ai-text-button { font-size: 11px; }
+.ai-case label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+.ai-case textarea { display: block; margin-top: 8px; min-height: 96px; font-size: 14px; background: var(--surface); padding: 12px 14px; }
+.ai-inline-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.ai-import { padding-top: 18px; margin-top: 24px; border-top: 1px solid var(--line); }
+.ai-import summary { color: var(--muted); font-size: 12px; font-weight: 550; cursor: pointer; }
+.ai-import > p { font-size: 12px; line-height: 1.8; color: var(--subtle); margin: 14px 0; }
+.ai-import textarea { font-family: var(--mono); font-size: 12px; margin-bottom: 12px; }
+.ai-benchmark-launch { align-self: start; position: sticky; top: 95px; border: 1px solid var(--strong-line); border-radius: 18px; padding: 25px; background: var(--surface-alt); overflow: hidden; }
+.ai-benchmark-launch::before { content: ''; position: absolute; height: 3px; top: 0; left: 24px; right: 24px; background: var(--accent); }
+.ai-benchmark-launch h4 { font-size: 30px; font-weight: 550; letter-spacing: -.045em; line-height: 1.15; color: var(--ink); margin: 19px 0 14px; }
+.ai-benchmark-launch > p { color: var(--muted); font-size: 13px; line-height: 1.8; margin-bottom: 24px; }
+.ai-benchmark-launch > select { background: var(--surface); margin-bottom: 7px; font-size: 12px; }
+.ai-dataset-preview { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 19px; font-size: 12px; line-height: 1.8; color: var(--muted); }
+.ai-dataset-preview strong { color: var(--ink); font-weight: 600; }
+.ai-dataset-preview ol { padding-left: 18px; margin: 10px 0; }
+.ai-dataset-preview li { padding-left: 3px; margin: 8px 0; }
+.ai-benchmark-plan { background: var(--surface); color: var(--muted); font: 11px/1.9 var(--mono); white-space: pre-line; padding: 15px; border: 1px solid var(--line); border-radius: 10px; margin: 20px 0; }
+.ai-benchmark-launch > .ai-button { width: 100%; }
+.ai-benchmark-launch .ai-fine { font-size: 10px; margin: 16px 0 0; }
+.ai-benchmark-summary { min-width: 0; padding: 24px; border: 1px solid var(--strong-line); border-radius: 16px; background: var(--surface-alt); }
+.ai-benchmark-summary h4 { color: var(--ink); font-size: 18px; line-height: 1.5; font-weight: 600; margin: 0 0 10px; overflow-wrap: anywhere; }
+.ai-benchmark-summary p { color: var(--muted); font-size: 12px; line-height: 1.85; margin: 12px 0; }
+.ai-benchmark-summary .ai-score { font-size: 36px; color: var(--accent); margin: 21px 0; }
+.ai-benchmark-summary .ai-score small { font: 10px/1.6 var(--mono); color: var(--subtle); }
+.ai-benchmark-details { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 20px; font-size: 12px; }
+.ai-benchmark-details summary { cursor: pointer; color: var(--ink); }
+.ai-benchmark-details article { border-top: 1px solid var(--line); padding: 15px 0; margin-top: 14px; }
+.ai-benchmark-details article > strong { color: var(--ink); font-size: 13px; font-weight: 600; }
+.ai-benchmark-details .ai-answer { padding: 15px 0; }
+/* Decision studio */
+.ai-decision-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.ai-decision-action { display: flex; flex-direction: column; padding: 24px; min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-alt); transition: border-color .2s, transform .2s; }
+.ai-decision-action:hover { border-color: var(--strong-line); transform: translateY(-2px); }
+.ai-action-icon { width: 43px; height: 43px; border: 1px solid var(--strong-line); background: var(--surface); border-radius: 12px; display: grid; place-items: center; color: var(--accent); font-size: 24px; }
+.ai-decision-action:nth-child(2) .ai-action-icon { color: var(--ai-blue); }
+.ai-decision-action h4 { color: var(--ink); font-size: 19px; line-height: 1.35; font-weight: 550; letter-spacing: -.02em; margin: 20px 0 11px; }
+.ai-decision-action p { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 0 0 21px; flex: 1; }
+.ai-decision-action > .ai-button { margin-top: auto; }
+.ai-decision-action > label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; color: var(--muted); font-size: 12px; margin: 8px 0 14px; }
+.ai-decision-action output { font: 500 26px var(--mono); color: var(--ink); letter-spacing: -1px; }
+.ai-decision-action input { width: 100%; margin: 0 0 26px; accent-color: var(--accent); }
+.ai-decision-results { margin-top: 25px; min-width: 0; }
+.ai-shortlist-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: center; padding: 30px; border: 1px solid var(--strong-line); border-left: 4px solid var(--accent); border-radius: 16px; background: var(--surface-alt); }
+.ai-shortlist-hero .ai-eyebrow { color: var(--accent); }
+.ai-shortlist-hero h4 { color: var(--ink); font-size: 34px; line-height: 1.2; font-weight: 550; letter-spacing: -.04em; margin: 13px 0 10px; overflow-wrap: anywhere; }
+.ai-shortlist-hero p { color: var(--muted); font-size: 13px; line-height: 1.8; }
+.ai-shortlist-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ai-shortlist-metrics > div { min-width: 0; }
+.ai-shortlist-metrics small { color: var(--subtle); font-size: 10px; line-height: 1.5; }
+.ai-shortlist-metrics strong { display: block; font: 500 24px/1.3 var(--mono); color: var(--ink); letter-spacing: -1px; margin-top: 9px; overflow-wrap: anywhere; }
+.ai-recommendation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 20px; align-items: start; }
+.ai-decision-group { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; min-width: 0; }
+.ai-decision-group > h4 { margin: 0; padding: 15px 20px; font-size: 13px; font-weight: 600; background: var(--surface-alt); color: var(--ink); border-bottom: 1px solid var(--line); }
+.ai-decision-row { padding: 20px; border-bottom: 1px solid var(--line); }
+.ai-decision-row:last-child { border-bottom: 0; }
+.ai-decision-row h5 { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.ai-decision-row p { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.ai-decision-row > .ai-badge { margin-top: 12px; }
+.ai-reason-chips { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 13px; }
+.ai-reason-chips span { color: var(--bad); background: var(--bad-soft); padding: 6px 9px; border-radius: 6px; font-size: 11px; line-height: 1.7; }
+.ai-brief { margin-top: 20px; padding: 27px; border: 1px solid var(--strong-line); border-radius: 16px; background: var(--surface-alt); }
+.ai-brief > h4 { color: var(--ai-blue); font-size: 17px; font-weight: 550; margin: 0 0 18px; }
+.ai-brief .ai-answer { font-size: 14px; padding: 0; max-height: none; }
+.ai-brief > p { color: var(--muted); font-size: 12px; line-height: 1.8; margin-top: 14px; }
+.ai-routing-note { color: var(--muted); font-size: 12px; line-height: 1.8; border-left: 2px solid var(--ai-blue); border-radius: 0 7px 7px 0; background: var(--surface-alt); padding: 13px 16px; margin: 18px 0; }
+.ai-route-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.ai-route-card { min-width: 0; padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-alt); }
+.ai-route-pair { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 21px 0 12px; }
+.ai-route-pair strong { flex: 1; color: var(--ink); font-size: 15px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.ai-route-pair > span { color: var(--accent); }
+.ai-route-card p { color: var(--muted); font-size: 12px; line-height: 1.8; margin-top: 12px; }
+.ai-route-card .ai-shortlist-metrics { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 20px; gap: 10px; }
+.ai-route-card .ai-shortlist-metrics strong { font-size: 19px; }
+@keyframes ai-compute-float { 0%,100% { transform: rotateX(52deg) rotateZ(-35deg) translateY(0); } 50% { transform: rotateX(55deg) rotateZ(-25deg) translateY(-9px); } }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@keyframes ai-scan { 0% { transform: translateX(-110%); } 100% { transform: translateX(450%); } }
+@keyframes ai-shimmer { to { background-position: -200% 0; } }
+@keyframes ai-enter { from { opacity: .35; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+/* Layout uses available workspace width; code scrolls inside cards, not across the page. */
+@media(max-width: 1250px) {
+  .ai-masthead { padding: 32px; grid-template-columns: minmax(0, 1.2fr) minmax(210px, .8fr); }
+  .ai-selection-layout { grid-template-columns: minmax(250px, .9fr) minmax(0, 1.1fr); gap: 16px; }
+  .ai-model-browser, .ai-prompt-panel { padding: 16px; }
+  .ai-response-head { flex-wrap: wrap; }
+  .ai-response-head > .ai-badge { margin-left: 50px; }
+  .ai-shortlist-hero { grid-template-columns: 1fr; }
+  .ai-shortlist-hero .ai-shortlist-metrics { border-top: 1px solid var(--line); padding-top: 20px; }
+  .ai-decision-action { padding: 20px; }
+  .ai-decision-action h4 { font-size: 17px; }
+  .ai-dataset-layout { grid-template-columns: minmax(0, 1.1fr) minmax(250px, .9fr); gap: 20px; }
+  .ai-benchmark-launch { padding: 21px; }
+  .ai-benchmark-launch h4 { font-size: 27px; }
+}
+@media(max-width: 900px) {
+  .ai-selection-layout { grid-template-columns: 1fr; }
+  .ai-model-list { height: 220px; }
+  .ai-prompt-panel textarea { min-height: 210px; }
+  .ai-response-grid, .ai-recommendation-grid, .ai-route-grid { grid-template-columns: 1fr; }
+  .ai-response-head { flex-wrap: nowrap; }.ai-response-head > .ai-badge { margin-left: 0; }
+  .ai-dataset-layout { grid-template-columns: 1fr; }.ai-benchmark-launch { position: static; }
+  .ai-decision-actions { grid-template-columns: 1fr; }
+  .ai-decision-action { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 0 15px; align-items: center; }
+  .ai-decision-action h4 { margin: 0; font-size: 20px; }
+  .ai-decision-action p, .ai-decision-action > label, .ai-decision-action > input { grid-column: 2 / -1; }
+  .ai-decision-action > .ai-button { grid-column: 2 / -1; justify-self: start; }
+  .ai-decision-action p { margin: 8px 0 17px; }
+  .ai-masthead { grid-template-columns: minmax(0, 1fr) 180px; gap: 10px; padding: 30px; }
+  .ai-masthead::after { right: 210px; }
+  .ai-masthead h2 { font-size: 43px; }
+  .ai-orbital { min-width: 0; transform: scale(.72); }
+  .ai-section-head { flex-wrap: wrap; gap: 16px; }
+  .ai-section-head > .ai-button { margin-top: 0; }
+}
+@media(max-width: 600px) {
+  .ai-workspace { margin-top: 27px; }.ai-surface { padding: 21px 17px; border-radius: 18px; margin-top: 20px; }
+  .ai-masthead { grid-template-columns: 1fr; border-radius: 20px; padding: 25px; }
+  .ai-masthead::after { display: none; }.ai-masthead h2 { font-size: 43px; }
+  .ai-masthead-copy > p { font-size: 13px; }.ai-meta { gap: 6px; }
+  .ai-pill { font-size: 9px; }.ai-orbital { min-height: 195px; height: 195px; margin: 0 0 12px; transform: scale(.85); }
+  .ai-coordinate { bottom: -13px; }.ai-subnav { gap: 4px; padding: 10px 0; }
+  .ai-subnav a { padding: 8px 9px; font-size: 11px; gap: 7px; }.ai-subnav .ai-text-button { font-size: 11px; margin-left: 9px; }
+  .ai-section-head h3 { font-size: 29px; }.ai-section-head p { font-size: 13px; }.ai-eyebrow { font-size: 9px; letter-spacing: 1px; }
+  .ai-model-browser, .ai-prompt-panel { padding: 16px; }.ai-model-option { padding-inline: 5px; }.ai-model-tag { font-size: 8px; max-width: 62px; }
+  .ai-prompt-panel textarea { font-size: 15px; }.ai-field-title { font-size: 12px; }.ai-field-title .ai-text-button { font-size: 11px; }
+  .ai-selection-tray { padding: 14px; gap: 12px; }.ai-chips { order: 3; flex-basis: 100%; }.ai-selection-tray > .ai-text-button { font-size: 11px; }
+  .ai-token-field { width: 100%; justify-content: space-between; }.ai-run-actions { width: 100%; gap: 8px; }.ai-run-actions > .ai-button { flex: 1; min-width: 0; padding: 11px 9px; font-size: 12px; }
+  .ai-run-state { gap: 12px; flex-wrap: wrap; padding: 18px 15px 23px; }.ai-run-indicator { flex-basis: calc(100% - 100px); gap: 11px; }
+  .ai-run-indicator strong { font-size: 13px; }.ai-run-indicator p { font-size: 11px; }.ai-run-timing { min-width: 75px; }.ai-run-timing strong { font-size: 22px; }.ai-run-timing span { font-size: 9px; }
+  .ai-run-state > .ai-button { margin-left: 43px; }.ai-response-head { padding: 17px; gap: 10px; }.ai-provider-glyph { width: 32px; height: 32px; font-size: 11px; border-radius: 9px; }
+  .ai-response-title h4 { font-size: 15px; }.ai-response-title small { font-size: 9px; }.ai-badge { font-size: 9px; padding: 4px 6px; }
+  .ai-response-metrics { padding: 15px 17px; gap: 9px; }.ai-response-metrics small { font-size: 9px; }.ai-response-metrics strong { font-size: 13px; }
+  .ai-answer { padding: 19px; font-size: 14px; }.ai-response-footer { padding: 11px 17px; }.ai-judgment { padding: 17px; }.ai-criterion { grid-template-columns: minmax(0, 1fr) 60px 30px; }
+  .ai-results-heading { align-items: start; gap: 12px; }.ai-results-heading h3 { font-size: 25px; }.ai-results-heading > .ai-text-button { font-size: 10px; white-space: nowrap; }
+  .ai-case { padding: 16px; }.ai-benchmark-launch { padding: 22px; }.ai-benchmark-summary { padding: 20px; }
+  .ai-decision-action { grid-template-columns: 41px minmax(0, 1fr); gap: 0 13px; }.ai-action-icon { width: 39px; height: 39px; }.ai-decision-action h4 { font-size: 18px; }
+  .ai-shortlist-hero { padding: 23px; }.ai-shortlist-hero h4 { font-size: 29px; }.ai-shortlist-metrics { gap: 10px; }.ai-shortlist-metrics strong { font-size: 20px; }.ai-shortlist-metrics small { font-size: 9px; }
+  .ai-brief { padding: 21px; }.ai-route-card { padding: 21px; }.ai-route-card .ai-shortlist-metrics strong { font-size: 17px; }
+}
+@media(max-width: 380px) {
+  .ai-surface { padding: 18px 13px; }.ai-masthead { padding: 22px; }.ai-masthead h2 { font-size: 38px; }.ai-response-head { flex-wrap: wrap; }.ai-response-head > .ai-badge { margin-left: 42px; }
+  .ai-run-timing { align-items: start; margin-left: 43px; }.ai-run-indicator { flex-basis: 100%; }.ai-run-state > .ai-button { margin-left: auto; }
+  .ai-masthead .ai-meta { flex-direction: column; align-items: start; }.ai-shortlist-metrics strong { font-size: 17px; }.ai-subnav a { font-size: 10px; padding: 8px; }
+}
+:root[data-motion="off"] .ai-core { animation: none; transform: rotateX(52deg) rotateZ(-35deg); }
+:root[data-motion="off"] .ai-response-card, :root[data-motion="off"] .ai-run-state { animation: none; }
+@media(prefers-reduced-motion: reduce) {
+  .ai-core { animation: none; transform: rotateX(52deg) rotateZ(-35deg); }
+  .ai-spinner, .ai-progress > span, .ai-skeleton span, .ai-response-card, .ai-run-state { animation: none !important; }
+  .ai-button, .ai-progress > span, .ai-decision-action { transition: none; }
+  .ai-button:hover:not(:disabled), .ai-decision-action:hover { transform: none; }
+}
+</style><style>
+.preview-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 18px;border:1px solid var(--strong-line);border-left:3px solid var(--qualified);border-radius:12px;background:var(--surface);margin-bottom:18px;color:var(--muted);font-size:12px;line-height:1.7}
+.preview-banner strong{color:var(--ink);font-size:13px}.preview-banner p{margin:0;flex-basis:100%;font-size:11px}.preview-static{cursor:default!important}.preview-static:disabled{opacity:.68!important}.preview-note{color:var(--muted);font-size:11px;line-height:1.75;margin:8px 0}.preview-label{color:var(--accent);font:10px var(--mono);letter-spacing:1px}
+.preview-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:calc(100% - 36px);z-index:100;background:var(--surface);border:1px solid var(--strong-line);border-radius:11px;padding:13px 18px;box-shadow:var(--shadow);font-size:12px;color:var(--ink)}
+.preview-chart .sample-label{font-size:12px;fill:var(--ink);font-family:inherit}.preview-chart .chart-callout{font-size:10px;fill:var(--accent)}
+</style></head>
+<body>
+<a class="skip-link" href="#builder">Skip to calculator</a>
+<svg class="symbol-bank" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-mark" viewbox="0 0 24 24"><path d="M12 2 22 8v8l-10 6-10-6V8Z M2 8l10 6 10-6M12 14v8M7 5l10 6"></path></symbol>
+  <symbol id="i-sliders" viewbox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16M8 4v6m8-1v6m-5-1v6"></path></symbol>
+  <symbol id="i-check" viewbox="0 0 24 24"><path d="m5 12 4 4L19 6"></path></symbol>
+  <symbol id="i-columns" viewbox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16m6-16v16"></path></symbol>
+  <symbol id="i-chart" viewbox="0 0 24 24"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"></path><circle cx="8" cy="15" r="1"></circle><circle cx="12" cy="10" r="1"></circle><circle cx="20" cy="6" r="1"></circle></symbol>
+  <symbol id="i-wave" viewbox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"></path></symbol>
+  <symbol id="i-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></symbol>
+  <symbol id="i-plus" viewbox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></symbol>
+  <symbol id="i-search" viewbox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4 4"></path></symbol>
+  <symbol id="i-sun" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></symbol>
+  <symbol id="i-download" viewbox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"></path></symbol>
+  <symbol id="i-reset" viewbox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"></path></symbol>
+  <symbol id="i-close" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></symbol>
+  <symbol id="i-info" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6m0-10v1"></path></symbol>
+  <symbol id="i-bolt" viewbox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7Z"></path></symbol>
+</svg>
+<div class="cursor-light" aria-hidden="true"></div>
+<aside class="workspace-sidebar" id="workspace-sidebar" aria-label="Workspace sidebar">
+  <a href="#top" class="brand"><span class="brand-mark"><svg aria-hidden="true"><use href="#i-mark"></use></svg></span><span>constraint<span class="brand-period">.</span><small>THE MODEL OBSERVATORY</small></span></a>
+  <div class="project-switch"><span class="project-icon" aria-hidden="true">CF</span><div><strong>Model selection</strong><small>Your personal workspace</small></div></div>
+  <p class="nav-label">WORKSPACE</p>
+  <nav class="workspace-nav" aria-label="Workspace navigation">
+    <a href="#builder" class="active" title="Configure your workload"><svg aria-hidden="true"><use href="#i-sliders"></use></svg><span>Configure</span><span class="nav-num">01</span></a>
+    <a href="#decisions" title="Recommended and rejected models"><svg aria-hidden="true"><use href="#i-check"></use></svg><span>Your shortlist</span><span class="nav-num">02</span></a>
+    <a href="#compare" title="Compare model specifications"><svg aria-hidden="true"><use href="#i-columns"></use></svg><span>Model catalog</span><span class="nav-num">03</span></a>
+    <a href="#visuals" title="Explore tradeoff charts"><svg aria-hidden="true"><use href="#i-chart"></use></svg><span>Tradeoff explorer</span><span class="nav-num">04</span></a>
+    <a href="#scenarios" title="Simulate traffic growth"><svg aria-hidden="true"><use href="#i-wave"></use></svg><span>Cost simulator</span><span class="nav-num">05</span></a>
+    <a href="#playground" title="Run prompts on live models"><svg aria-hidden="true"><use href="#i-bolt"></use></svg><span>Prompt studio</span><span class="nav-num">06</span></a>
+    <a href="#benchmarks" title="Build datasets and benchmark"><svg aria-hidden="true"><use href="#i-columns"></use></svg><span>Evaluation sets</span><span class="nav-num">07</span></a>
+    <a href="#intelligence" title="Recommendations and routing simulation"><svg aria-hidden="true"><use href="#i-mark"></use></svg><span>Decision studio</span><span class="nav-num">08</span></a>
+  </nav>
+  <div class="sidebar-bottom"><div class="sidebar-note"><strong>Evidence before instinct.</strong>Start with your limits. Explore the tradeoffs. Test your shortlist.</div><div class="sidebar-version"><span>OBSERVATORY</span><b>V8</b></div></div>
+</aside>
+<button type="button" class="nav-backdrop" id="nav-backdrop" aria-label="Close navigation" tabindex="-1"></button>
+<header class="workspace-bar">
+  <div class="breadcrumb"><button id="nav-toggle" class="icon-button nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="workspace-sidebar"><svg aria-hidden="true"><use href="#i-sliders"></use></svg></button><span>Workspace</span><span class="slash">/</span><strong>Model observatory</strong></div>
+  <div class="topbar-actions"><span class="release-pill">OBSERVATORY / V8</span><button type="button" class="motion-toggle" id="motion-toggle" aria-pressed="true">Motion on</button><button class="icon-button" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme"><svg aria-hidden="true"><use href="#i-sun"></use></svg></button></div>
+</header>
+<main id="top" class="shell">
+  <aside class="preview-banner" aria-label="Preview notice"><strong>DESIGN PREVIEW</strong><span>Fictional example data · No API calls</span><p>Calculator values, answers and benchmark results below are static examples. Theme, motion, navigation and chart tabs are interactive. The downloadable application contains the working calculator and live integrations.</p></aside><div id="ui-status" class="ui-warning" role="alert" hidden></div>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <div class="eyebrow hero-kicker"><span class="live-dot"></span> YOUR CONSTRAINTS. YOUR BEST FIT.</div>
+      <h1 id="hero-title">The right model.<br><span>Within your limits.</span></h1>
+      <p>Find the balance between intelligence, speed and cost. Turn your workload into a shortlist you can actually test.</p>
+      <div class="hero-actions"><a class="button primary" href="#builder">Build your shortlist <svg aria-hidden="true"><use href="#i-arrow"></use></svg></a><a class="button ghost" href="#playground">Open prompt studio <svg aria-hidden="true"><use href="#i-arrow"></use></svg></a></div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <canvas id="neural-canvas" width="800" height="650"></canvas>
+      <div class="visual-topline"><span>NEURAL SPACE</span><span>EXPLORE / 008</span></div>
+      <span class="hero-index">INTELLIGENCE IN PERSPECTIVE</span>
+      <div class="visual-tag quality"><i></i> QUALITY</div><div class="visual-tag cost"><i></i> COST</div><div class="visual-tag latency"><i></i> LATENCY</div>
+      <div class="visual-caption"><span>THREE DIMENSIONS.</span><span>ONE INFORMED DECISION.</span></div>
+    </div>
+  </section>
+  <section class="overview-grid" aria-label="Your current operating limits">
+    <div class="overview-item"><span>MONTHLY CEILING</span><strong id="overview-budget">$100</strong><small>Budget for your workload</small></div>
+    <div class="overview-item"><span>QUALITY FLOOR</span><strong><span id="overview-quality">80</span> <small>/ 100</small></strong><small>Your minimum score</small></div>
+    <div class="overview-item"><span>RESPONSE LIMIT</span><strong><span id="overview-latency">5</span><small> seconds</small></strong><small>Estimated full response</small></div>
+    <div class="overview-item"><span>EVIDENCE COVERAGE</span><strong><span id="overview-models">02</span><small> evaluated</small></strong><small id="overview-scope">Fictional example data</small></div>
+  </section>
+  <div class="workspace-meta"><div><span class="workspace-dot"></span><strong>Decision workspace</strong><span class="meta-divider"></span><span id="analysis-state" role="status">Static example · not a live analysis</span></div><div><span id="data-state">2 fictional models</span><span class="meta-divider"></span><button class="text-button preview-static" id="export" type="button" disabled title="Static design preview. Use the installed application for this action."><svg><use href="#i-download"></use></svg> Export decision</button></div></div>
+  <section class="panel builder" id="builder">
+    <div class="section-heading"><div><div class="eyebrow"><span class="section-no">01</span> WORKLOAD BUILDER</div><h2>Set your limits.</h2><p>Configure the workload you actually expect. Every model must pass these limits before it can rank.</p></div><div class="heading-actions"><button id="reset-form" class="button ghost small preview-static" type="button" disabled title="Static design preview. Use the installed application for this action."><svg><use href="#i-reset"></use></svg> Reset</button><button class="button secondary small preview-static" id="add-model" type="button" disabled title="Static design preview. Use the installed application for this action."><svg><use href="#i-plus"></use></svg> Add model</button></div></div>
+    <form id="calculator-form">
+      <div class="field-section"><div class="field-section-title"><strong>Hard constraints</strong><span>All must be met</span></div><div class="constraint-grid">
+        <label class="field" for="budget"><span>Monthly budget</span><div class="input-wrap"><span class="prefix">$</span><input id="budget" type="number" min="0.01" step="0.01" value="100" required readonly title="Static example field; calculator results do not recompute in this preview."><span class="unit">USD / mo</span></div></label>
+        <label class="field" for="quality"><span>Minimum quality</span><div class="input-wrap"><input id="quality" type="number" min="0" max="100" step="0.01" value="80" required readonly title="Static example field; calculator results do not recompute in this preview."><span class="unit">/ 100</span></div></label>
+        <label class="field" for="maxLatency"><span>Max response latency</span><div class="input-wrap"><input id="maxLatency" type="number" min="0.01" step="0.01" value="5" required readonly title="Static example field; calculator results do not recompute in this preview."><span class="unit">seconds</span></div></label>
+        <label class="field" for="requiredContext"><span>Required context</span><div class="input-wrap"><input id="requiredContext" type="number" min="1" step="1" value="32000" required readonly title="Static example field; calculator results do not recompute in this preview."><span class="unit">tokens</span></div></label>
+      </div></div>
+      <div class="field-section usage-section"><div class="field-section-title"><strong>Monthly workload</strong><span id="workload-summary">11M tokens / month</span></div><div class="workload-grid">
+        <label class="field" for="inputTokens"><span>Input tokens</span><div class="input-wrap"><input id="inputTokens" type="number" min="0" step="1" value="10000000" required readonly title="Static example field; calculator results do not recompute in this preview."><span class="unit">/ mo</span></div></label>
+        <label class="field" for="outputTokens"><span>Output tokens</span><div class="input-wrap"><input id="outputTokens" type="number" min="0" step="1" value="1000000" required readonly title="Static example field; calculator results do not recompute in this preview."><span class="unit">/ mo</span></div></label>
+        <label class="field" for="avgRespTokens"><span>Average response length</span><div class="input-wrap"><input id="avgRespTokens" type="number" min="1" step="1" value="200" required readonly title="Static example field; calculator results do not recompute in this preview."><span class="unit">tokens</span></div></label>
+      </div></div>
+      <div class="demo-callout" id="demo-explanation"><svg aria-hidden="true"><use href="#i-info"></use></svg><span><strong>Demo catalog:</strong> Model A and Model B are fictional examples. At the default settings, only Model B qualifies. Live AI Lab models come from the public registry.</span></div>
+      <div class="builder-bottom"><div class="switches"><label class="switch-label"><input id="requireOpenWeights" type="checkbox" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><span class="switch"></span><span>Require open weights</span></label><label class="switch-label"><input id="include-demo" type="checkbox" checked aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><span class="switch"></span><span>Include demo models</span></label></div><button class="button primary run-button preview-static" type="submit" disabled title="Static design preview. Use the installed application for this action.">Run analysis <svg><use href="#i-arrow"></use></svg></button></div>
+      <details class="weight-details"><summary><span><svg><use href="#i-sliders"></use></svg> Ranking preferences</span><span id="weight-summary">40% quality / 30% cost / 30% latency</span></summary><div class="weight-grid"><label>Quality <output id="weight-q-out">40%</output><input id="weight-q" type="range" min="0" max="100" value="40" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."></label><label>Cost <output id="weight-c-out">30%</output><input id="weight-c" type="range" min="0" max="100" value="30" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."></label><label>Latency <output id="weight-l-out">30%</output><input id="weight-l" type="range" min="0" max="100" value="30" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."></label></div><p>Relative weights are normalized to 100%. They rank qualified models only; they do not override hard constraints.</p></details>
+    </form>
+    <details class="custom" id="custom-details"><summary><span><svg><use href="#i-plus"></use></svg> Model registry / add or edit a model</span><span id="registry-count">2 fictional examples</span></summary><p>Enter an in-house model, an API model, or comparable benchmark evidence for an imported listing.</p><form id="custom-form"><div class="custom-grid">
+      <label>Model name<input id="custom-name" required maxlength="150" placeholder="e.g. My fine-tuned model" readonly title="Static example field; calculator results do not recompute in this preview."></label><label>Provider<input id="custom-provider" required maxlength="100" placeholder="e.g. Internal" readonly title="Static example field; calculator results do not recompute in this preview."></label><label>Input $ / million<input id="custom-in" type="number" min="0" step="any" required readonly title="Static example field; calculator results do not recompute in this preview."></label><label>Output $ / million<input id="custom-out" type="number" min="0" step="any" required readonly title="Static example field; calculator results do not recompute in this preview."></label><label>Context tokens<input id="custom-context" type="number" min="1" step="1" required readonly title="Static example field; calculator results do not recompute in this preview."></label>
+      <label>Quality / 100<input id="custom-quality" type="number" min="0" max="100" step="any" placeholder="Unknown" readonly title="Static example field; calculator results do not recompute in this preview."></label><label>TTFT (ms)<input id="custom-ttft" type="number" min="0" step="any" placeholder="Unknown" readonly title="Static example field; calculator results do not recompute in this preview."></label><label>Output tokens / sec<input id="custom-speed" type="number" min="0.0001" step="any" placeholder="Unknown" readonly title="Static example field; calculator results do not recompute in this preview."></label><label>Weights<select id="custom-weights" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><option value="unknown">Unknown</option><option value="yes">Open</option><option value="no">Closed</option></select></label><label>Evidence source / note<input id="custom-source" maxlength="300" placeholder="Benchmark URL or note" readonly title="Static example field; calculator results do not recompute in this preview."></label>
+    </div><div class="inline-actions"><button class="button primary small preview-static" type="submit" disabled title="Static design preview. Use the installed application for this action.">Save model</button><button class="button secondary small preview-static" id="custom-reset" type="button" disabled title="Static design preview. Use the installed application for this action.">New model</button><span id="custom-status" role="status"></span></div></form><div id="registry-list" class="registry-list"></div></details>
+    <p id="errors" role="alert" class="error"></p>
+  </section>
+  <section id="decisions" class="section-block">
+    <div class="section-heading standalone"><div><div class="eyebrow"><span class="section-no">02</span> DECISION CENTER</div><h2>Your shortlist, explained.</h2><p>Qualified options, rejected alternatives, and the changes needed to qualify.</p></div><button id="copy-decision" class="button secondary small preview-static" type="button" disabled title="Static design preview. Use the installed application for this action.">Copy summary</button></div>
+    <div class="decision-layout"><section id="decision" class="panel decision" aria-live="polite"><div><div class="eyebrow">RECOMMENDED / FICTIONAL EXAMPLE</div><h3>Model B</h3><p>The sample meets all five operating constraints.</p></div><div class="decision-metrics"><div><small>Monthly estimate</small><strong>$45.00</strong></div><div><small>Quality score</small><strong>92 / 100</strong></div><div><small>Response latency</small><strong>4.13s</strong></div></div><p>Illustrative values for this design preview. No model was called.</p></section><div class="stats" aria-label="Analysis totals"><div class="panel stat"><span>Fully evaluated</span><strong id="evaluated">02</strong><small>Complete evidence</small></div><div class="panel stat"><span>Qualified</span><strong id="qualified">01</strong><small>All hard limits met</small></div><div class="panel stat"><span>Pareto optimal</span><strong id="pareto">01</strong><small>Non-dominated options</small></div><div class="panel stat"><span>Awaiting evidence</span><strong id="pending-count">00</strong><small>Not yet ranked</small></div></div></div>
+    <div id="results" class="results-grid"><section class="panel result-column"><div class="result-head"><h3>Recommended models</h3><span class="count">1</span></div><article class="result-card"><div class="result-top"><div><h4>01 — Model B</h4><small>Fictional model / preview</small></div><span class="status-tag optimal">Pareto optimal</span></div><div class="metrics"><div class="metric"><small>Monthly cost</small><strong>$45.00</strong></div><div class="metric"><small>Quality</small><strong>92</strong></div><div class="metric"><small>Latency</small><strong>4.13s</strong></div></div><details><summary>Why it qualifies</summary><ul><li>Within the $100 monthly budget.</li><li>Quality exceeds the minimum of 80.</li><li>Estimated response time stays below 5 seconds.</li><li>Context capacity is above 32,000 tokens.</li><li>Open weights are optional in this example.</li></ul></details><div class="inline-actions"><a class="text-button" href="#compare">View comparison →</a><small>Fictional example</small></div></article></section>
+<section class="panel result-column"><div class="result-head"><h3>Rejected alternatives</h3><span class="count">1</span></div><article class="result-card"><div class="result-top"><div><h4>Model A</h4><small>Fictional model / preview</small></div><span class="status-tag rejected">Below quality bar</span></div><div class="metrics"><div class="metric"><small>Monthly cost</small><strong>$20.00</strong></div><div class="metric"><small>Quality</small><strong>75</strong></div><div class="metric"><small>Latency</small><strong>2.40s</strong></div></div><details open><summary>Required change to qualify</summary><ul><li>Reduce the minimum quality requirement from 80 to 75 points.</li></ul><p>It is cheaper and faster, but fails the current quality constraint.</p></details><div class="inline-actions"><a class="text-button" href="#visuals">Inspect the tradeoff →</a></div></article></section></div>
+    <details class="panel pending" id="pending-panel"><summary><span>Models awaiting evidence</span><span id="pending-label">0</span></summary><div id="pending"><p class="empty-state">No missing evidence in these fictional examples.</p></div></details>
+  </section>
+  <section class="panel compare-panel" id="compare">
+    <div class="section-heading"><div><div class="eyebrow"><span class="section-no">03</span> MODEL LAB</div><h2>Find your next model.</h2><p>Compare the specifications of 2–6 models here. Use AI Lab to run the same prompt on live models.</p></div><span class="counter" id="compare-count" aria-live="polite">2 / 6 example models</span></div>
+    <div class="search-toolbar"><div class="search-box"><svg><use href="#i-search"></use></svg><input id="model-search" type="search" placeholder="Search GPT, Gemini, Claude, Qwen, your models..." aria-label="Search local and public models" readonly title="Static example field; calculator results do not recompute in this preview."><kbd>/</kbd></div><button id="catalog-load" class="button secondary small preview-static" type="button" disabled title="Static design preview. Use the installed application for this action.">Refresh public catalog</button></div>
+    <div class="provider-strip"><span>Discover</span><div id="provider-filters"><button type="button" data-provider="OpenAI" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">OpenAI</button><button type="button" data-provider="Google" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">Google</button><button type="button" data-provider="Anthropic" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">Anthropic</button><button type="button" data-provider="DeepSeek" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">DeepSeek</button><button type="button" data-provider="Qwen" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">Qwen</button><button type="button" data-provider="Meta" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">Meta</button><button type="button" data-provider="Mistral" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">Mistral</button><button type="button" data-provider="xAI" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">xAI</button></div></div>
+    <p id="catalog-status" class="catalog-status" role="status">Preview catalog · these entries are fictional. Real catalog search is available in the installed application.</p>
+    <div id="catalog-results" class="catalog-results"></div>
+    <div class="compare-selection"><div class="selection-heading"><strong>Your comparison set</strong><div class="inline-actions"><button class="text-button preview-static" id="compare-auto" type="button" disabled title="Static design preview. Use the installed application for this action.">Select top models</button><button class="text-button preview-static" id="compare-clear" type="button" disabled title="Static design preview. Use the installed application for this action.">Clear</button></div></div><div id="selected-models" class="selected-models"><div class="model-chip"><div><strong>Model A</strong><small>Fictional / lower cost</small></div><span class="status-tag rejected">75 quality</span></div><div class="model-chip"><div><strong>Model B</strong><small>Fictional / higher quality</small></div><span class="status-tag optimal">92 quality</span></div><div class="model-chip placeholder">Up to six models in the live app</div></div><details id="picker-details"><summary>Browse your model registry</summary><div id="model-picker" class="model-picker"></div></details></div>
+    <div id="compare-table" class="compare-table" tabindex="0" aria-label="Model comparison"><table><thead><tr><th>Model evidence</th><th>Model A<small>Fictional example</small></th><th>Model B<small>Fictional example</small></th></tr></thead><tbody><tr><th>Monthly cost</th><td class="best">$20.00</td><td>$45.00</td></tr><tr><th>Quality / 100</th><td class="over">75</td><td class="best">92</td></tr><tr><th>Full response time</th><td class="best">2.40s</td><td>4.13s</td></tr><tr><th>Context window</th><td>32,000 tokens</td><td>128,000 tokens</td></tr><tr><th>Constraint result</th><td><span class="status-tag rejected">Rejected</span></td><td><span class="status-tag optimal">Qualified</span></td></tr></tbody></table></div>
+  </section>
+  <section class="panel chart-panel" id="visuals">
+    <div class="section-heading"><div><div class="eyebrow"><span class="section-no">04</span> VISUAL INTELLIGENCE</div><h2>See the tradeoff.</h2><p>See where constraints intersect, and inspect the actual estimated model metrics.</p></div><span class="counter" id="chart-count">0 points</span></div>
+    <div class="chart-controls"><div class="tabs" role="group" aria-label="Chart view"><button data-view="cq" type="button" aria-pressed="true">Cost / Quality</button><button data-view="lq" type="button" aria-pressed="false">Latency / Quality</button><button data-view="cl" type="button" aria-pressed="false">Cost / Latency</button><button data-view="bars" type="button" aria-pressed="false">Budget bars</button><button data-view="3d" type="button" aria-pressed="false">3D space</button></div><label class="switch-label chart-scope"><input id="chart-selected" type="checkbox" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><span class="switch"></span><span>Selected only</span></label></div>
+    <div class="chart-layout"><div class="chart-frame"><div id="plot" class="plot" aria-label="Tradeoff chart"></div><div class="legend"><span><i class="dot optimal"></i>Pareto optimal</span><span><i class="dot qualified"></i>Qualified</span><span><i class="dot rejected"></i>Rejected</span><span><i class="dot unknown"></i>Not evaluated</span><span><i class="region"></i>Plotted limits met</span></div></div><aside class="chart-inspector"><span class="eyebrow">POINT INSPECTOR</span><div id="point-detail" aria-live="polite"><p>Hover, tap, or focus a point to inspect its model.</p></div><div id="chart-note" class="chart-note"></div></aside></div>
+  </section>
+  <section id="scenarios" class="panel scenario">
+    <div class="section-heading"><div><div class="eyebrow"><span class="section-no">05</span> CAPACITY PLANNING</div><h2>What if usage grows?</h2><p>Estimate the impact of traffic growth and assumed task success without running paid inference.</p></div><span class="counter">ESTIMATED / USD</span></div>
+    <div class="scenario-controls"><label class="range-control"><span>Traffic multiplier <output id="traffic-out">2.0x</output></span><input id="traffic-multiplier" type="range" min="1" max="10" step="0.5" value="2" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><span class="range-endpoints"><span>1x baseline</span><span>10x growth</span></span></label><label class="range-control"><span>Assumed task success rate <output id="success-out">90%</output></span><input id="success-rate" type="range" min="1" max="100" value="90" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><span class="range-endpoints"><span>1%</span><span>100%</span></span></label></div>
+    <div id="scenario-table" class="compare-table" tabindex="0" aria-label="Traffic cost estimates"><table><thead><tr><th>Fictional model</th><th>Baseline / month</th><th>2× workload / month</th><th>Budget headroom</th></tr></thead><tbody><tr><th>Model A</th><td>$20.00</td><td>$40.00</td><td>$60.00</td></tr><tr><th>Model B</th><td>$45.00</td><td>$90.00</td><td>$10.00</td></tr></tbody></table></div><p class="fine-print">Cost per successful task assumes one request per task and average response length; success rate is your assumption, not a benchmark. Excludes cache, reasoning, request fees, retries and infrastructure.</p>
+  </section>
+  <section class="ai-workspace" id="playground" aria-labelledby="lab-title">
+  <div class="ai-masthead">
+    <div class="ai-masthead-copy"><div class="ai-eyebrow"><span class="ai-signal"></span> CONSTRAINT / EXPERIMENTAL INTELLIGENCE</div><h2 id="lab-title">One prompt.<br><em>Different minds.</em></h2><p>Run real models, read their answers, and measure the tradeoffs. Every result keeps its evidence and its limitations visible.</p><div class="ai-meta"><span id="lab-connection" class="ai-pill">Design preview / offline</span><span class="ai-pill">Free-model execution</span><span class="ai-pill">1–6 distinct models</span></div></div>
+    <div class="ai-orbital" aria-hidden="true"><div class="ai-stars"></div><div class="ai-core"><div class="ai-core-inner"></div><span class="ai-ring ring-one"></span><span class="ai-ring ring-two"></span><span class="ai-ring ring-three"></span><span class="ai-satellite sat-one"></span><span class="ai-satellite sat-two"></span></div><div class="ai-coordinate">NEURAL ORBIT / SYSTEM SCHEMATIC</div></div>
+  </div>
+  <nav class="ai-subnav" aria-label="AI Lab sections"><a href="#lab-console" class="active"><span>01</span> Prompt studio</a><a href="#benchmarks"><span>02</span> Evaluation sets</a><a href="#intelligence"><span>03</span> Decision studio</a><button type="button" id="lab-check" class="ai-text-button preview-static" disabled title="Static design preview. Use the installed application for this action.">Check connection ↻</button></nav>
+  <section class="ai-surface" id="lab-console">
+    <header class="ai-section-head"><div><div class="ai-eyebrow">PROMPT STUDIO</div><h3>Choose your contenders.</h3><p>One model runs a prompt test. Two or more compare the same prompt side by side.</p></div><button type="button" class="ai-button secondary preview-static" id="lab-use-selection" disabled title="Static design preview. Use the installed application for this action.">Use comparison selection</button></header>
+    <div id="lab-notice" class="ai-notice" role="status">These are authored example answers and error states for reviewing the layout. No LLM requests are made by this preview.</div>
+    <div class="ai-selection-layout">
+      <div class="ai-model-browser"><div class="ai-field-title"><label for="lab-search">Model catalog</label><button type="button" class="ai-text-button preview-static" id="lab-load" disabled title="Static design preview. Use the installed application for this action.">Refresh catalog ↻</button></div><div class="ai-search"><span aria-hidden="true">⌕</span><input id="lab-search" type="search" placeholder="Find a model or provider…" autocomplete="off" readonly title="Static example field; calculator results do not recompute in this preview."></div><div id="lab-models" class="ai-model-list"><label class="ai-model-option checked"><input type="checkbox" checked aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><div><strong>Example model B</strong><small>fictional/model-b</small></div><span class="ai-model-tag">Example</span></label><label class="ai-model-option checked"><input type="checkbox" checked aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><div><strong>Example provider failure</strong><small>fictional/error-state</small></div><span class="ai-model-tag">Example</span></label><label class="ai-model-option"><input type="checkbox" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><div><strong>Example model A</strong><small>fictional/model-a</small></div><span class="ai-model-tag">Example</span></label></div><div class="ai-browser-foot"><span id="lab-catalog-count">Fictional entries for design preview</span><span>Provider availability may vary</span></div></div>
+      <div class="ai-prompt-panel"><div class="ai-field-title"><label for="lab-prompt">Your prompt</label><span id="lab-char-count">Preview prompt</span></div><textarea id="lab-prompt" rows="8" maxlength="4000" placeholder="What would you like the models to solve?" readonly title="Static example field; calculator results do not recompute in this preview.">Explain TCP and UDP in three short bullet points.</textarea><div class="ai-prompt-examples"><span>Try a prompt</span><button type="button" data-prompt="reasoning" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">Reasoning</button><button type="button" data-prompt="code" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">Code</button><button type="button" data-prompt="instructions" disabled class="preview-static" title="Static design preview. Use the installed application for this action.">Instructions</button></div><p class="ai-fine">Live runs send this prompt to the selected providers. Use non-sensitive test inputs.</p></div>
+    </div>
+    <div class="ai-selection-tray"><div><strong id="lab-selected">2 example cards</strong><span id="lab-call-budget">No network requests in this preview</span></div><div id="lab-chips" class="ai-chips"><span class="ai-chip"><span>Example answer</span></span><span class="ai-chip"><span>Example error</span></span></div><button type="button" class="ai-text-button preview-static" id="lab-clear" disabled title="Static design preview. Use the installed application for this action.">Clear selection</button></div>
+    <div class="ai-run-toolbar"><label class="ai-token-field" for="lab-max-tokens">Max output tokens <select id="lab-max-tokens" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><option value="300">300 · short</option><option value="600" selected>600 · balanced</option><option value="1200">1,200 · detailed</option></select></label><div class="ai-run-actions"><button type="button" class="ai-button secondary preview-static" id="lab-compare" disabled title="Static design preview. Use the installed application for this action."><span aria-hidden="true">▷</span> Run prompt</button><button type="button" class="ai-button primary preview-static" id="lab-evaluate" disabled title="Static design preview. Use the installed application for this action."><span aria-hidden="true">✦</span> Run + judge</button></div></div>
+    <div id="lab-run-state" class="ai-run-state indeterminate"><div class="ai-run-indicator"><span class="ai-spinner" aria-hidden="true"></span><div><strong id="lab-run-label">Loading animation preview</strong><p id="lab-run-phase">Visual demonstration only — no model is running</p></div></div><div class="ai-run-timing"><strong id="lab-run-elapsed">DEMO</strong><span id="lab-run-count">0 real requests</span></div><button type="button" id="lab-cancel" class="ai-button danger preview-static" hidden="hidden" disabled title="Static design preview. Use the installed application for this action.">Cancel run</button><div class="ai-progress"><span id="lab-progress-bar"></span></div></div>
+    <p id="lab-status" class="ai-status" role="status" aria-live="polite"></p>
+    <div class="ai-results-heading"><div><h3>Response arena</h3><p id="lab-results-caption">Authored sample answer + sample rate-limit error. These are not measured model outputs.</p></div><button type="button" id="lab-export" class="ai-text-button preview-static" disabled title="Static design preview. Use the installed application for this action.">Export results ↓</button></div>
+    <div id="lab-results" class="ai-response-grid"><article class="ai-response-card completed"><header class="ai-response-head"><span class="ai-provider-glyph">EX</span><div class="ai-response-title"><h4>Example model B</h4><small>Fictional response · written for preview</small></div><span class="ai-badge good">Sample answer</span></header><div class="ai-response-metrics"><div><small>Illustrative response time</small><strong>4.13s</strong></div><div><small>Illustrative input / output</small><strong>24 / 86</strong></div><div><small>Actual requests made</small><strong>0</strong></div></div><div class="ai-answer"><h4>TCP and UDP, simply</h4><ul><li><strong>TCP</strong> keeps data in order and retransmits missing data. It suits tasks where reliable delivery matters.</li><li><strong>UDP</strong> sends independent packets without guaranteeing delivery or order. It suits applications that handle those tradeoffs themselves.</li><li>The right choice depends on how your application handles loss, delay and reliability.</li></ul><div class="ai-code-block"><div class="ai-code-label"><span>Python · formatting example</span><span class="preview-label">SAMPLE</span></div><pre><code>import socket
+
+# Create a UDP socket.
+client = socket.socket(
+    socket.AF_INET,
+    socket.SOCK_DGRAM,
+)</code></pre></div><p class="preview-note">The code above is displayed as text. This preview does not execute it.</p></div><footer class="ai-response-footer"><span class="preview-label">AUTHORED EXAMPLE</span><button type="button" class="ai-text-button" id="preview-expand">Expand answer ↗</button></footer></article>
+<article class="ai-response-card failed"><header class="ai-response-head"><span class="ai-provider-glyph">EX</span><div class="ai-response-title"><h4>Example provider failure</h4><small>Fictional error state</small></div><span class="ai-badge bad">Sample error</span></header><div class="ai-error-panel"><h5>Rate limited</h5><p>This card demonstrates how an unavailable free endpoint is explained in the live application.</p><p><strong>What you would do:</strong> wait before retrying, or choose a different free model. Other completed answers remain visible.</p><span class="ai-error-code">EXAMPLE HTTP 429 · NO REQUEST WAS SENT</span></div></article></div>
+  </section>
+</section>
+<section class="ai-surface ai-dataset-section" id="benchmarks" aria-labelledby="dataset-title">
+  <header class="ai-section-head"><div><div class="ai-eyebrow">EVALUATION SETS / GOLDEN DATA</div><h3 id="dataset-title">Better questions. Better benchmarks.</h3><p>Write a question and the answer you expect. JSON is optional.</p></div><button type="button" id="dataset-sample" class="ai-button secondary preview-static" disabled title="Static design preview. Use the installed application for this action.">Load sample set</button></header>
+  <div class="ai-dataset-layout"><div class="ai-dataset-editor"><label for="dataset-name" class="ai-label">Dataset name</label><input id="dataset-name" class="ai-input" maxlength="100" placeholder="e.g. Networking basics" value="Networking basics · preview" readonly title="Static example field; calculator results do not recompute in this preview."><div class="ai-field-title"><strong>Evaluation cases</strong><span id="dataset-case-count">2 example cases</span></div><div id="dataset-cases" class="ai-cases"><article class="ai-case"><div class="ai-case-head"><strong>CASE 01</strong><span class="preview-label">EXAMPLE</span></div><label>Question<textarea rows="2" readonly title="Static example field; calculator results do not recompute in this preview.">What is DNS?</textarea></label><label>Expected answer / reference<textarea rows="2" readonly title="Static example field; calculator results do not recompute in this preview.">DNS resolves domain names to IP addresses.</textarea></label></article><article class="ai-case"><div class="ai-case-head"><strong>CASE 02</strong><span class="preview-label">EXAMPLE</span></div><label>Question<textarea rows="2" readonly title="Static example field; calculator results do not recompute in this preview.">Compare TCP and UDP in two sentences.</textarea></label><label>Expected answer / reference<textarea rows="2" readonly title="Static example field; calculator results do not recompute in this preview.">TCP provides ordered, reliable delivery. UDP does not guarantee delivery or order.</textarea></label></article></div><div class="ai-inline-actions"><button type="button" id="dataset-add-case" class="ai-button secondary preview-static" disabled title="Static design preview. Use the installed application for this action.">＋ Add question</button><button type="button" id="dataset-save" class="ai-button primary preview-static" disabled title="Static design preview. Use the installed application for this action.">Save evaluation set</button></div><details class="ai-import"><summary>Advanced · Import JSON</summary><p>Paste an array of objects with <code>prompt</code> and <code>reference</code>. For plain text, use the question fields above.</p><textarea id="dataset-json" rows="5" placeholder='[{"prompt":"What is DNS?","reference":"DNS resolves domain names to IP addresses."}]' readonly title="Static example field; calculator results do not recompute in this preview."></textarea><button type="button" id="dataset-import" class="ai-button secondary preview-static" disabled title="Static design preview. Use the installed application for this action.">Import into editor</button><p id="dataset-import-status" class="ai-status" role="status"></p></details><p id="dataset-status" class="ai-status" role="status" aria-live="polite"></p></div>
+  <aside class="ai-benchmark-launch"><div class="ai-eyebrow">BENCHMARK LAUNCHPAD</div><h4>Repeat the same test.</h4><p>Run every selected model against a saved evaluation set, with reference-aware judging.</p><label for="dataset-select" class="ai-label">Saved evaluation set</label><select id="dataset-select" class="ai-input" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><option selected>Networking basics · 2 cases · preview only</option></select><button type="button" id="dataset-load" class="ai-text-button preview-static" disabled title="Static design preview. Use the installed application for this action.">Refresh saved sets ↻</button><div id="dataset-preview" class="ai-dataset-preview"><strong>Networking basics</strong><ol><li>What is DNS?</li><li>Compare TCP and UDP in two sentences.</li></ol><p>Example dropdown contents. Nothing is saved by this file.</p></div><div id="benchmark-plan" class="ai-benchmark-plan">Example request plan
+2 cases × 2 models × 2 requests = 8
+No requests will run in this preview.</div><button type="button" id="benchmark-run" class="ai-button primary preview-static" disabled title="Static design preview. Use the installed application for this action.">Run benchmark →</button><p class="ai-fine">Up to 24 generation + judge requests per run. Unknown or failed evaluations are not zero scores.</p></aside></div>
+  <div id="benchmark-run-state" class="ai-run-state" hidden><div class="ai-run-indicator"><span class="ai-spinner" aria-hidden="true"></span><div><strong id="benchmark-run-label">Benchmark running</strong><p id="benchmark-run-phase">Preparing cases</p></div></div><div class="ai-run-timing"><strong id="benchmark-run-elapsed">0s</strong><span id="benchmark-run-count"></span></div><button type="button" id="benchmark-cancel" class="ai-button danger preview-static" disabled title="Static design preview. Use the installed application for this action.">Cancel benchmark</button><div class="ai-progress"><span id="benchmark-progress-bar"></span></div></div><p id="benchmark-status" class="ai-status" role="status" aria-live="polite"></p><div id="benchmark-results" class="ai-response-grid"></div>
+</section>
+<section class="ai-surface ai-decision-section" id="intelligence" aria-labelledby="intelligence-title">
+  <header class="ai-section-head"><div><div class="ai-eyebrow">DECISION STUDIO / YOUR EVIDENCE</div><h3 id="intelligence-title">Make the tradeoff explicit.</h3><p>Use calculator evidence to build a shortlist. An optional AI brief interprets it; routing models a possible traffic split.</p></div><span class="ai-pill" id="intelligence-evidence">2 fictional candidates</span></header>
+  <div class="ai-decision-actions"><div class="ai-decision-action"><span class="ai-action-icon" aria-hidden="true">◎</span><h4>Constraint shortlist</h4><p>Models that meet your hard limits, with reasons for each rejection.</p><button type="button" class="ai-button secondary preview-static" id="recommend-run" disabled title="Static design preview. Use the installed application for this action.">Build shortlist →</button></div><div class="ai-decision-action"><span class="ai-action-icon" aria-hidden="true">✦</span><h4>AI interpretation</h4><p>Generate an explanation from the shortlist. The numeric decision stays deterministic.</p><button type="button" class="ai-button secondary preview-static" id="ai-run" disabled title="Static design preview. Use the installed application for this action.">Generate brief →</button></div><div class="ai-decision-action"><span class="ai-action-icon" aria-hidden="true">⤨</span><h4>Routing simulation</h4><label for="easy-share">Easy-task share <output id="easy-share-out">70%</output></label><input id="easy-share" type="range" min="0" max="100" step="5" value="70" aria-disabled="true" tabindex="-1" data-preview-static="true" title="Static example field; calculator results do not recompute in this preview."><button type="button" class="ai-button secondary preview-static" id="route-run" disabled title="Static design preview. Use the installed application for this action.">Simulate split →</button></div></div>
+  <div id="intelligence-run-state" class="ai-run-state" hidden><div class="ai-run-indicator"><span class="ai-spinner" aria-hidden="true"></span><div><strong id="intelligence-run-label">Generating AI brief</strong><p id="intelligence-run-phase">Preparing evidence</p></div></div><div class="ai-run-timing"><strong id="intelligence-run-elapsed">0s</strong><span id="intelligence-run-count"></span></div><button type="button" id="intelligence-cancel" class="ai-button danger preview-static" disabled title="Static design preview. Use the installed application for this action.">Cancel brief</button><div class="ai-progress"><span id="intelligence-progress-bar"></span></div></div><p id="intelligence-status" class="ai-status" role="status" aria-live="polite"></p><div id="intelligence-results" class="ai-decision-results"><div class="ai-shortlist-hero"><div><div class="ai-eyebrow">STATIC EXAMPLE / RECOMMENDED</div><h4>Model B</h4><p>Fictional evidence meets the example constraints. This is the decision layout, not an AI-generated recommendation.</p></div><div class="ai-shortlist-metrics"><div><small>Monthly estimate</small><strong>$45.00</strong></div><div><small>Quality</small><strong>92</strong></div><div><small>Latency</small><strong>4.13s</strong></div></div></div><div class="ai-recommendation-grid"><section class="ai-decision-group"><h4>Qualified options · 1</h4><article class="ai-decision-row"><h5>Model B</h5><p>$45.00 / month · Quality 92 · 4.13s · Fictional</p><span class="ai-badge good">All example limits passed</span></article></section><section class="ai-decision-group"><h4>Rejected options · 1</h4><article class="ai-decision-row"><h5>Model A</h5><p>$20.00 / month · Quality 75 · 2.40s · Fictional</p><div class="ai-reason-chips"><span>Quality is 5 points below the minimum.</span></div></article></section></div></div>
+</section>
+<footer><span>CONSTRAINT / OBSERVATORY V8</span><p>Decision support, not a guarantee of model performance. Demo data is fictional; public catalog prices are provider-specific.</p><button class="text-button" id="back-top" type="button">Back to top ↑</button></footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  window.constraintEvidence = () => ({candidates:[{id:'model-a',demo:true},{id:'model-b',demo:true}]});
+  const root=document.documentElement;
+  $('theme-toggle').addEventListener('click',()=>{
+    root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+    $('theme-toggle').setAttribute('aria-label',root.dataset.theme==='dark'?'Switch to light theme':'Switch to dark theme');
+  });
+  document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',e=>e.preventDefault()));
+  document.querySelectorAll('[data-preview-static]').forEach(field=>{
+    field.addEventListener('click',event=>event.preventDefault());
+    field.addEventListener('keydown',event=>event.preventDefault());
+    field.addEventListener('pointerdown',event=>event.preventDefault());
+  });
+  $('back-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:root.dataset.motion==='off'?'auto':'smooth'}));
+  $('preview-expand').addEventListener('click',()=>{
+    const answer=document.querySelector('.ai-response-card.completed .ai-answer');
+    const expanded=answer.classList.toggle('expanded');
+    $('preview-expand').textContent=expanded?'Collapse answer ↙':'Expand answer ↗';
+  });
+  const nav=[...document.querySelectorAll('.workspace-nav a')];
+  let scrollFrame=0;
+  function navUpdate(){let current=nav[0];for(const a of nav){const target=document.querySelector(a.hash);if(target&&target.getBoundingClientRect().top<145)current=a;}for(const a of nav)a.classList.toggle('active',a===current);scrollFrame=0;}
+  window.addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(navUpdate)},{passive:true});
+  const svgNS='http://www.w3.org/2000/svg';
+  const create=(name,attrs={},text)=>{const n=document.createElementNS(svgNS,name);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n;};
+  const sample=[{name:'Model A',c:20,q:75,l:2.4,state:'rejected'},{name:'Model B',c:45,q:92,l:4.13,state:'optimal'}];
+  const choices={cq:{x:'c',y:'q',maxX:120,maxY:100,xLabel:'Monthly cost ($)',yLabel:'Quality / 100',xLimit:100,yLimit:80,highY:true},lq:{x:'l',y:'q',maxX:6,maxY:100,xLabel:'Response latency (s)',yLabel:'Quality / 100',xLimit:5,yLimit:80,highY:true},cl:{x:'c',y:'l',maxX:120,maxY:6,xLabel:'Monthly cost ($)',yLabel:'Response latency (s)',xLimit:100,yLimit:5,highY:false}};
+  const host=$('plot');
+  function inspect(m){const box=$('point-detail');box.replaceChildren();const badge=document.createElement('span');badge.className='status-tag '+m.state;badge.textContent=m.state==='optimal'?'Qualified example':'Rejected example';const title=document.createElement('h3');title.textContent=m.name;box.append(badge,title);for(const [label,value]of [['Monthly estimate','$'+m.c.toFixed(2)],['Quality',m.q+' / 100'],['Response latency',m.l.toFixed(2)+'s']]){const row=document.createElement('div');row.className='inspector-metric';const name=document.createElement('span');name.textContent=label;const val=document.createElement('strong');val.textContent=value;row.append(name,val);box.append(row)}const p=document.createElement('p');p.className='preview-note';p.textContent='Fictional design-preview metrics.';box.append(p);}
+  function chart(view){host.replaceChildren();$('chart-count').textContent='2 fictional points';if(view==='bars'){for(const m of sample){const row=document.createElement('div');row.className='bar-row';const label=document.createElement('span');label.textContent=m.name;const track=document.createElement('div');track.className='bar-track';const fill=document.createElement('div');fill.className='bar-fill '+m.state;fill.style.width=m.c/120*100+'%';const limit=document.createElement('span');limit.className='bar-limit';limit.style.left=100/120*100+'%';track.append(fill,limit);const cost=document.createElement('span');cost.textContent='$'+m.c.toFixed(2);row.append(label,track,cost);host.append(row)}$('chart-note').textContent='Static sample: a dashed marker shows the $100 budget. Values are fictional.';return;}
+    const s=create('svg',{viewBox:'0 0 700 370',class:'preview-chart',role:'img','aria-label':'Fictional model tradeoff chart'});
+    if(view==='3d'){const p=(x,y,z)=>[350+(x-z)*185,260-y*190+(x+z)*35];const segment=(a,b,cls='gridline')=>{const[x1,y1]=p(...a),[x2,y2]=p(...b);s.append(create('line',{x1,y1,x2,y2,class:cls}));};for(const x of[0,1])for(const y of[0,1])segment([x,y,0],[x,y,1]);for(const x of[0,1])for(const z of[0,1])segment([x,0,z],[x,1,z]);for(const y of[0,1])for(const z of[0,1])segment([0,y,z],[1,y,z]);for(const m of sample){const[x,y]=p(m.c/120,m.q/100,m.l/6);const circle=create('circle',{cx:x,cy:y,r:7,class:'point '+m.state,tabindex:0});circle.append(create('title',{},m.name+' — fictional example'));circle.addEventListener('mouseenter',()=>inspect(m));circle.addEventListener('focus',()=>inspect(m));circle.addEventListener('click',()=>inspect(m));s.append(circle,create('text',{x:x+13,y:m.name==='Model A'?y+22:y-12,class:'sample-label'},m.name));}s.append(create('text',{x:545,y:315,class:'axis-label'},'Cost'),create('text',{x:115,y:315,class:'axis-label'},'Latency'),create('text',{x:350,y:48,'text-anchor':'middle',class:'axis-label'},'Quality'));host.append(s);$('chart-note').textContent='Static perspective preview. The installed application adds rotate and tilt controls. Hover or focus a point to inspect the fictional example.';return;}
+    const v=choices[view],left=62,top=36,w=586,h=265;
+    const x=n=>left+n/v.maxX*w,y=n=>top+(1-n/v.maxY)*h;
+    const regionTop=v.highY?top:y(v.yLimit),regionBottom=v.highY?y(v.yLimit):top+h;
+    s.append(create('rect',{x:left,y:regionTop,width:x(v.xLimit)-left,height:regionBottom-regionTop,fill:'var(--region)',opacity:'.55'}));
+    for(let i=0;i<=4;i++){const xx=left+w*i/4,yy=top+h*i/4;s.append(create('line',{x1:xx,x2:xx,y1:top,y2:top+h,class:'gridline'}),create('line',{x1:left,x2:left+w,y1:yy,y2:yy,class:'gridline'}),create('text',{x:xx,y:top+h+23,'text-anchor':'middle'},(v.maxX*i/4).toFixed(v.maxX===6?1:0)),create('text',{x:left-12,y:yy+4,'text-anchor':'end'},(v.maxY*(1-i/4)).toFixed(v.maxY===6?1:0)));}
+    s.append(create('line',{x1:x(v.xLimit),x2:x(v.xLimit),y1:top,y2:top+h,class:'limit'}),create('line',{x1:left,x2:left+w,y1:y(v.yLimit),y2:y(v.yLimit),class:'limit'}));
+    s.append(create('text',{x:left,y:17,class:'axis-label'},v.yLabel),create('text',{x:left+w/2,y:350,class:'axis-label','text-anchor':'middle'},v.xLabel));
+    for(const m of sample){const xx=x(m[v.x]),yy=y(m[v.y]);const circle=create('circle',{cx:xx,cy:yy,r:7,class:'point '+m.state,tabindex:0});circle.append(create('title',{},m.name+' · $'+m.c+' · quality '+m.q+' · '+m.l+'s · fictional'));for(const ev of['mouseenter','focus','click'])circle.addEventListener(ev,()=>inspect(m));s.append(circle,create('text',{x:xx+13,y:m.name==='Model A'?yy+22:yy-12,class:'sample-label'},m.name));}
+    host.append(s);$('chart-note').textContent='Fictional example data. Shading marks the plotted limits; point colors reflect all example constraints. Hover, tap or focus a model to inspect it.';
+  }
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));chart(b.dataset.view)}));
+  chart('cq');inspect(sample[1]);navUpdate();
+  if(matchMedia('(pointer:fine)').matches){let raf=0,x=0,y=0;document.addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;if(!raf)raf=requestAnimationFrame(()=>{root.style.setProperty('--mx',x+'px');root.style.setProperty('--my',y+'px');raf=0})},{passive:true});}
+})();
+</script><script>/* V8 workspace: responsive navigation, real input summaries and animated neural geometry. */
+(() => {
+  const root = document.documentElement;
+  const byId = id => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const motionButton = byId('motion-toggle');
+  const canvas = byId('neural-canvas');
+  const ctx = canvas?.getContext('2d');
+  let preferred = true;
+  let frame = 0;
+  let visible = true;
+  let width = 400, height = 390;
+  let rotation = 0;
+  let lastFrame = 0;
+  let tiltX = 0, tiltY = 0;
+  let palette;
+  try { preferred = localStorage.getItem('constraint-motion') !== 'off'; } catch {}
+
+  function updatePalette() {
+    const dark = root.dataset.theme === 'dark';
+    palette = dark ? { orange:'255,155,112', blue:'133,204,245', line:'117,145,183', white:'221,236,253' }
+                   : { orange:'185,72,35', blue:'35,111,152', line:'81,106,134', white:'43,69,99' };
+  }
+  function setMotion() {
+    const enabled = preferred && !reduced.matches;
+    root.dataset.motion = enabled ? 'on' : 'off';
+    motionButton?.setAttribute('aria-pressed', String(enabled));
+    if (motionButton) motionButton.textContent = enabled ? 'Motion on' : 'Motion off';
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    draw();
+    if (enabled && visible && !document.hidden && ctx) frame = requestAnimationFrame(animate);
+  }
+  motionButton?.addEventListener('click', () => {
+    preferred = !preferred;
+    try { localStorage.setItem('constraint-motion', preferred ? 'on' : 'off'); } catch {}
+    setMotion();
+  });
+  reduced.addEventListener('change', setMotion);
+
+  // Continuous page sections retain calculator and chart anchor behavior.
+  const navButton = byId('nav-toggle');
+  const sidebar = byId('workspace-sidebar');
+  function setNavigation(open) {
+    document.body.classList.toggle('nav-open', open);
+    navButton?.setAttribute('aria-expanded', String(open));
+    navButton?.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    if (open) sidebar?.querySelector('a')?.focus();
+  }
+  navButton?.addEventListener('click', () => setNavigation(!document.body.classList.contains('nav-open')));
+  byId('nav-backdrop')?.addEventListener('click', () => setNavigation(false));
+  sidebar?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setNavigation(false)));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.body.classList.contains('nav-open')) {
+      setNavigation(false); navButton?.focus();
+    }
+  });
+
+  const format = value => Number.isFinite(value) ? value.toLocaleString('en-US', {maximumFractionDigits:2}) : '—';
+  function updateOverview() {
+    if (byId('overview-budget')) byId('overview-budget').textContent = '$' + format(byId('budget')?.valueAsNumber);
+    if (byId('overview-quality')) byId('overview-quality').textContent = format(byId('quality')?.valueAsNumber);
+    if (byId('overview-latency')) byId('overview-latency').textContent = format(byId('maxLatency')?.valueAsNumber);
+    const evidence = window.constraintEvidence?.();
+    if (byId('overview-models')) byId('overview-models').textContent = evidence?.candidates ? String(evidence.candidates.length).padStart(2,'0') : '—';
+    if (byId('overview-scope')) byId('overview-scope').textContent = evidence?.candidates?.some(m => m.demo) ? 'Includes fictional demo data' : 'Complete calculator evidence';
+  }
+  byId('calculator-form')?.addEventListener('input', updateOverview);
+  window.addEventListener('constraint:analysis', updateOverview);
+  window.addEventListener('constraint:ready', updateOverview);
+  updateOverview();
+
+  // A new filename and visible version make a missed stylesheet detectable.
+  if (getComputedStyle(root).getPropertyValue('--ui-version').trim() !== '8') {
+    const warning = byId('ui-status');
+    if (warning) { warning.hidden = false; warning.textContent = 'The V8 stylesheet has not loaded. Copy interface-v8.css and lab-v8.css beside this index.html, then refresh.'; }
+  }
+
+  // Small perspective renderer. Geometry is decorative; it does not represent benchmark data.
+  const points = [];
+  const edges = [];
+  for (let z = 0; z < 4; z++) for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    points.push({x:(x-1.5)*.43,y:(y-1.5)*.43,z:(z-1.5)*.43,layer:z,hot:(x+y+z)%4===0});
+  }
+  points.forEach((p,index) => {
+    points.forEach((q,j) => {
+      if (j <= index) return;
+      const distance = Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z);
+      if (distance < .45) edges.push([index,j]);
+    });
+  });
+  const stars = Array.from({length:52},(_,i) => ({x:((i*73+19)%503)/503,y:((i*97+71)%397)/397,r:i%7===0?1.2:.65}));
+  function project(p, turn = rotation) {
+    const ry = turn*.23+.65+tiltX, rx = -.35+Math.sin(turn*.09)*.12+tiltY;
+    const x = p.x*Math.cos(ry) + p.z*Math.sin(ry);
+    const depth = -p.x*Math.sin(ry) + p.z*Math.cos(ry);
+    const y = p.y*Math.cos(rx) - depth*Math.sin(rx);
+    const z = p.y*Math.sin(rx) + depth*Math.cos(rx);
+    const perspective = 3.5/(3.5-z);
+    const scale = Math.min(width*.29,height*.32);
+    return {x:width*.51+x*scale*perspective,y:height*.49+y*scale*perspective,z,scale:perspective};
+  }
+  function path(a,b,color,alpha,lineWidth=1) {
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    ctx.strokeStyle=`rgba(${color},${alpha})`;ctx.lineWidth=lineWidth;ctx.stroke();
+  }
+  function draw() {
+    if (!ctx || !palette) return;
+    ctx.clearRect(0,0,width,height);
+    stars.forEach((s,i) => {
+      ctx.beginPath();ctx.arc(s.x*width,s.y*height,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${palette.line},${.14+(i%3)*.08})`;ctx.fill();
+    });
+    // Quiet perspective floor under the compute lattice.
+    for (let n=-4;n<=4;n++) {
+      path(project({x:n*.3,y:1.06,z:-1.2}),project({x:n*.3,y:1.06,z:1.2}),palette.line,.13,.7);
+      path(project({x:-1.2,y:1.06,z:n*.3}),project({x:1.2,y:1.06,z:n*.3}),palette.line,.13,.7);
+    }
+    const projected = points.map(p => project(p));
+    // Floating glass planes visibly read as three dimensional layers.
+    for (const layer of [-.66,0,.66]) {
+      const corners=[{x:-.68,y:-.68,z:layer},{x:.68,y:-.68,z:layer},{x:.68,y:.68,z:layer},{x:-.68,y:.68,z:layer}].map(p=>project(p));
+      ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
+      ctx.fillStyle=`rgba(${palette.blue},.035)`;ctx.fill();ctx.strokeStyle=`rgba(${palette.blue},.2)`;ctx.lineWidth=.8;ctx.stroke();
+    }
+    edges.forEach(([a,b],i) => {
+      const depth=(projected[a].z+projected[b].z)/2;
+      path(projected[a],projected[b],i%4===0?palette.orange:palette.blue,Math.max(.07,.16+depth*.08),.75);
+      if(i%19===0) {
+        const step=(rotation*.32+i*.07)%1;
+        const p={x:projected[a].x+(projected[b].x-projected[a].x)*step,y:projected[a].y+(projected[b].y-projected[a].y)*step};
+        ctx.beginPath();ctx.arc(p.x,p.y,1.8,0,Math.PI*2);ctx.fillStyle=`rgba(${palette.orange},.9)`;ctx.fill();
+      }
+    });
+    projected.map((p,i)=>({...p,i})).sort((a,b)=>a.z-b.z).forEach(p => {
+      const hot=points[p.i].hot;
+      if(hot) {
+        const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,9*p.scale);
+        glow.addColorStop(0,`rgba(${palette.orange},.14)`);glow.addColorStop(1,`rgba(${palette.orange},0)`);
+        ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,9*p.scale,0,Math.PI*2);ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(p.x,p.y,(hot?2.6:1.5)*p.scale,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${hot?palette.orange:palette.blue},${Math.min(.95,.57+p.z*.2)})`;ctx.fill();
+    });
+    // One crisp orbit traces the outside of the neural structure.
+    let previous;
+    for(let i=0;i<=96;i++) {
+      const angle=i/96*Math.PI*2;
+      const p=project({x:Math.cos(angle)*1.13,y:Math.sin(angle)*.22,z:Math.sin(angle)*1.13});
+      if(previous)path(previous,p,palette.orange,.2,.75);
+      previous=p;
+    }
+  }
+  function animate(time) {
+    frame=0;
+    if(root.dataset.motion !== 'on'||!visible||document.hidden)return;
+    const delta=Math.min(50,lastFrame?time-lastFrame:16);lastFrame=time;rotation+=delta/1000;
+    draw();frame=requestAnimationFrame(animate);
+  }
+  function resizeCanvas() {
+    if(!ctx)return;
+    const rect=canvas.getBoundingClientRect();width=rect.width||400;height=rect.height||390;
+    const ratio=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);draw();
+  }
+  if(canvas&&ctx) {
+    new ResizeObserver(resizeCanvas).observe(canvas);
+    new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;lastFrame=0;setMotion()},{rootMargin:'80px'}).observe(canvas);
+    canvas.parentElement.addEventListener('pointermove',event=>{
+      if(root.dataset.motion!=='on'||event.pointerType==='touch')return;
+      const rect=canvas.getBoundingClientRect();tiltX=(event.clientX-rect.left-rect.width/2)/rect.width*.16;tiltY=(event.clientY-rect.top-rect.height/2)/rect.height*.12;
+    },{passive:true});
+    canvas.parentElement.addEventListener('pointerleave',()=>{tiltX=0;tiltY=0});
+  }
+  new MutationObserver(records=>{
+    if(records.some(record=>record.attributeName==='data-theme')){updatePalette();draw()}
+  }).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  document.addEventListener('visibilitychange',()=>{lastFrame=0;setMotion()});
+  updatePalette();resizeCanvas();setMotion();
+
+  if('IntersectionObserver' in window) {
+    document.body.classList.add('observatory-ready');
+    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('in-view');observer.unobserve(entry.target)}}),{rootMargin:'0px 0px 45px 0px',threshold:0});
+    document.querySelectorAll('.shell>.panel,.shell>.section-block,.shell>.ai-workspace,.shell>.ai-surface').forEach(section=>{section.classList.add('reveal-section');observer.observe(section)});
+  }
+})();
+</script></body>
+</html>
