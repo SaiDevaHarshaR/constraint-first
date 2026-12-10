@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 load_dotenv()
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
-async def call_model(model_id, prompt):
+async def call_model(model_id, prompt, max_tokens=300):
     if model_id != "openrouter/free" and not model_id.endswith(":free"):
         raise ValueError("Only free models are allowed.")
     if not API_KEY:
