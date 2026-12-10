@@ -25,7 +25,4 @@ async def evaluate_response(prompt, answer):
 
     result = await call_model(JUDGE_MODEL, judge_prompt)
     cm = call_model({model_id}, prompt)
-    if(cm.answer == answer):
-        return "The evaluated response is correct!"
-    else:
-        return "The evaluated response is wrong!"
+    data = json.loads(cm["answer"])
