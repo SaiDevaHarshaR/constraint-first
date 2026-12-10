@@ -101,7 +101,7 @@ function progressMarkup(scope) {
   </div>`;
 }
 
-export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidence = () => null, getComparisonModels = () => [], onCatalog = () => {}, onToast = () => {} } = {}) {
+export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidence = () => null, getComparisonModels = () => [], onCatalog = () => {}, onToast = () => {}, onBenchmarkEvidence = () => {} } = {}) {
   const $ = id => document.getElementById(id);
   let catalog = [], datasets = [], selected = new Set(), connection = null;
   let activeJob = null, timer = null, catalogBusy = false, saving = false, lastRun = null, lastBenchmark = null, lastDecision = null;
@@ -237,9 +237,10 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
   function responseCard(row, id, judging, running) {
     const card = node('article', undefined, 'lab-response-card');
     const header = node('header', undefined, 'lab-response-header'), title = node('div'); title.append(node('h3', nameFor(id)), node('span', id, 'lab-model-id'));
-    const pending = !row, success = row?.success === true;
+    const pending = !row || row.streaming === true, success = row?.success === true;
     header.append(title, node('span', pending ? (running ? 'Running' : 'Stopped') : success ? 'Answered' : 'Failed', `lab-result-tag ${pending ? 'pending' : success ? 'good' : 'error'}`)); card.append(header);
     if (pending) {
+      if (row?.streaming && row.answer) { card.append(node('p', running ? 'Streaming live…' : 'Partial answer (run stopped)', 'lab-result-notice'), renderAnswer(row.answer)); return card; }
       if (running) { const skeleton = node('div', undefined, 'lab-answer-pending'); skeleton.append(node('span', '', 'lab-spinner'), node('p', 'Waiting for the model’s response…')); for (let i = 0; i < 3; i++) skeleton.append(node('span', '', 'lab-skeleton-line')); card.append(skeleton); }
       else card.append(node('p', 'No complete answer arrived before this run stopped.', 'lab-result-notice'));
       return card;
@@ -250,7 +251,7 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
       if (error.retry_after) box.append(node('small', `Try again after ${error.retry_after} seconds.`)); card.append(box); return card;
     }
     if (row.model && row.model !== id) card.append(node('p', 'Resolved model: ' + row.model, 'lab-resolved-model'));
-    const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Response', seconds(row.latency_seconds)), metric('Input / output', `${number(row.input_tokens)} / ${number(row.output_tokens)}`), metric('Reported cost', money(row.cost))); card.append(metrics);
+    const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Response', seconds(row.latency_seconds)), metric('Input / output', `${number(row.input_tokens)} / ${number(row.output_tokens)}`), metric('Reported cost', money(row.cost))); if (finite(row.ttft_ms)) metrics.append(metric('First visible text', number(row.ttft_ms) + ' ms')); if (finite(row.reported_tokens_per_second)) metrics.append(metric('Output tokens / wall second', number(row.reported_tokens_per_second))); card.append(metrics);
     if (row.truncated || row.finish_reason === 'length') card.append(node('p', 'Output limit reached. Increase the token limit for a longer answer.', 'lab-result-notice'));
     card.append(renderAnswer(row.answer));
     const footer = node('footer', undefined, 'lab-response-footer');
@@ -298,11 +299,18 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
   }
   function clearRun(current) {
     if (activeJob !== current) return;
-    clearInterval(timer); timer = null; activeJob = null; $(current.scope + '-progress').hidden = true; $(current.scope + '-resume').hidden = true; updateControls(); paintCatalog();
+    current.events?.close(); clearInterval(timer); timer = null; activeJob = null; $(current.scope + '-progress').hidden = true; $(current.scope + '-resume').hidden = true; updateControls(); paintCatalog();
   }
   async function monitorJob(current, firstJob) {
     const version = ++pollVersion; current.disconnected = false; $(current.scope + '-resume').hidden = true;
     let job = firstJob, failures = 0;
+    current.events?.close();
+    let pushed = null, wake = null;
+    if (typeof EventSource !== 'undefined' && current.id) {
+      const events = new EventSource(current.base + '/jobs/' + encodeURIComponent(current.id) + '/events'); current.events = events;
+      events.onmessage = event => { try { pushed = JSON.parse(event.data); wake?.(); } catch {} };
+      events.onerror = () => { events.close(); current.events = null; wake?.(); };
+    }
     try {
       while (activeJob === current && version === pollVersion) {
         if (job) {
@@ -317,7 +325,9 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
             clearRun(current); return;
           }
         }
-        await wait(850);
+        if (current.events && !pushed) { await Promise.race([new Promise(resolve => { wake = resolve; }), wait(1500)]); wake = null; }
+        else if (!pushed) await wait(850);
+        if (pushed) { job = pushed; pushed = null; continue; }
         try { job = await api('/jobs/' + encodeURIComponent(current.id), undefined, { base: current.base, timeout: 10000 }); failures = 0; }
         catch (error) {
           failures++;
@@ -328,7 +338,7 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
       }
     } catch (error) {
       if (activeJob !== current || version !== pollVersion) return;
-      current.disconnected = true; $(current.scope + '-resume').hidden = false;
+      current.events?.close(); current.disconnected = true; $(current.scope + '-resume').hidden = false;
       $(current.scope + '-phase').textContent = 'Progress connection lost';
       $(current.scope + '-progress').classList.remove('is-indeterminate');
       notify(current.scope + '-status', error.message + ' The server may still be running. Reconnect to progress or stop the run before starting another.', 'error');
@@ -349,7 +359,7 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     const kind = judge ? 'evaluate' : 'compare'; lastRun = { kind, ids, prompt, results: [] }; responseSignature = '';
     $('lab-results-caption').textContent = ids.length === 1 ? 'Single-model test · waiting for one response' : `${ids.length} selected endpoints · the same prompt sent to each`;
     renderResponses([], ids, kind, true);
-    await runJob(kind, { model_ids: ids, prompt, max_tokens: Number($('lab-max-tokens').value) }, 'lab', job => {
+    await runJob(kind, { model_ids: ids, prompt, max_tokens: Number($('lab-max-tokens').value), stream: true }, 'lab', job => {
       lastRun.results = job.results || []; renderResponses(lastRun.results, ids, kind, !terminal(job.status));
     }, (data, job) => {
       lastRun = { ...lastRun, ...data }; renderResponses(data.results || [], ids, kind, false);
@@ -365,7 +375,7 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     const rows = [...$('eval-cases').children]; rows.forEach((row, index) => row.querySelector('.lab-case-title').textContent = `Case ${String(index + 1).padStart(2, '0')}`);
     $('eval-case-count').textContent = `${rows.length} / 10 cases`; $('eval-add-case').disabled = rows.length >= 10;
   }
-  function addCase(prompt = '', reference = '') {
+  function addCase(prompt = '', reference = '', grading = 'judge') {
     if ($('eval-cases').children.length >= 10) return;
     const row = node('article', undefined, 'lab-case'), heading = node('div', undefined, 'lab-case-heading'); heading.append(node('strong', '', 'lab-case-title'), button('Remove', () => {
       if ($('eval-cases').children.length > 1) row.remove(); else row.querySelectorAll('textarea').forEach(field => field.value = ''); renumberCases();
@@ -374,16 +384,17 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     for (const [key, labelText, value, placeholder] of [['prompt', 'Question', prompt, 'What should the model answer?'], ['reference', 'Reference answer', reference, 'What must a correct answer include?']]) {
       const label = node('label', labelText), field = node('textarea'); field.className = 'field'; field.rows = 2; field.maxLength = 4000; field.value = value; field.dataset.caseField = key; field.placeholder = placeholder; label.append(field); row.append(label);
     }
+    const gradeLabel=node('label','Grading method'), grade=node('select'); grade.className='field'; grade.dataset.caseField='grading'; grade.append(new Option('AI judge — semantic response','judge'),new Option('Exact text match — deterministic','exact')); grade.value=grading==='exact'?'exact':'judge'; gradeLabel.append(grade); row.append(gradeLabel);
     $('eval-cases').append(row); renumberCases();
   }
   function readDataset() {
     const name = $('eval-name').value.trim(); if (!name) throw Error('Give your dataset a name.');
     const cases = [...$('eval-cases').children].map((row, index) => {
       const prompt = row.querySelector('[data-case-field="prompt"]').value.trim(), reference = row.querySelector('[data-case-field="reference"]').value.trim();
-      if (!prompt || !reference) throw Error(`Case ${index + 1} needs both a question and a reference answer.`); return { prompt, reference };
+      if (!prompt || !reference) throw Error(`Case ${index + 1} needs both a question and a reference answer.`); return { prompt, reference, grading: row.querySelector('[data-case-field="grading"]').value || 'judge' };
     }); return { name, cases };
   }
-  function fillCases(rows) { $('eval-cases').replaceChildren(); rows.forEach(row => addCase(row.prompt, row.reference)); }
+  function fillCases(rows) { $('eval-cases').replaceChildren(); rows.forEach(row => addCase(row.prompt, row.reference, row.grading)); }
   function importJSON() {
     const raw = $('eval-json').value.trim(); let value;
     try { value = JSON.parse(raw); } catch { notify('eval-import-status', 'That is not valid dataset JSON. Put plain questions in the Question fields above, or paste an array of {"prompt":"…","reference":"…"} objects.', 'error'); return; }
@@ -413,8 +424,8 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     updateBenchmarkPlan();
   }
   function updateBenchmarkPlan() {
-    const dataset = currentDataset(), count = selected.size, cases = dataset?.cases.length || 0, calls = cases * count * 2;
-    $('eval-plan').textContent = !dataset ? 'Save and select an evaluation set.' : !count ? 'Choose real models in Playground to continue.' : calls > 24 ? `${cases} cases × ${count} models × 2 = ${calls} calls. Use fewer cases or models to stay within 24.` : `${cases} cases × ${count} models × 2 calls = up to ${calls} provider calls`;
+    const dataset = currentDataset(), count = selected.size, cases = dataset?.cases.length || 0, calls = (dataset?.cases || []).reduce((sum,c)=>sum+(c.grading==='exact'?1:2),0)*count;
+    $('eval-plan').textContent = !dataset ? 'Save and select an evaluation set.' : !count ? 'Choose real models in Playground to continue.' : calls > 24 ? `${cases} cases × ${count} models = up to ${calls} calls. Use fewer cases or models to stay within 24.` : `${cases} cases × ${count} models = up to ${calls} provider calls`;
     $('eval-run').disabled = !dataset || !count || calls > 24 || Boolean(activeJob);
   }
   async function saveDataset() {
@@ -433,28 +444,28 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     for (const row of data.summary) {
       const card = node('article', undefined, 'lab-benchmark-card'), top = node('div', undefined, 'lab-section-heading');
       top.append(node('h3', nameFor(row.model)), node('span', `${row.completed} / ${row.total} judged`, 'lab-count')); card.append(top);
-      const value = node('div', undefined, 'lab-benchmark-score'); value.append(node('strong', number(row.mean_quality)), node('span', '/ 100 mean judge score')); card.append(value);
-      const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Mean response', seconds(row.mean_latency)), metric('Generation', money(row.generation_cost)), metric('Judge', money(row.judge_cost))); card.append(metrics);
+      const value = node('div', undefined, 'lab-benchmark-score'); value.append(node('strong', number(row.mean_quality)), node('span', '/ 100 mean grade')); card.append(value);
+      const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Mean response', seconds(row.mean_latency)), metric('Generation', money(row.generation_cost)), metric('Judge', money(row.judge_cost))); if (finite(row.mean_ttft_ms)) metrics.append(metric('Mean first text', number(row.mean_ttft_ms)+' ms')); if (row.exact_cases) metrics.append(metric('Exact matches', row.exact_correct+'/'+row.exact_cases),metric('Cost / exact correct',money(row.cost_per_correct))); card.append(metrics); if (!data.partial && row.eligible_for_ranking && row.model!=='openrouter/free') card.append(button('Review evidence in calculator',()=>onBenchmarkEvidence(row,data),'button secondary lab-small'));
       if (!row.eligible_for_ranking) card.append(node('p', 'Incomplete evaluation — excluded from the final ranking.', 'lab-result-notice'));
       const detail = node('details', undefined, 'lab-case-results'); detail.append(node('summary', 'Inspect case results'));
       for (const [index, sample] of (data.cases || []).entries()) {
         const result = sample.results?.find(item => item.requested_model === row.model); if (!result) continue;
         const item = node('article'); item.append(node('h4', `Case ${index + 1} · ${sample.prompt}`));
         if (!result.success) { const error = errorDetails(result.error_details || result.error); item.append(node('p', [error.message, error.hint].filter(Boolean).join(' '))); }
-        else { item.append(node('p', 'Judge score: ' + number(result.quality_score) + ' · ' + (result.evaluation_status || 'Not judged'))); if (result.evaluation_error) item.append(node('p', errorDetails(result.evaluation_error).message)); item.append(renderAnswer(result.answer)); }
+        else { item.append(node('p', 'Grade: ' + number(result.quality_score) + ' · ' + (result.evaluation_status || 'Not judged'))); if (result.evaluation_error) item.append(node('p', errorDetails(result.evaluation_error).message)); item.append(renderAnswer(result.answer)); }
         detail.append(item);
       }
       card.append(detail); host.append(card);
     }
-    const winner = data.rankings?.[0]; $('bench-caption').textContent = winner ? `Highest complete judge score: ${nameFor(winner.model)}. These are evaluator judgments, not measured accuracy.` : data.partial ? 'Run in progress or incomplete. Only fully evaluated models enter the final ranking.' : 'No model completed every evaluation. Review the case results.';
+    const winner = data.rankings?.[0]; $('bench-caption').textContent = winner ? `Highest complete judge score: ${nameFor(winner.model)}. Mixed grades are not accuracy; exact-match results are shown separately.` : data.partial ? 'Run in progress or incomplete. Only fully evaluated models enter the final ranking.' : 'No model completed every evaluation. Review the case results.';
   }
   function partialBenchmark(rows, dataset, ids) {
     const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
     return { partial: true, dataset_name: dataset.name, rankings: [], summary: ids.map(id => { const values = rows.filter(row => row.requested_model === id), judged = values.filter(row => row.evaluation_status === 'completed'); return { model: id, completed: judged.length, total: dataset.cases.length, mean_quality: mean(judged.map(row => row.quality_score).filter(finite)), mean_latency: mean(values.filter(row => row.success).map(row => row.latency_seconds).filter(finite)), generation_cost: null, judge_cost: null, eligible_for_ranking: false }; }), cases: dataset.cases.map((sample, index) => ({ ...sample, results: rows.filter(row => row.case_index === index) })) };
   }
   async function runBenchmark() {
-    const dataset = currentDataset(), ids = [...selected]; if (!dataset || !ids.length || dataset.cases.length * ids.length * 2 > 24) return;
-    await runJob('benchmark', { dataset_id: dataset.id, model_ids: ids, max_tokens: Number($('lab-max-tokens').value) }, 'bench', job => renderBenchmark(partialBenchmark(job.results || [], dataset, ids)), (data, job) => renderBenchmark(data.summary ? data : partialBenchmark(job.results || [], dataset, ids)));
+    const dataset = currentDataset(), ids = [...selected]; if (!dataset || !ids.length || dataset.cases.reduce((sum,c)=>sum+(c.grading==='exact'?1:2),0) * ids.length > 24) return;
+    await runJob('benchmark', { dataset_id: dataset.id, model_ids: ids, max_tokens: Number($('lab-max-tokens').value), stream: true }, 'bench', job => renderBenchmark(partialBenchmark(job.results || [], dataset, ids)), (data, job) => renderBenchmark(data.summary ? data : partialBenchmark(job.results || [], dataset, ids)));
   }
 
   function evidence() {

@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC_FILES = {'index.html', 'style.css', 'lab.css', 'app.js', 'charts.js', 'lab.js'}
+PUBLIC_FILES = {'index.html', 'style.css', 'lab.css', 'app.js', 'charts.js', 'lab.js', 'release.css'}
 PUBLIC_FOLDERS = {'engine', 'data', 'assets'}
 PUBLIC_SUFFIXES = {'.js', '.json', '.css', '.svg', '.png', '.webp', '.woff2'}
 
@@ -59,7 +59,7 @@ def main():
         server = ThreadingHTTPServer(('127.0.0.1', args.port), handler)
     except OSError as error:
         parser.error(f'Cannot use port {args.port}. Stop the previous frontend server first. {error}')
-    print(f'Constraint V9: http://localhost:{args.port}')
+    print(f'Constraint V10: http://localhost:{args.port}')
     print('Keep this terminal open. Press Ctrl+C to stop.')
     print('Optional AI backend: http://localhost:8000')
     try:

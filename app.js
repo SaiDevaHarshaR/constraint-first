@@ -22,7 +22,7 @@ let comparison = new Set(Array.isArray(saved?.comparison) ? saved.comparison.fil
 let selectedId = models.some(m => m.id === saved?.selectedId) ? saved.selectedId : null;
 let constraints = { ...DEFAULT_CONSTRAINTS }, workload = { ...DEFAULT_WORKLOAD }, weights = DEFAULT_WEIGHTS;
 let analysis = null, currentView = 'select', chartMode = 'cost-quality', catalog = [], catalogFilter = 'workspace', calculatorTimer, toastTimer, lab;
-let apiBase = readTextStorage('constraint.api.v9') || 'http://localhost:8000';
+let apiBase = location.port === '5500' || !location.origin || location.origin === 'null' ? (readTextStorage('constraint.api.v9') || 'http://localhost:8000') : location.origin;
 let restoring = false;
 
 function readStorage(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
@@ -209,7 +209,7 @@ function toggleComparison(model) {
     if (comparison.size >= 6) return toast('Six models are selected. Remove one before adding another.');
     if (!models.some(item => item.id === model.id)) {
       if (models.length >= 100) return toast('Your workspace contains 100 models. Remove one before importing another.');
-      models.push({ ...model, demo: false, source_note: 'Public registry listing. Quality and speed are not provided.' });
+      models.push({ ...model, demo: false, source_note: model.source_note || 'Public registry listing. Quality and speed are not provided.' });
     }
     comparison.add(model.id);
   }
@@ -304,6 +304,84 @@ let pointerFrame = null;
 $('recommendation-panel').addEventListener('pointermove', event => { if (!matchMedia('(hover: hover)').matches || document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches || pointerFrame !== null) return; pointerFrame = requestAnimationFrame(() => { const panel = $('recommendation-panel'), r = panel.getBoundingClientRect(); panel.style.setProperty('--pointer-x', event.clientX - r.left + 'px'); panel.style.setProperty('--pointer-y', event.clientY - r.top + 'px'); pointerFrame = null; }); });
 
 analyze();
-lab = initLab({ getApiBase: () => apiBase, getEvidence, getComparisonModels, onCatalog, onToast: toast });
+lab = initLab({ getApiBase: () => apiBase, getEvidence, getComparisonModels, onCatalog, onToast: toast, onBenchmarkEvidence: reviewBenchmarkEvidence });
 updateCatalogFilter();
 navigate(VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'select');
+
+
+function reviewBenchmarkEvidence(row, data) {
+  const listed = allModels().find(m => m.id === row.model) || lab.getCatalog().find(m => m.id === row.model);
+  const expected = row.model.replace(/:free$/, '');
+  if (!listed || row.model === 'openrouter/free' || !row.eligible_for_ranking || !row.effective_models?.length || row.effective_models.some(id => id.replace(/:free$/, '') !== expected)) {
+    toast('This run did not establish evidence for one fixed listed model. Choose a fixed endpoint and complete its benchmark.'); return;
+  }
+  const note = `Benchmark ${data.dataset_name || 'golden set'}; ${row.completed}/${row.total} cases; ${new Date().toISOString().slice(0,10)}; subjective/mixed grade; judge: ${(row.judge_models || []).join(', ') || 'exact match'}; review metrics.`;
+  editModel({...listed, quality_score: row.mean_quality, ttft_ms: finite(row.mean_ttft_ms) ? row.mean_ttft_ms : null, output_tokens_per_second: null, source_note: note.slice(0,400)});
+  toast('Review the evidence before saving. Exact generation speed and license status may still be unknown.');
+}
+
+// V10: additional workflow controls, deliberately using the existing design system.
+const releaseStatus = node('p', '', 'lab-status');
+const releasePanel = node('section', undefined, 'panel release-panel');
+const releaseTitle = node('h2','Workflow intelligence');
+const releaseIntro = node('p','Draft requirements, inspect price changes, or test a live two-model route. All inference remains free-only.', 'muted');
+const tabs = node('div', undefined, 'release-tools');
+const releaseBody = node('div', undefined, 'release-body');
+const tools = ['Describe workload','Price history','Live route','Replacement advisor'];
+let releaseMode = '', releaseBusy = false;
+function releaseNotice(message, error=false) { releaseStatus.textContent=message; releaseStatus.className='lab-status'+(error?' error':''); }
+async function releaseApi(path, body) {
+  const res = await fetch(apiBase + path, {method:body===undefined?'GET':'POST', headers: body===undefined?{}:{'Content-Type':'application/json'}, body:body===undefined?undefined:JSON.stringify(body)});
+  const data = await res.json(); if (!res.ok) throw Error(data.detail?.message || (typeof data.detail==='string'?data.detail:'Backend request failed.')); return data;
+}
+async function releaseAction(control, operation) {
+  if (releaseBusy || lab.hasActiveJob()) { releaseNotice('Finish the current run first.',true); return; }
+  releaseBusy=true; const label=control.textContent; control.disabled=true; control.replaceChildren(node('span', '', 'lab-spinner'), node('span','Running…')); releaseNotice('Working…');
+  try { await operation(); } catch(error) { releaseNotice(error.message,true); }
+  finally { releaseBusy=false; control.disabled=false; control.textContent=label; }
+}
+function releaseSwitch(mode) {
+  if (releaseBusy) return; releaseMode=mode; releaseBody.replaceChildren(); releaseNotice('');
+  for (const item of tabs.children) { item.classList.toggle('active', item.textContent===mode); item.setAttribute('aria-pressed',String(item.textContent===mode)); }
+  if (mode==='Describe workload') {
+    const label=node('label','Describe your workload and exact requirements'); const text=node('textarea'); text.className='field'; text.rows=4; text.maxLength=3000; text.placeholder='Example: $100 monthly, 5 second limit, 10 million input tokens per month…'; label.append(text);
+    const preview=node('div',undefined,'release-output'); const control=button('Extract draft',()=>releaseAction(control,async()=>{
+      if (!text.value.trim()) throw Error('Enter a description first.');
+      const result=await releaseApi('/requirements/extract',{description:text.value.trim()}); preview.replaceChildren(node('p',result.note,'muted'));
+      const fields=Object.entries(result.draft).filter(([,value])=>value!==null); if (!fields.length) {releaseNotice('No explicit requirements identified.');return;}
+      for(const [key,value] of fields) preview.append(node('p',key+': '+String(value)));
+      preview.append(button('Apply reviewed draft',()=>{const c={...constraints}, w={...workload}; for(const [key,value] of fields) {if(key in c)c[key]=value; if(key in w)w[key]=value;} const check=runCalculator([],c,w); if(!check.success){releaseNotice(check.errors.join(' '),true);return;} writeInputs(c,w); $('scenario').value='custom'; analyze(); navigate('select'); toast('Reviewed constraints applied.');},'button primary'));
+      releaseNotice('Draft extracted. Review every value before applying.');
+    }),'button primary'); releaseBody.append(label,control,preview);
+  } else if(mode==='Price history') {
+    const table=node('div',undefined,'release-output'); const control=button('Load observed changes',()=>releaseAction(control,async()=>{
+      const data=await releaseApi('/prices/changes'); table.replaceChildren(node('p',data.note,'muted'));
+      if(!data.changes.length) table.append(node('p','No changes recorded yet. Refresh the public catalog over time.'));
+      for(const row of data.changes) {const line=node('div',undefined,'release-change');line.append(node('strong',row.id),node('span',`Input ${money(row.old_input)} → ${money(row.new_input)} / 1M · Output ${money(row.old_output)} → ${money(row.new_output)} / 1M`),node('small',row.seen));table.append(line);}
+      releaseNotice(`${data.changes.length} observed changes.`);
+    }),'button secondary');releaseBody.append(control,table);
+  } else if(mode==='Live route') {
+    releaseBody.append(node('p','Experimental routing: two fixed free endpoints, one classifier call, then one generation call. Test with non-sensitive text. No automatic paid fallback.', 'muted'));
+    const available=lab.getCatalog().filter(m=>m.executable && m.free_to_run && m.id!=='openrouter/free');
+    if(available.length<2){releaseBody.append(node('p','Load the public catalog in Playground, then return here. Two fixed free models are required.'),button('Open Playground',()=>navigate('playground'),'button secondary'));return;}
+    const makeSelect=(title)=>{const label=node('label',title), select=node('select');select.className='field';for(const model of available)select.append(new Option(model.name,model.id));label.append(select);releaseBody.append(label);return select;};
+    const easy=makeSelect('Easy task model'), hard=makeSelect('Hard task model');hard.selectedIndex=1;
+    const prompt=node('textarea');prompt.className='field';prompt.rows=4;prompt.maxLength=4000;prompt.placeholder='Enter a task for the router';const label=node('label','Task');label.append(prompt);
+    const answer=node('div',undefined,'release-output');const control=button('Run live route',()=>releaseAction(control,async()=>{if(easy.value===hard.value||!prompt.value.trim())throw Error('Select distinct models and enter a task.');const data=await releaseApi('/routing/live',{easy_model:easy.value,hard_model:hard.value,prompt:prompt.value.trim()});answer.replaceChildren(node('h3',data.branch+' → '+data.selected_model),node('p',data.result.answer,'release-answer'),node('p',data.note,'muted'));releaseNotice('Route completed.');}),'button primary');releaseBody.append(label,control,answer);
+  } else {
+    const rows=analysis?.rankedModels || [];const current=analysis?.evaluatedModels.find(r=>r.model.id===selectedId); releaseBody.append(node('p','Cheaper qualified alternatives to the selected candidate. These are estimates, not proof of equivalent workload quality.','muted'));
+    if(!current || !finite(current.monthlyCost)) {releaseBody.append(node('p','Select a model with known monthly cost in the calculator.'));return;}
+    const options=rows.filter(row=>row.model.id!==current.model.id&&row.monthlyCost<current.monthlyCost);if(!options.length)releaseBody.append(node('p','No cheaper candidate currently meets every hard constraint.'));
+    for(const row of options){const line=node('div',undefined,'release-change');line.append(node('strong',row.model.name),node('span',`${money(current.monthlyCost-row.monthlyCost)} estimated monthly saving · quality ${number(row.model.quality_score)} · ${seconds(row.estimatedLatency)}`));releaseBody.append(line);}
+  }
+}
+for(const mode of tools) tabs.append(button(mode,()=>releaseSwitch(mode),'button secondary'));
+releasePanel.append(releaseTitle,releaseIntro,tabs,releaseBody,releaseStatus);$('evaluations-view').append(releasePanel);releaseSwitch(tools[0]);
+const pdfButton=button('Print / Save as PDF',()=>{
+  if(!analysis?.success)return;
+  let report=$('print-report');if(report)report.remove();report=node('section');report.id='print-report';
+  report.append(node('h1','Constraint — Model selection report'),node('p',new Date().toISOString()),node('p',`Budget ${money(constraints.budget)} · Minimum quality ${constraints.minQuality} · Maximum latency ${constraints.maxLatency}s · Context ${constraints.requiredContext} · Open weights ${constraints.requiresOpenWeights?'required':'optional'}`),node('p',`Monthly workload: ${workload.inputTokens} input tokens · ${workload.outputTokens} output tokens · ${workload.avgResponseTokens} average response tokens`));
+  report.append(node('h2','Recommended candidate'),node('p',analysis.rankedModels[0]?.model.name||'No qualified model'));
+  for(const row of analysis.evaluatedModels){report.append(node('h3',row.model.name),node('p',`${row.qualified?'Qualified':'Not qualified'} · ${money(row.monthlyCost)} / mo · Quality ${number(row.model.quality_score)} · ${seconds(row.estimatedLatency)}`),node('p',row.model.demo?'Illustrative model':row.model.source_note||'User evidence'),node('p',row.failedConstraints.join(', ')||'No failed constraints'));}
+  report.append(node('p','Estimates and subjective grades are not guarantees of actual workload quality.'));document.body.append(report);$('export-dialog').close();window.print();
+},'button secondary');$('export-dialog').querySelector('.export-options').append(pdfButton);

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: constraint-first-pilot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: python run.py
+    healthCheckPath: /health
+    envVars:
+      - key: CONSTRAINT_DEPLOYMENT
+        value: "1"
+      - key: WORKSPACE_USERNAME
+        value: owner
+      - key: WORKSPACE_PASSWORD
+        generateValue: true
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: JUDGE_MODEL
+        value: openrouter/free
+      - key: DAILY_CALL_LIMIT
+        value: "40"
+      - key: CONSTRAINT_STORAGE_DIR
+        value: /tmp/constraint-data
+      - key: PYTHON_VERSION
+        value: 3.12.12
