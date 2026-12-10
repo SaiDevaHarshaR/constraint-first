@@ -15,7 +15,7 @@ const number = n => Number.isFinite(n) ? n.toLocaleString('en-US',{maximumFracti
 const compact = n => Number.isFinite(n) ? Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n) : 'Unknown';
 const demo = m => m.id === 'model-a' || m.id === 'model-b' || m.demo === true;
 const knownLatency = m => Number.isFinite(m.ttft_ms) && m.ttft_ms >= 0 && Number.isFinite(m.output_tokens_per_second) && m.output_tokens_per_second > 0;
-const validBase = m => typeof m.id==='string' && typeof m.name==='string' && m.name.trim() && Number.isFinite(m.input_price_per_million) && m.input_price_per_million >= 0 && Number.isFinite(m.output_price_per_million) && m.output_price_per_million >= 0 && Number.isInteger(m.context_window) && m.context_window>0;
+const validBase = m => !!m && typeof m==='object' && typeof m.id==='string' && typeof m.name==='string' && m.name.trim() && Number.isFinite(m.input_price_per_million) && m.input_price_per_million >= 0 && Number.isFinite(m.output_price_per_million) && m.output_price_per_million >= 0 && Number.isInteger(m.context_window) && m.context_window>0;
 const ready = m => validBase(m) && Number.isFinite(m.quality_score) && m.quality_score>=0 && m.quality_score<=100 && knownLatency(m) && typeof m.open_weights==='boolean';
 const missing = m => [!Number.isFinite(m.quality_score)||m.quality_score<0||m.quality_score>100?'quality':null,!knownLatency(m)?'latency':null,typeof m.open_weights!=='boolean'?'weights/license':null].filter(Boolean);
 const status = m => m.pending ? 'unknown' : result?.paretoFrontier.some(p=>p.model.id===m.model.id) ? 'optimal' : m.qualified ? 'qualified' : 'rejected';
@@ -28,7 +28,7 @@ function setTheme(t) { root.dataset.theme=t==='dark'?'dark':'light'; const b=$('
 setTheme(root.dataset.theme); $('theme-toggle').onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark');
 if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let frame=0, x=0,y=0; document.addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;if(!frame)frame=requestAnimationFrame(()=>{root.style.setProperty('--mx',x+'px');root.style.setProperty('--my',y+'px');frame=0})},{passive:true}); document.addEventListener('pointerleave',()=>{root.style.setProperty('--mx','-500px');root.style.setProperty('--my','-500px')}); }
 const nav = [...document.querySelectorAll('.workspace-nav a')];
-function updateNav(){const line=145;let current=nav[0];for(const a of nav){if(document.querySelector(a.hash).getBoundingClientRect().top<=line)current=a;}for(const a of nav){a.classList.toggle('active',a===current);if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}}
+function updateNav(){const line=145;let current=nav[0];for(const a of nav){const target=document.querySelector(a.hash);if(target&&target.getBoundingClientRect().top<=line)current=a;}for(const a of nav){a.classList.toggle('active',a===current);if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}}
 let scrollFrame=0;window.addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{updateNav();scrollFrame=0})},{passive:true});
 $('back-top').onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 function focusSearch(){ $('model-search').focus(); $('compare').scrollIntoView({block:'start'}); }
@@ -36,7 +36,7 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&
 
 function readWeights(){const v=['q','c','l'].map(k=>+$('weight-'+k).value), total=v.reduce((a,b)=>a+b,0);const w=total? v.map(n=>n/total):[.4,.3,.3];for(let i=0;i<3;i++)$('weight-'+['q','c','l'][i]+'-out').textContent=fmtWeight(w[i]);$('weight-summary').textContent=`${fmtWeight(w[0])} quality / ${fmtWeight(w[1])} cost / ${fmtWeight(w[2])} latency`;return {quality:w[0],cost:w[1],latency:w[2]};}
 function partial(m){return {model:m,pending:true,monthlyCost:(workload.inputTokens*m.input_price_per_million+workload.outputTokens*m.output_price_per_million)/1e6,estimatedLatency:knownLatency(m)?m.ttft_ms/1000+workload.avgResponseTokens/m.output_tokens_per_second:null,failedConstraints:[],missingEvidence:missing(m)}}
-function clearAnalysis(message){result=null;partialModels=[];$('errors').textContent=message;$('analysis-state').textContent='Check inputs';$('decision').replaceChildren(el('p','Analysis unavailable. Correct the configuration above.'));$('results').replaceChildren();$('pending').replaceChildren();$('pending-label').textContent='0';$('scenario-table').replaceChildren(el('p','A valid analysis is required.'));for(const id of ['evaluated','qualified','pareto','pending-count'])$(id).textContent='--';renderCompare();renderChart();}
+function clearAnalysis(message){result=null;partialModels=[];$('errors').textContent=message;$('analysis-state').textContent='Check inputs';$('decision').replaceChildren(el('p','Analysis unavailable. Correct the configuration above.'));$('results').replaceChildren();$('pending').replaceChildren();$('pending-label').textContent='0';$('scenario-table').replaceChildren(el('p','A valid analysis is required.'));for(const id of ['evaluated','qualified','pareto','pending-count'])$(id).textContent='--';renderCompare();renderChart();window.dispatchEvent(new CustomEvent('constraint:analysis'));}
 function run(){
   $('errors').textContent='';
   constraints={budget:$('budget').valueAsNumber,minQuality:$('quality').valueAsNumber,maxLatency:$('maxLatency').valueAsNumber,requiredContext:$('requiredContext').valueAsNumber,requiresOpenWeights:$('requireOpenWeights').checked};
@@ -49,10 +49,11 @@ function run(){
     result=next;partialModels=activeModels.filter(m=>!ready(m)).map(partial);
     // Never expose placeholder strings from the original explanation module.
     for(const group of [result.evaluatedModels,result.qualifiedModels,result.unqualifiedModels,result.rankedModels,result.paretoFrontier])for(const m of group)m.explanations=explanations(m);
+    if($('demo-explanation'))$('demo-explanation').hidden=!models.some(demo);
     $('workload-summary').textContent=compact(workload.inputTokens+workload.outputTokens)+' tokens / month';
     $('analysis-state').textContent='Analysis up to date';$('data-state').textContent=`${activeModels.length} active models${activeModels.some(demo)?' / includes demo data':''}`;
     for(const [id,n] of [['evaluated',result.evaluatedModels.length],['qualified',result.qualifiedModels.length],['pareto',result.paretoFrontier.length],['pending-count',partialModels.length]])$(id).textContent=String(n).padStart(2,'0');
-    renderDecision();renderResults();renderPending();renderRegistry();renderCompare();renderChart();renderScenario();renderCatalog();
+    renderDecision();renderResults();renderPending();renderRegistry();renderCompare();renderChart();renderScenario();renderCatalog();window.dispatchEvent(new CustomEvent("constraint:analysis"));
   } catch(e){clearAnalysis(e.message)}
 }
 let timer;form.addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);run();$('decisions').scrollIntoView({block:'start'})});
@@ -80,7 +81,26 @@ function editModel(m){editId=m.id;$('custom-details').open=true;for(const [id,ke
 $('add-model').onclick=()=>{resetCustom();$('custom-details').open=true;$('custom-details').scrollIntoView({block:'center'});$('custom-name').focus({preventScroll:true})};$('custom-reset').onclick=resetCustom;
 $('custom-form').onsubmit=e=>{e.preventDefault();const num=id=>{const n=$('custom-'+id).valueAsNumber;return Number.isFinite(n)?n:null};const w=$('custom-weights').value;const old=models.find(m=>m.id===editId);const m={id:editId||'custom-'+(globalThis.crypto?.randomUUID?.()||Date.now()),name:$('custom-name').value.trim(),provider:$('custom-provider').value.trim(),input_price_per_million:num('in'),output_price_per_million:num('out'),context_window:num('context'),quality_score:num('quality'),ttft_ms:num('ttft'),output_tokens_per_second:num('speed'),open_weights:w==='unknown'?null:w==='yes',source:$('custom-source').value.trim(),userAdded:true};if(old?.demo||demo(m))m.demo=true;if(!validBase(m)||!m.provider){$('custom-status').textContent='Enter a valid name, provider, prices and context.';return;}models=models.filter(x=>x.id!==m.id).concat(m);editId=m.id;persist();run();$('custom-status').textContent=ready(m)?'Saved. Included in analysis when active.':'Saved. Complete missing evidence to rank.';};
 function renderRegistry(){const host=$('registry-list');host.replaceChildren();$('registry-count').textContent=`${models.length} models`;for(const m of models){const row=el('div',undefined,'registry-row'),text=el('div');text.append(el('strong',m.name),el('small',`${providerLabel(m)} / ${ready(m)?'Complete evidence':'Evidence missing'}`));const actions=el('div',undefined,'inline-actions');actions.append(button('Edit',()=>editModel(m),'text-button'));if(m.userAdded)actions.append(button('Remove',()=>{models=models.filter(x=>x.id!==m.id);selected.delete(m.id);if(editId===m.id)resetCustom();persist();run()},'text-button'));row.append(text,actions);host.append(row);}}
-async function loadCatalog(){if(catalogBusy)return;catalogBusy=true;$('catalog-load').disabled=true;$('catalog-status').textContent='Loading backend model registry...';try{const res=await fetch('http://localhost:8000/models',{signal:AbortSignal.timeout(35000)});if(!res.ok)throw Error('HTTP '+res.status);const body=await res.json();catalog=body.models.filter(m=>Number.isFinite(m.input_price_per_million)&&Number.isFinite(m.output_price_per_million)&&Number.isInteger(m.context_window)&&m.context_window>0).map(m=>({...m,id:'or:'+m.id,source:'OpenRouter registry',userAdded:true}));catalogLoaded=true;$('catalog-status').textContent=`${catalog.length} listings / ${body.stale?'cached, stale':'cached registry'}. Missing benchmarks remain unknown.`;renderCatalog()}catch(e){$('catalog-status').textContent=`Registry unavailable (${e.message}). Start the backend and retry.`;}finally{catalogBusy=false;$('catalog-load').disabled=false;}}
+async function loadCatalog() {
+  if (catalogBusy) return;
+  catalogBusy=true; $('catalog-load').disabled=true;
+  $('catalog-status').textContent='Loading model registry…';
+  try {
+    const base=(window.CONSTRAINT_API_BASE||'http://localhost:8000').replace(/\/$/,'');
+    const res=await fetch(base+'/models',{signal:AbortSignal.timeout(35000)});
+    let body;
+    try { body=await res.json(); } catch { throw Error('The backend returned a non-JSON response. Check that port 8000 is running the V7 API.'); }
+    if(!res.ok) throw Error(typeof body.detail==='string'?body.detail:body.detail?.message||body.error?.message||'Registry request failed (HTTP '+res.status+').');
+    if(!Array.isArray(body.models)) throw Error('Unexpected registry response. Restart the upgraded backend.');
+    catalog=body.models.filter(m=>m&&Number.isFinite(m.input_price_per_million)&&Number.isFinite(m.output_price_per_million)&&Number.isInteger(m.context_window)&&m.context_window>0).map(m=>({...m,api_id:m.id,id:'or:'+m.id,source:'OpenRouter catalog'+(body.stale?' (cached)':''),userAdded:true}));
+    catalogLoaded=true;
+    $('catalog-status').textContent=`${catalog.length} catalog listings${body.stale?' · cached, refresh unavailable':''}. Availability is checked when a live request runs. Missing benchmarks remain unknown.`;
+    renderCatalog();
+  } catch(e) {
+    $('catalog-status').textContent=(e instanceof TypeError?'Cannot reach the backend. Start it on port 8000, then retry.':e.message);
+  } finally { catalogBusy=false; $('catalog-load').disabled=false; }
+}
+
 function query(){const q=$('model-search').value.trim().toLowerCase();return q==='chatgpt'?'openai':q;}
 function matches(m,q){return `${m.name} ${m.provider||''} ${m.id}`.toLowerCase().includes(q);}
 function renderCatalog(){const host=$('catalog-results');host.replaceChildren();const q=query();if(!catalogLoaded||!q)return;const hits=catalog.filter(m=>matches(m,q));host.append(el('p',`${hits.length} public matches / showing up to 25`));for(const m of hits.slice(0,25)){const row=el('div',undefined,'pending-row'),text=el('div');text.append(el('strong',m.name),el('small',`${money(m.input_price_per_million)} input / ${money(m.output_price_per_million)} output per million / ${compact(m.context_window)} context`));const exists=models.some(x=>x.id===m.id);const b=button(exists?'In registry':'Add model',()=>{if(!exists){models.push({...m});persist();run();}if(selected.size<6)addSelection(m.id);else $('compare-count').textContent='6 / 6 selected - model added to registry';renderCatalog()});b.disabled=exists;row.append(text,b);host.append(row);}}
@@ -120,4 +140,21 @@ $('export').onclick=()=>{if(!result)return;const payload={exportedAt:new Date().
 
 try{const response=await fetch('./data/models.json');if(!response.ok)throw Error('Could not load local model catalog (HTTP '+response.status+')');const local=await response.json();if(!Array.isArray(local))throw Error('Model catalog must be an array.');models=local.filter(validBase);try{const saved=JSON.parse(localStorage.getItem('constraint-custom-v4')||'[]');if(Array.isArray(saved))for(const m of saved.filter(validBase))models=models.filter(x=>x.id!==m.id).concat(m)}catch{}run();if(result){for(const m of [...result.rankedModels,...result.unqualifiedModels,...partialModels].slice(0,2))selected.add(m.model.id);renderCompare();}}catch(e){clearAnalysis(e.message);$('data-state').textContent='Local catalog unavailable';}
 
-window.constraintEvidence=()=>({candidates:result?result.evaluatedModels.map(x=>({id:x.model.id,cost:x.monthlyCost,quality:x.model.quality_score,latency:x.estimatedLatency,context:x.model.context_window,open_weights:x.model.open_weights})):[],budget:$("budget").valueAsNumber,min_quality:$("quality").valueAsNumber,max_latency:$("maxLatency").valueAsNumber,required_context:$("requiredContext").valueAsNumber,requires_open_weights:$("requireOpenWeights").checked});
+// The live lab receives model names and evidence, never fictional API IDs.
+window.constraintEvidence = () => {
+  if (!result || !form.checkValidity()) return null;
+  return {
+    candidates: result.evaluatedModels.map(x=>({
+      id:x.model.id, name:x.model.name, provider:x.model.provider||'', demo:demo(x.model),
+      cost:x.monthlyCost, quality:x.model.quality_score, latency:x.estimatedLatency,
+      context:x.model.context_window, open_weights:x.model.open_weights
+    })),
+    budget:constraints.budget, min_quality:constraints.minQuality, max_latency:constraints.maxLatency,
+    required_context:constraints.requiredContext, requires_open_weights:constraints.requiresOpenWeights,
+    weights:{...weights}
+  };
+};
+window.constraintSelection = () => [...selected].map(id=>models.find(m=>m.id===id))
+  .filter(m=>m&&!demo(m)&&(m.id.startsWith('or:')||typeof m.api_id==='string'))
+  .map(m=>({id:m.api_id||m.id.slice(3), name:m.name, provider:m.provider||''}));
+window.dispatchEvent(new CustomEvent('constraint:ready'));

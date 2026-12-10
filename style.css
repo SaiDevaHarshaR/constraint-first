@@ -1,4 +1,4 @@
-/* Constraint V5: original, dependency-free editorial analytics interface. */
+/* Constraint V7: base calculator styles, extended by shell-motion.css and lab.css. */
 :root {
   color-scheme: light;
   --bg: #f3f4f2; --surface: #fff; --surface-alt: #f6f7f5; --surface-raised: #fff;
