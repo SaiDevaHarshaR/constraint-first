@@ -100,7 +100,11 @@ Return ONLY valid JSON using this structure:
 """
 
     async with judge_semaphore:
-        result = await call_model(JUDGE_MODEL, judge_prompt)
+        result = await call_model(
+    JUDGE_MODEL,
+    judge_prompt,
+    max_tokens=800
+)
 
     evaluation = parse_judge_response(result["answer"])
 
