@@ -5,8 +5,9 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from schemas import Dataset
+from release_security import storage_dir
 
-DB = Path(__file__).with_name('datasets.sqlite3')
+DB = storage_dir() / 'datasets.sqlite3'
 
 
 @contextmanager

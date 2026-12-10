@@ -10,6 +10,7 @@ import time
 import httpx
 from dotenv import load_dotenv
 from errors import ServiceError, unexpected_error
+from release_security import reserve_call
 
 load_dotenv(Path(__file__).with_name('.env'))
 API_URL = 'https://openrouter.ai/api/v1/chat/completions'
@@ -97,6 +98,7 @@ async def call_model(model_id, prompt, max_tokens=600, *, system_prompt=None):
     payload = {'model': model_id, 'messages': messages, 'max_tokens': max_tokens,
                'stream': False, 'provider': {'max_price': {'prompt': 0, 'completion': 0}}}
     async with semaphore:
+        reserve_call()
         start = time.perf_counter()
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(75, connect=10)) as client:

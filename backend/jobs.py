@@ -11,6 +11,7 @@ from errors import ServiceError, unexpected_error
 from gateway import compare_models, ensure_ready
 from judge import evaluate_all_responses, rank_evaluated_models, validate_judge_model
 from benchmark import run_benchmark
+from streaming import stream_many
 from recommendations import recommend, ai_brief
 from schemas import CompareRequest, BenchmarkRequest, RecommendationRequest
 
@@ -30,7 +31,7 @@ def prepare(kind, payload):
         if dataset is None:
             raise ServiceError('dataset_missing', 'The selected dataset no longer exists.',
                                'Refresh datasets and select an existing dataset, or save a new one.', http_status=404)
-        total = len(dataset['cases']) * len(request.model_ids) * 2
+        total = sum(1 if case.get('grading') == 'exact' else 2 for case in dataset['cases']) * len(request.model_ids)
         if total > 24:
             raise ServiceError('benchmark_too_large', 'This benchmark would exceed 24 generation and judge calls.',
                                'Use fewer models or questions. Two models with six cases use at most 24 calls.', http_status=400)
@@ -41,7 +42,8 @@ def prepare(kind, payload):
     if total:
         ensure_ready()
     if kind in ('evaluate', 'benchmark') or (kind == 'recommend' and request.use_ai):
-        validate_judge_model()
+        if kind != 'benchmark' or any(case.get('grading') != 'exact' for case in dataset['cases']):
+            validate_judge_model()
     return request, dataset, total
 
 
@@ -138,7 +140,18 @@ class JobManager:
 
         if kind in ('compare', 'evaluate'):
             job['phase'] = 'Generating responses'
-            rows = await compare_models(request.model_ids, request.prompt, max_tokens=request.max_tokens, on_result=generated)
+            if request.stream:
+                partial = {}
+                async def event(data):
+                    if data['type'] == 'delta':
+                        mid = data['model']
+                        partial[mid] = partial.get(mid, '') + data['text']
+                        upsert({'requested_model': mid, 'model': mid, 'answer': partial[mid], 'streaming': True, 'success': None})
+                    else:
+                        await generated(data['result'])
+                rows = await stream_many(request.model_ids, request.prompt, request.max_tokens, event)
+            else:
+                rows = await compare_models(request.model_ids, request.prompt, max_tokens=request.max_tokens, on_result=generated)
             if kind == 'compare':
                 return compare_summary(rows)
             job['phase'] = 'Evaluating responses with the configured judge'
@@ -153,7 +166,7 @@ class JobManager:
             count = len(dataset['cases'])
             async def bench_generation(index, row):
                 job['completed_calls'] += 1
-                if not row.get('success'):
+                if not row.get('success') and dataset['cases'][index].get('grading') != 'exact':
                     job['total_calls'] -= 1
                 upsert(row, index)
                 job['phase'] = f'Case {index + 1}/{count}: generating responses'
@@ -163,7 +176,7 @@ class JobManager:
                 upsert(row, index)
                 job['phase'] = f'Case {index + 1}/{count}: judging responses'
             job['phase'] = f'Case 1/{count}: generating responses'
-            result = await run_benchmark(dataset, request.model_ids, request.max_tokens, bench_generation, bench_evaluation)
+            result = await run_benchmark(dataset, request.model_ids, request.max_tokens, bench_generation, bench_evaluation, stream=request.stream)
             complete = len(result['rankings'])
             result['run_status'] = 'completed' if complete == len(request.model_ids) else 'partial' if complete else 'failed'
             return result

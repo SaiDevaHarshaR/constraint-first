@@ -22,6 +22,7 @@ class CompareRequest(StrictModel):
     model_ids: list[str] = Field(min_length=1, max_length=6)
     prompt: str = Field(min_length=1, max_length=4000)
     max_tokens: int = Field(default=600, ge=64, le=2000)
+    stream: bool = False
 
     @field_validator('model_ids')
     @classmethod
@@ -32,6 +33,7 @@ class CompareRequest(StrictModel):
 class GoldenCase(StrictModel):
     prompt: str = Field(min_length=1, max_length=4000)
     reference: str = Field(min_length=1, max_length=4000)
+    grading: Literal['judge', 'exact'] = 'judge'
 
 
 class Dataset(StrictModel):
@@ -43,6 +45,7 @@ class BenchmarkRequest(StrictModel):
     dataset_id: str = Field(min_length=1, max_length=100)
     model_ids: list[str] = Field(min_length=1, max_length=6)
     max_tokens: int = Field(default=600, ge=64, le=2000)
+    stream: bool = False
 
     @field_validator('model_ids')
     @classmethod

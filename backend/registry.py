@@ -1,11 +1,13 @@
 """Public listing cache, not a live model availability test."""
 import asyncio
+import sqlite3
 import math
 import time
 from datetime import datetime, timezone
 import httpx
 from gateway import allowed
 from errors import ServiceError
+from advanced import record_prices
 
 MODELS_URL = 'https://openrouter.ai/api/v1/models'
 CACHE_TTL = 300
@@ -72,6 +74,13 @@ async def get_cached_models():
             cached_models = [model for model in normalized if model is not None]
             last_fetched = time.monotonic()
             fetched_at = datetime.now(timezone.utc).isoformat()
+            for row in cached_models:
+                row['observed_at'] = fetched_at
+                row['source_note'] = 'OpenRouter public listing observed '+fetched_at+'; provider-specific token prices; quality and latency unverified.'
+            try:
+                record_prices(cached_models, fetched_at)
+            except (OSError, sqlite3.Error):
+                pass
         except (httpx.HTTPError, ValueError, TypeError):
             if cached_models is None:
                 raise ServiceError('catalog_unavailable', 'The public model catalog could not be loaded.',

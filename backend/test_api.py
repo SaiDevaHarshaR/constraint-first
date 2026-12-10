@@ -18,6 +18,16 @@ import registry
 from errors import ServiceError
 from jobs import JobManager
 
+def setUpModule():
+    global _test_storage, _test_env
+    _test_storage = tempfile.TemporaryDirectory()
+    _test_env = patch.dict(os.environ, {'CONSTRAINT_STORAGE_DIR': _test_storage.name, 'DAILY_CALL_LIMIT': '1000'})
+    _test_env.start()
+
+def tearDownModule():
+    _test_env.stop()
+    _test_storage.cleanup()
+
 IDS = ['test/fast:free', 'test/strong:free']
 VALID_JUDGE = {key: 8 for key in judge.CRITERIA} | {'reasoning': 'Correct and relevant.'}
 
