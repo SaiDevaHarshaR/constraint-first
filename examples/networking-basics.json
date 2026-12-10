@@ -1,0 +1,13 @@
+{
+  "name": "Networking basics",
+  "cases": [
+    {
+      "prompt": "What is DNS?",
+      "reference": "DNS resolves domain names to IP addresses."
+    },
+    {
+      "prompt": "Compare TCP and UDP in two sentences.",
+      "reference": "TCP provides ordered, reliable delivery with retransmission. UDP sends datagrams without guaranteeing delivery or order."
+    }
+  ]
+}
