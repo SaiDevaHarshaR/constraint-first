@@ -24,6 +24,14 @@ def reserve_call():
         count = db.execute('SELECT calls FROM quota WHERE day=?', (today,)).fetchone()
         if count and count[0] >= limit:
             raise ServiceError('daily_quota', 'Workspace daily inference limit reached.', 'Retry after the next UTC day. No paid fallback.', http_status=429)
+        from accounts import owner, enabled, call_cap
+        ident=owner.get()
+        if enabled() and ident!='local':
+            db.execute('CREATE TABLE IF NOT EXISTS user_quota (day TEXT, owner TEXT, calls INTEGER, PRIMARY KEY(day,owner))')
+            count_user=db.execute('SELECT calls FROM user_quota WHERE day=? AND owner=?',(today,ident)).fetchone()
+            cap=min(limit,call_cap(ident))
+            if count_user and count_user[0]>=cap:raise ServiceError('daily_quota','Account daily inference limit reached.',http_status=429)
+            db.execute('INSERT INTO user_quota VALUES(?,?,1) ON CONFLICT(day,owner) DO UPDATE SET calls=calls+1',(today,ident))
         db.execute('INSERT INTO quota VALUES(?, 1) ON CONFLICT(day) DO UPDATE SET calls=calls+1', (today,))
 
 

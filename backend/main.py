@@ -7,6 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 import registry
+import accounts
+import billing
 import datasets
 from errors import ServiceError
 from gateway import key_configured
@@ -20,11 +22,12 @@ manager = JobManager()
 
 @asynccontextmanager
 async def lifespan(app):
+    if accounts.enabled(): accounts.seed_invite()
     yield
     await manager.shutdown()
 
 
-app = FastAPI(title='Constraint First API', version='10.0', lifespan=lifespan)
+app = FastAPI(title='Constraint First API', version='11.0', lifespan=lifespan)
 app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
@@ -57,7 +60,7 @@ async def sqlite_error(request: Request, error: sqlite3.Error):
 
 @app.get('/health')
 async def health():
-    return {'status': 'running', 'version': '10.0', 'free_only': True,
+    return {'status': 'running', 'version': '11.0', 'free_only': True,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy()}
 
@@ -137,19 +140,37 @@ import os
 import time
 from collections import deque
 from pathlib import Path
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse, RedirectResponse
+from starlette.concurrency import run_in_threadpool
+from fastapi import Body
 from advanced import RequirementsRequest, LiveRoute, extract, live_route, price_changes
 from release_security import authorized
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUEST_TIMES = deque()
 AUTH_FAILURES = deque()
-PUBLIC = {'index.html', 'style.css', 'lab.css', 'app.js', 'charts.js', 'lab.js', 'release.js', 'release.css'}
+PUBLIC = {'index.html', 'style.css', 'lab.css', 'app.js', 'charts.js', 'lab.js', 'release.js', 'release.css', 'account.css', 'account.js', 'signin.html', 'signin.js'}
 
 @app.middleware('http')
 async def workspace_guard(request: Request, call_next):
     deployed = os.getenv('CONSTRAINT_DEPLOYMENT') == '1'
-    protected = deployed or bool(os.getenv('WORKSPACE_PASSWORD'))
+    multi = accounts.enabled()
+    protected = not multi and (deployed or bool(os.getenv('WORKSPACE_PASSWORD')))
+    path=request.url.path
+    user=None
+    if multi:
+        user=await run_in_threadpool(accounts.user_for,request.cookies.get(accounts.COOKIE))
+        public=path in ('/signin','/signin.html','/signin.js','/account.css','/assets/theme.js','/assets/favicon.svg','/health','/account/login','/account/register')
+        if not user and not public:
+            if path in ('/','/index.html'): return RedirectResponse('/signin',status_code=303,headers={'Cache-Control':'no-store'})
+            return JSONResponse({'detail':{'message':'Sign in to your workspace.'}},status_code=401,headers={'Cache-Control':'no-store'})
+        if not user and path=='/health':return JSONResponse({'status':'running'})
+        if path in ('/account/login','/account/register'):
+            now=time.monotonic()
+            while AUTH_FAILURES and now-AUTH_FAILURES[0]>60: AUTH_FAILURES.popleft()
+            if len(AUTH_FAILURES)>=15:return JSONResponse({'detail':{'message':'Too many authentication attempts.'}},status_code=429,headers={'Retry-After':'60'})
+            AUTH_FAILURES.append(now)
+        request.state.account=user
     if protected and not authorized(request.headers.get('authorization', '')):
         if request.url.path == '/health':
             return JSONResponse({'status':'running'})
@@ -167,7 +188,7 @@ async def workspace_guard(request: Request, call_next):
     if request.method not in ('GET','HEAD','OPTIONS'):
         origin = request.headers.get('origin')
         expected = (os.getenv('WORKSPACE_ORIGIN') or os.getenv('RENDER_EXTERNAL_URL') or str(request.base_url)).rstrip('/')
-        local = not deployed and origin in ('http://localhost:5500','http://127.0.0.1:5500')
+        local = not deployed and not multi and origin in ('http://localhost:5500','http://127.0.0.1:5500')
         if (origin and origin != expected and not local) or request.headers.get('sec-fetch-site') == 'cross-site' and not local:
             return JSONResponse({'detail':{'message':'Cross-origin write blocked.'}},status_code=403)
         try: length=int(request.headers.get('content-length','0'))
@@ -176,7 +197,9 @@ async def workspace_guard(request: Request, call_next):
             return JSONResponse({'detail':{'message':'Request too large.'}},status_code=413)
         if len(await request.body())>262144:
             return JSONResponse({'detail':{'message':'Request too large.'}},status_code=413)
-    response=await call_next(request)
+    token=accounts.owner.set(user['id'] if user else 'local')
+    try: response=await call_next(request)
+    finally: accounts.owner.reset(token)
     response.headers['X-Content-Type-Options']='nosniff'
     response.headers['X-Frame-Options']='DENY'
     response.headers['Referrer-Policy']='no-referrer'
@@ -189,11 +212,14 @@ async def workspace_guard(request: Request, call_next):
 @app.get('/jobs/{identifier}/events')
 async def job_events(identifier: str, request: Request):
     manager.snapshot(identifier)  # Validate before opening stream.
+    stream_owner=accounts.owner.get()
     async def events():
         previous=None
         while not await request.is_disconnected():
+            token=accounts.owner.set(stream_owner)
             try: job=manager.snapshot(identifier)
             except ServiceError: break
+            finally: accounts.owner.reset(token)
             message=json.dumps(job,ensure_ascii=False,separators=(',',':'))
             if message!=previous:
                 yield 'data: '+message+'\n\n'; previous=message
@@ -220,12 +246,80 @@ async def route_live(request: LiveRoute):
 def pricing_history():
     return {'changes':price_changes(),'note':'Changes between successful catalog refreshes; not continuous monitoring.'}
 
+@app.get('/signin',include_in_schema=False)
+def signin(request:Request):
+    if not accounts.enabled() or getattr(request.state,'account',None):return RedirectResponse('/',status_code=303)
+    return FileResponse(ROOT/'signin.html')
+
+def account_required(request):
+    user=getattr(request.state,'account',None)
+    if not accounts.enabled() or not user:raise ServiceError('account_required','Account mode is not active or sign-in is required.',http_status=401)
+    return user
+
+@app.post('/account/register',status_code=201)
+def register_account(data:accounts.Registration):
+    if not accounts.enabled():raise ServiceError('account_disabled','Account mode is not active.',http_status=404)
+    accounts.register(data)
+    return {'registered':True}
+
+@app.post('/account/login')
+def login_account(data:accounts.Credentials):
+    if not accounts.enabled():raise ServiceError('account_disabled','Account mode is not active.',http_status=404)
+    token=accounts.login(data)
+    response=JSONResponse({'signed_in':True})
+    response.set_cookie(accounts.COOKIE,token,max_age=accounts.SESSION_SECONDS,httponly=True,secure=os.getenv('CONSTRAINT_DEPLOYMENT')=='1',samesite='strict',path='/')
+    return response
+
+@app.post('/account/logout')
+def logout_account(request:Request):
+    account_required(request)
+    accounts.logout(request.cookies.get(accounts.COOKIE))
+    response=JSONResponse({'signed_out':True})
+    response.delete_cookie(accounts.COOKIE,path='/',secure=os.getenv('CONSTRAINT_DEPLOYMENT')=='1',httponly=True,samesite='strict')
+    return response
+
+@app.get('/account/me')
+def account_me(request:Request):
+    user=account_required(request)
+    return {'username':user['username'],'plan':user['plan'],'id':user['id'],'billing':'Sandbox only; no real charges.','sandbox_billing_enabled':billing.configured()}
+
+@app.get('/account/workspace')
+def load_workspace(request:Request):
+    account_required(request)
+    return accounts.workspace()
+
+@app.post('/account/workspace')
+def save_workspace(request:Request,data:dict=Body(...)):
+    account_required(request)
+    return accounts.workspace(data)
+
+@app.post('/account/billing/checkout')
+async def billing_checkout(request:Request):
+    account_required(request)
+    origin=(os.getenv('WORKSPACE_ORIGIN') or os.getenv('RENDER_EXTERNAL_URL') or str(request.base_url)).rstrip('/')
+    return await billing.start_checkout(origin)
+
+@app.post('/account/billing/reconcile')
+async def billing_reconcile(request:Request):
+    account_required(request)
+    return await billing.reconcile()
+
+@app.get('/account/history')
+def account_history(request:Request):
+    account_required(request)
+    return {'runs':accounts.history()}
+
 @app.get('/', include_in_schema=False)
-def frontend():
+def frontend(request:Request):
+    if accounts.enabled():
+        user=account_required(request)
+        html=(ROOT/'index.html').read_text(encoding='utf-8').replace('</head>',f'<meta name="workspace-id" content="{user["id"]}"></head>',1)
+        return HTMLResponse(html)
     return FileResponse(ROOT/'index.html')
 
 @app.get('/{asset_path:path}', include_in_schema=False)
 def frontend_asset(asset_path: str):
+    if accounts.enabled() and asset_path=='index.html':return RedirectResponse('/',status_code=303)
     p=(ROOT/asset_path).resolve()
     try: relative=p.relative_to(ROOT)
     except ValueError: return JSONResponse({'detail':'Not found'},status_code=404)

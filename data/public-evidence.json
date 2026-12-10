@@ -1,0 +1,9 @@
+{
+  "scope": "Small source-checked seed of model-card licenses and publisher-reported historical benchmarks. Not a complete leaderboard, API endpoint verification, or universal quality score.",
+  "reviewed_at": "2026-12-10",
+  "records": [
+    {"model":"Qwen2.5-7B-Instruct","license":"Apache-2.0","open_weights":true,"license_source":"https://huggingface.co/Qwen/Qwen2.5-7B-Instruct","benchmark_source":"https://qwenlm.github.io/blog/qwen2.5-llm/","measurement":"Publisher-reported instruction-tuned model evaluation, September 2024","scores":[{"benchmark":"MMLU-Pro","score":56.3},{"benchmark":"HumanEval","score":84.8},{"benchmark":"MATH","score":75.5}]},
+    {"model":"Qwen2.5-7B","license":"Apache-2.0","open_weights":true,"license_source":"https://huggingface.co/Qwen/Qwen2.5-7B","benchmark_source":"https://qwenlm.github.io/blog/qwen2.5-llm/","measurement":"Publisher-reported base model evaluation, September 2024","scores":[{"benchmark":"MMLU","score":74.2},{"benchmark":"HumanEval","score":57.9}]},
+    {"model":"Microsoft Phi-4","license":"MIT","open_weights":true,"license_source":"https://huggingface.co/microsoft/phi-4","benchmark_source":null,"measurement":"License and published weights only; no performance values imported.","scores":[]}
+  ]
+}

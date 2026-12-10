@@ -1,12 +1,14 @@
 """One bounded local run at a time, with observable progress and cancellation."""
 from __future__ import annotations
 import asyncio
+import sqlite3
 from copy import deepcopy
 from datetime import datetime, timezone
 import time
 import uuid
 
 import datasets
+import accounts
 from errors import ServiceError, unexpected_error
 from gateway import compare_models, ensure_ready
 from judge import evaluate_all_responses, rank_evaluated_models, validate_judge_model
@@ -61,6 +63,7 @@ class JobManager:
         self.records = {}
         self.tasks = {}
         self.created = {}
+        self.owners = {}
         self.sync_busy = False
 
     def busy(self):
@@ -73,9 +76,10 @@ class JobManager:
                 self.records.pop(identifier, None)
                 self.tasks.pop(identifier, None)
                 self.created.pop(identifier, None)
+                self.owners.pop(identifier, None)
 
     def snapshot(self, identifier):
-        if identifier not in self.records:
+        if identifier not in self.records or self.owners.get(identifier,'local') != accounts.owner.get():
             raise ServiceError('job_missing', 'This run is no longer available.', 'Run results expire when the backend restarts.', http_status=404)
         return deepcopy(self.records[identifier])
 
@@ -90,6 +94,7 @@ class JobManager:
                                     'finished_at': None, 'results': [], 'result': None, 'error': None,
                                     'cancel_requested': False}
         self.created[identifier] = time.monotonic()
+        self.owners[identifier] = accounts.owner.get()
         self.tasks[identifier] = asyncio.create_task(self._run(identifier, request, dataset))
         return self.snapshot(identifier)
 
@@ -177,6 +182,9 @@ class JobManager:
                 job['phase'] = f'Case {index + 1}/{count}: judging responses'
             job['phase'] = f'Case 1/{count}: generating responses'
             result = await run_benchmark(dataset, request.model_ids, request.max_tokens, bench_generation, bench_evaluation, stream=request.stream)
+            if accounts.enabled():
+                try: accounts.store_history(result)
+                except (OSError, sqlite3.Error, ValueError): result['history_warning']='Run completed; summary could not be saved.'
             complete = len(result['rankings'])
             result['run_status'] = 'completed' if complete == len(request.model_ids) else 'partial' if complete else 'failed'
             return result
@@ -196,6 +204,7 @@ class JobManager:
 
     async def cancel(self, identifier):
         job = self.records.get(identifier)
+        self.snapshot(identifier)
         if job is None:
             return self.snapshot(identifier)
         if job['status'] in ('queued', 'running'):
@@ -213,7 +222,9 @@ class JobManager:
     async def shutdown(self):
         for identifier in list(self.tasks):
             if not self.tasks[identifier].done():
-                await self.cancel(identifier)
+                token=accounts.owner.set(self.owners.get(identifier,'local'))
+                try: await self.cancel(identifier)
+                finally: accounts.owner.reset(token)
 
     async def run_sync(self, kind, payload):
         if self.busy():
