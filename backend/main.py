@@ -1,6 +1,7 @@
 import httpx
 import registry
 from fastapi import FastAPI, HTTPException
+from judge import (evaluate_all_responses, rank_evaluated_models)
 from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(title="Constraint First API", version="1.0.0")
 app.add_middleware(
@@ -33,3 +34,15 @@ async def get_models():
 async def compare(request: CompareRequest):
     cm = await compare_models(request.model_ids, request.prompt)
     return {"count": len(cm),"results": cm}
+
+@app.post("/evaluate")
+async def evaluate(request: CompareRequest):
+
+    # TODO 1: Generate responses using compare_models()
+
+    # TODO 2: Evaluate responses using
+    # evaluate_all_responses()
+
+    # TODO 3: Rank using rank_evaluated_models()
+
+    # TODO 4: Return results, rankings and winner

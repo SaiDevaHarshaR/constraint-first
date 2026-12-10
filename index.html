@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>Constraint / Model Intelligence</title>
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=6">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}</script>
 </head>
 <body>
@@ -36,8 +36,8 @@
       <a href="#compare"><svg><use href="#i-columns"/></svg><span>Compare</span></a>
       <a href="#visuals"><svg><use href="#i-chart"/></svg><span>Explore</span></a>
       <a href="#scenarios"><svg><use href="#i-wave"/></svg><span>Simulate</span></a>
-    </nav>
-    <div class="topbar-actions"><span class="edition">WORKSPACE / V5</span><button class="icon-button" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme"><svg><use href="#i-sun"/></svg></button></div>
+    <a href="#playground"><span>AI Lab</span></a><a href="#benchmarks"><span>Benchmarks</span></a><a href="#intelligence"><span>Routing</span></a></nav>
+    <div class="topbar-actions"><span class="edition">WORKSPACE / V6</span><button class="icon-button" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme"><svg><use href="#i-sun"/></svg></button></div>
   </div>
 </header>
 <main id="top" class="shell">
@@ -109,8 +109,11 @@
     <div class="scenario-controls"><label class="range-control"><span>Traffic multiplier <output id="traffic-out">2.0x</output></span><input id="traffic-multiplier" type="range" min="1" max="10" step="0.5" value="2"><span class="range-endpoints"><span>1x baseline</span><span>10x growth</span></span></label><label class="range-control"><span>Assumed task success rate <output id="success-out">90%</output></span><input id="success-rate" type="range" min="1" max="100" value="90"><span class="range-endpoints"><span>1%</span><span>100%</span></span></label></div>
     <div id="scenario-table" class="compare-table" tabindex="0" aria-label="Traffic cost estimates"></div><p class="fine-print">Cost per successful task assumes one request per task and average response length; success rate is your assumption, not a benchmark. Excludes cache, reasoning, request fees, retries and infrastructure.</p>
   </section>
-  <footer><span>constraint. / v5</span><p>Decision support, not a guarantee of model performance. Demo data is fictional; public catalog prices are provider-specific.</p><button class="text-button" id="back-top" type="button">Back to top &uarr;</button></footer>
+  <section class="panel lab" id="playground"><div class="lab-header"><p>LIVE INFERENCE / EXPERIMENTS</p><h2>Model playground</h2><p>Run identical prompts across 2–6 distinct free models. Your prompts are sent to external providers; use only non-sensitive data.</p></div><div class="lab-grid"><div><label for="lab-search">Search free models</label><input id="lab-search" type="search" placeholder="Search provider or model"><button type="button" class="button secondary small" id="lab-load">Load live models</button><div id="lab-models" class="lab-models"></div><p id="lab-selected">0 selected</p></div><div><label for="lab-prompt">Prompt</label><textarea id="lab-prompt" maxlength="4000" rows="7">Explain TCP and UDP in 50 words.</textarea><div class="lab-actions"><button class="button secondary" id="lab-compare">Compare responses</button><button class="button primary" id="lab-evaluate">Compare + judge</button></div></div></div><p id="lab-status" role="status"></p><div id="lab-results" class="lab-output"></div></section>
+<section class="panel lab" id="benchmarks"><div class="lab-header"><p>REPEATABLE EVALUATION</p><h2>Golden datasets &amp; benchmarks</h2><p>Save reference answers locally. Benchmark the selected playground models against the same questions.</p></div><label for="dataset-name">Dataset name</label><input id="dataset-name" value="Networking basics"><label for="dataset-json">Cases (JSON)</label><textarea id="dataset-json" rows="7">[{"prompt":"What is DNS?","reference":"DNS translates domain names into IP addresses."}]</textarea><div class="lab-actions"><button class="button secondary" id="dataset-save">Save dataset</button><button class="button secondary" id="dataset-load">Refresh datasets</button><select id="dataset-select" aria-label="Saved dataset"></select><button class="button primary" id="benchmark-run">Run benchmark</button></div><p id="benchmark-status" role="status"></p><div id="benchmark-results" class="lab-output"></div></section>
+<section class="panel lab" id="intelligence"><div class="lab-header"><p>DECISION INTELLIGENCE</p><h2>Recommendations &amp; hybrid routing</h2><p>Use complete calculator evidence. Routing is a hypothetical simulation, not live traffic switching.</p></div><label for="easy-share">Easy workload share (%)</label><input id="easy-share" type="number" min="0" max="100" value="70"><div class="lab-actions"><button class="button secondary" id="recommend-run">Deterministic shortlist</button><button class="button secondary" id="ai-run">Generate AI brief</button><button class="button primary" id="route-run">Simulate routing</button></div><p id="intelligence-status" role="status"></p><div id="intelligence-results" class="lab-output"></div></section><footer><span>constraint. / v6</span><p>Decision support, not a guarantee of model performance. Demo data is fictional; public catalog prices are provider-specific.</p><button class="text-button" id="back-top" type="button">Back to top &uarr;</button></footer>
 </main>
-<script type="module" src="./app.js?v=5"></script>
+<script type="module" src="./app.js?v=6"></script>
+<script type="module" src="./playground.js?v=6"></script>
 </body>
 </html>
