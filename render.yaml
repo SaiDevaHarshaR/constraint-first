@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: constraint-first-pilot
+    name: constraint-first-demo
     runtime: python
     plan: free
     buildCommand: pip install -r backend/requirements.txt
@@ -9,9 +9,9 @@ services:
     envVars:
       - key: CONSTRAINT_DEPLOYMENT
         value: "1"
-      - key: WORKSPACE_USERNAME
-        value: owner
-      - key: WORKSPACE_PASSWORD
+      - key: ACCOUNT_MODE
+        value: multi
+      - key: BOOTSTRAP_INVITE
         generateValue: true
       - key: OPENROUTER_API_KEY
         sync: false

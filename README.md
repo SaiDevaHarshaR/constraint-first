@@ -1,65 +1,91 @@
-# Constraint First V10 — private pilot release
+# Constraint First V11 — hosted beta release candidate
 
-A complete upgrade of the V9 HTML/CSS/JS dashboard and Python backend, including the corrected V9.1 light theme. This is a deployable **single-workspace pilot**, not a production multi-tenant SaaS. All bundled example model metrics are illustrative. Live inference is free-only and requires an eligible OpenRouter account and existing API key. Never submit confidential data, patient information, credentials or private source code to external models.
+Constraint-first AI model selection, Pareto analysis, comparison, streaming playground, LLM judging, golden datasets, benchmark summaries, requirement extraction, routing experiments, and decision exports. V11 retains the V9 light/dark workspace and adds invite-based accounts, persistent private workspaces, account-scoped datasets and benchmark history, quota enforcement, source-linked evidence, backups and optional sandbox billing.
 
-## Start locally on Windows
+**Release boundary:** suitable for local testing and a small invited beta after deployment smoke checks. Not a production-certified public SaaS. No hosted instance, real provider inference, real payment, independent penetration test or rendered browser session was verified in this release. Chromium was blocked by the execution environment. The tests use mocked upstream responses.
 
-1. Extract into a NEW folder. Do not overwrite the old working project. Stop the previous frontend and backend servers. Copy your existing `backend/.env` locally (not into Git) and, if required, the old `backend/datasets.sqlite3` after stopping both servers. Your browser-local workspace at port 5500 will not automatically migrate to the new origin on port 8000. Export old scenarios first; the JSON is a backup, not an automatic import.
-2. From the extracted `constraint-v10` project root:
+## 1. Local setup (Windows)
+
+Extract into a **new folder**. Do not overwrite your working V10 install or copy its database into a public static directory. Use PowerShell from this folder:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+Copy-Item backend\.env.example backend\.env
 .\.venv\Scripts\python.exe run.py
 ```
 
-Open `http://127.0.0.1:8000` (one server serves both the UI and API). API docs: `/docs`. If you prefer the old split, use `python serve_frontend.py` from the project root and run `python -m uvicorn main:app --host 127.0.0.1 --port 8000` from backend. Only public frontend files are served. Never use a generic directory server over the backend folder.
+Open `http://127.0.0.1:8000/` directly. Stop the old frontend and backend processes first, particularly anything using port 8000. FastAPI serves every UI file and API on one origin. Do **not** run the old `serve_frontend.py` or expose the project root with a general-purpose static server. The default local mode allows calculator use without an account and without an inference key. Add an eligible, configured OpenRouter key to `backend/.env` privately only when ready to test inference; never commit it. Keep provider-specific data sharing and free-tier limits in mind; use synthetic prompts only.
 
-For inference, set `OPENROUTER_API_KEY` in `backend/.env`, restart. See `.env.example`. For consistent judged scores choose a fixed currently available `:free` judge ID in `JUDGE_MODEL`, rather than the changing `openrouter/free` router. No key needed for the offline calculator. Failed generation does not trigger a judge call. Each provider request counts against the configured daily limit, even when it fails. Max 24 calls per benchmark. Free availability is not guaranteed. Never make the workspace public with an unprotected shared key.
+## 2. Try isolated accounts locally
 
-## Features
+Stop the server. Set the following in PowerShell (the settings last for this terminal session):
 
-- Select: hard constraints, weighted ranking, Pareto plots, unknown evidence handling, rejection explanations and individual relaxations. Existing four chart views, light/dark modes, comparison and UI animations retained.
-- Compare: current public catalog prices/context, custom evidence, up to six options. Catalog prices are not universal model prices; the listing identifies a model vendor rather than an actual execution host. No made-up quality, speed or license facts.
-- Playground: asynchronous provider streaming, incremental answer cards, SSE job snapshots with polling fallback, cancel, first visible text timing, end-to-end latency, reported usage/cost and reported output tokens per wall second. This is NOT pure decoding throughput: hidden reasoning and transport overhead can affect it. Generation speed is intentionally unknown unless supported by separate evidence. Cancel stops the local task but cannot guarantee that an upstream request has not already consumed quota.
-- Evaluations: saved golden cases; choose semantic AI judge or exact text match (whitespace normalized, otherwise case-sensitive). Exact-match cost per correct answer uses only known reported generation costs for the exact cases. Failed/missing cost makes the aggregate unknown. Mixed rubric scores are not accuracy. Compare fixed models on the same dataset with a fixed judge. Review a completed benchmark's grade and first-text timing in the calculator; unknown license and decoding speed remain unknown until manually supplied. Never transfer a free-router aggregate to a concrete model.
-- Evaluations / Workflow intelligence: natural-language requirement draft (explicit values only, user reviews before applying); recorded changes from successful catalog refreshes; cheaper qualified replacement advisor; opt-in experimental live route (two fixed free IDs, classifier + chosen model, ambiguous classification goes to hard branch). The existing routing simulator remains separate. The classifier can misclassify and adds time/cost; routing is not a guarantee of task quality.
-- Export: scenario JSON, spreadsheet-safe CSV and browser Print / Save as PDF. Export benchmark/dataset JSON before a hosted restart. No additional report dependencies.
-- Hosted mode: shared password for a single workspace, HTTPS origin, basic security headers, cross-origin write protection, global request throttle, daily SQLite call cap, restricted static files, free-only model allowlist and zero prompt/completion price ceiling. No self-registration, per-user isolation, payments or distributed workers. One workspace owner/authorized testers only. Do not offer access to strangers with one shared credential.
+```powershell
+$env:ACCOUNT_MODE = 'multi'
+$env:CONSTRAINT_STORAGE_DIR = "$PWD\private-store"
+.\.venv\Scripts\python.exe backend\manage_accounts.py invite
+.\.venv\Scripts\python.exe run.py
+```
 
-## Deploy a private pilot on Render
+Open `http://127.0.0.1:8000/`, choose **Have an invite? Create an account**, enter the newly generated invitation, username and a unique password of at least 12 characters. The single-use invitation expires after 24 hours. Sign in to your workspace. The profile button opens save/restore, benchmark history, optional sandbox billing and sign-out. Theme preference is shared within the browser; scenario state uses account-specific session storage and can be explicitly saved server-side. It is not automatically uploaded. Use another invite and a separate browser profile to test a second account.
 
-The supplied `render.yaml` is a deployment blueprint. It uses a free web service and a generated workspace password. Read Render's current service limitations first: https://render.com/docs/free. Free web services sleep and their local disk is ephemeral. Dataset records, price history and local quota counters can disappear after restarts; export data and use persistent storage for anything important. The upstream account's own quota still applies. Render free preview is not production hosting. Check included usage, account eligibility and billing rules before activating. A custom domain is optional.
+`backend/manage_accounts.py invite` creates another one-time invitation. Use the same storage environment as the service. `backend/manage_accounts.py plan USERNAME pro` grants a manual beta entitlement (no payment), and `free` reverses it. Per-account limits are 12 calls/day on Free and 24 on Pro, bounded by the **global** default 40/day. A shared provider account's own limits may be lower. There is one global inference run at a time, not a scalable multi-tenant worker fleet. The app has no automatic password reset or email verification; invitations are distributed privately by the operator. For a real public signup flow add verified email/recovery, abuse handling and account deletion before accepting strangers.
 
-1. Use an eligible GitHub/Render account; if account requirements require adult authorization, use an authorized adult-managed account. Create a **private** Git repository for this project. Upload files at the project root, not nested one level inside. Check that `backend/.env`, actual credentials, SQLite files and virtual environments are not in Git. The included `.gitignore` excludes them.
-2. On Render create a Blueprint and connect that repository, or create a Python Web Service manually. Confirm Free plan. Build command: `pip install -r backend/requirements.txt`. Start command: `python run.py`. Health check: `/health`. Python version: `3.12.12`.
-3. For manual setup, set `CONSTRAINT_DEPLOYMENT=1`, `WORKSPACE_USERNAME=owner`, `WORKSPACE_PASSWORD` to a unique random password of at least 20 characters, `DAILY_CALL_LIMIT=40`, `JUDGE_MODEL` to a permitted free model, and `CONSTRAINT_STORAGE_DIR=/tmp/constraint-data`. Add `OPENROUTER_API_KEY` only as a secret environment variable if using inference. Blueprint provides the equivalent variables; retrieve generated password from Environment and keep it private. Render automatically supplies its external HTTPS URL. For other hosts, set `WORKSPACE_ORIGIN` to the exact HTTPS origin. Do not put secrets in the frontend or in repository files.
-4. Deploy. Open the actual generated HTTPS URL and authenticate with the owner username/password. Verify assets, theme switching, sample calculation, a free-model single prompt, streaming first-text timing, dataset save/export, and the selected benchmark. Use only non-sensitive tests. Verify `/backend/.env` and `/backend/datasets.sqlite3` return 404 after login; unauthenticated app requests must return 401.
-5. Before inviting testers, run the checks below and use the release checklist. The ZIP has not been deployed to a real cloud account; actual cloud rollout and live model testing must be completed by the account owner.
+Existing local V10 datasets are left assigned to the local workspace. They are **not** made visible to newly registered users. Export/re-enter or explicitly migrate only your own authorized data; no automatic copy is performed.
 
-For an existing host with durable disk, the Dockerfile runs one unprivileged process and uses `/app-storage`. Mount a writable persistent volume, set the deployment origin and password/key, and terminate HTTPS at a trusted reverse proxy. Do not expose the raw HTTP container to the internet. Keep one worker because active jobs are memory-local. Back up SQLite files consistently while stopped. Container build and reverse proxy configuration were not tested here.
+## 3. Deploy the zero-cost demo first
 
-## Regression checks (no inference credits)
+Default `render.yaml` provisions a free preview web service with same-origin HTTPS, generated `BOOTSTRAP_INVITE` and a private SQLite path. No paid hosting resource is specified. A real cloud account and repository access are required; this archive does not deploy itself.
 
-From project root with Python requirements and Node installed:
+1. Run the local checks below. Create a **private** Git repository under an authorized account. Upload the extracted project, excluding `.env`, virtual environments, local databases, backups and credentials (check `git status` and `.gitignore` before committing).
+2. In the authorized Render account choose **New > Blueprint**, connect that repository, and select `render.yaml`. Review the Free plan and resource summary before applying. The app uses `python run.py`, `/health` and a single process.
+3. Set `OPENROUTER_API_KEY` securely only if live inference is wanted; otherwise use the app without inference. Read the generated `BOOTSTRAP_INVITE` in the service environment (do not publish it), register within 24 hours, then remove the bootstrap value from the environment when no longer needed. A fresh randomly generated value can seed a new one-use invite on restart if needed. Never put secrets in source, screenshots or frontend JavaScript.
+4. Open the deployed HTTPS subdomain, confirm sign-in, check both themes, run the calculator, save a workspace, sign out and verify protected APIs fail. Check `/health`. Then perform the acceptance checks below using distinct test accounts.
+
+**Free demo is disposable:** Render's free filesystem is ephemeral, including all SQLite files. It can reset on restart, deploy or idle spin-down. Do not store real customer data, collect money, or promise durable accounts on this tier. Cold starts are normal. See https://render.com/docs/free . Free-tier outbound bandwidth and provider limits still apply; verify your plan and usage. No paid fallback is allowed by the inference code.
+
+## 4. Optional persistent beta (requires explicit hosting approval)
+
+`render-persistent.example.yaml` is a separate **paid** example. It requests Starter compute and a 1 GB disk mounted at `/var/data`, with database files under `/var/data/constraint-data`. Review price/availability and approve charges with the account owner before using it. To deploy on this option, use that file as the Blueprint configuration (or configure equivalent resources in the dashboard). Do not apply it in addition to the free Blueprint unless you want both services. Estimated baseline from Render's published rates: $7/month compute + $0.25/month for a 1 GB disk, excluding tax, overages, domain, and optional inference. https://render.com/hosting/ghost and https://render.com/docs/disks . A disk-backed app is single-instance; backups and recovery drills are required. Dockerfile offers another single-instance host route with a mounted `/app-storage` directory and configured HTTPS reverse proxy. Use an authorized account; do not share keys or private data in a public repo.
+
+For production-like hosting set `CONSTRAINT_DEPLOYMENT=1`, `ACCOUNT_MODE=multi`, `CONSTRAINT_STORAGE_DIR` to the persistent volume path, and exact HTTPS `WORKSPACE_ORIGIN` (or the Render-provided external URL). Set bootstrap invite privately. Keep the process behind HTTPS. Live public registration and horizontal scaling are intentionally disabled.
+
+## 5. Billing (sandbox only)
+
+The new billing implementation supports an optional one-time **test** unlock, with no live payments and no subscription renewal. It is disabled by default. It creates a Stripe Checkout sandbox session using a server-configured test price, checks ownership and payment status by retrieving the session server-side, and grants test Pro access only after a verified paid test session. Redirects alone never grant access. It rejects live secret keys and non-test responses. The workspace owner may grant manual Free/Pro pilot entitlements instead.
+
+An authorized payment-account owner may configure `BILLING_MODE=test`, `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_PRICE_ID` in a private server environment; use only sandbox test data. The profile dialog then shows sandbox checkout and manual reconciliation buttons. No real charges, recurring subscriptions, refund lifecycle, tax collection or production webhook automation are implemented. Real monetization requires an eligible responsible account owner, payment-provider approval, independent testing, legal/privacy/refund terms and explicit go-live authorization. Stripe's India agreement requires a parent/legal guardian or appropriate authorized representative where the account owner is a minor: https://stripe.com/legal/ssa/in .
+
+## 6. Evidence and measured quality
+
+Live model pricing/specifications come from OpenRouter's catalog. Catalog presence is not live endpoint availability. Quality, decoding speed and open-weights status remain unknown unless supported by evidence. `Evaluations > Workflow intelligence > Public evidence` provides a small source-checked reference seed (Qwen2.5 base/instruct publisher benchmarks and licenses, Phi-4 model-card license). It does not map scores across API variants or inject unrelated benchmark results into ranking. Source URLs and measurement context are stored in `data/public-evidence.json`. Private benchmark summaries persist per account and may be reviewed before applying evidence. Exact match and LLM judge grades are different measurements. First visible text is not internal reasoning TTFT; exact visible decoding speed remains unknown when not reported. No universal benchmark leaderboard has been imported. The default four models are visibly fictional examples.
+
+## 7. Tests and operational checks
 
 ```powershell
 npm test
-python tests/qa_static.py
-node tests/ui-root-dom.mjs
-node tests/ui-lab-dom.mjs
-cd backend
-$env:DAILY_CALL_LIMIT='1000'
-python -m unittest discover -p 'test_*.py'
-Remove-Item Env:DAILY_CALL_LIMIT
+.\.venv\Scripts\python.exe tests\qa_static.py
+node tests\ui-root-dom.mjs
+node tests\ui-lab-dom.mjs
+Push-Location backend
+..\.venv\Scripts\python.exe -m unittest discover -p 'test_*.py'
+Pop-Location
 ```
 
-Tests mock provider traffic and exercise real FastAPI routes, the stream parser, auth and static asset restrictions, quota, price snapshots, exact-match grading, extraction and routing. DOM doubles test events, not real browser rendering. Tests isolate datasets and quota records in temporary directories; use a disposable checkout with no real key as an additional precaution. GitHub Actions configuration is included, not executed remotely here.
+Optional real Chromium checks: install Playwright in a separate dev environment, install its Chromium or set `CHROMIUM_PATH` to a local Chromium executable, and run `python tests/browser_release.py`. The supplied browser script was blocked by the current environment's administrator policy when opening localhost. Run the browser smoke and real inference acceptance checks on your machine before launch. GitHub Actions runs the engine, structural, DOM and backend tests. Docker image build and Render Blueprint validation are not verified by this release.
 
-## Remaining before public SaaS production
+Release acceptance checklist:
 
-- Confirm real provider availability, fixed judge behavior, SSE and cancellation over the hosted network; run real browser visual and accessibility QA.
-- Public benchmark datasets/licensing review and measured, workload-specific throughput. Open-weights verification must be supplied per model. Add durable evidence storage and backups.
-- Multi-tenant registration, isolated data, secure sessions, tenant-specific quotas, abuse controls, monitoring, incident response, privacy/terms and payments. A shared-password pilot is not multi-tenant authentication.
-- A paid stable hosting tier or durable self-hosting if you require persistence. Free preview can lose data and quota counters on restart.
-- Next.js migration is intentionally deferred: static frontend + one FastAPI process minimizes cost and complexity. No claim of live deployment, verified live benchmarks or revenue readiness.
+- Both themes, mobile layout, chart modes and account dialog visually checked on desktop/mobile.
+- Two distinct accounts: create dataset A, verify B cannot list/read/benchmark it; verify B cannot read/cancel A's jobs; sign out and confirm unauthorized access is blocked.
+- Save and restore a workspace, run benchmark with non-sensitive data, check history; restart persistent service and verify records remain.
+- Test a single current free model, then two distinct fixed free models; see live stream, individual errors and timing. Verify free-only provider settings, quotas and cancellation. Use a fixed judge for repeatability.
+- Backup database, restore into a separate environment, test logins and isolation. Never send backup files to customers.
+- Check HTTPS, no secrets or private files served, security headers, resource usage and error reporting. Review the code independently before open access.
+
+Back up SQLite online using `python backend/backup.py <new-folder-outside-project>` with the same storage environment as the service. The backup uses SQLite's backup API and integrity checks. This is a collection of consistent individual DB snapshots, not an atomic cross-database snapshot; stop writes for a coordinated restore point. Store backups securely and test restores offline. For a restore, stop the service, back up the existing directory, replace the respective DB files from a trusted backup and restart; restored sessions may be valid until expiry, so invalidate old sessions if necessary. No backup scheduler or automatic external backup destination is enabled.
+
+## 8. What's not certified / deferred
+
+Cloud deployment must be executed in your authorized hosting account; no public URL has been provisioned. Live OpenRouter and Stripe sandbox tests require authorized provider accounts and are not covered by the offline tests. External security review and browser visual review remain mandatory. The free plan is not durable; the paid persistent example is not activated. The evidence library is intentionally small and historic; coverage and independently measured workload quality remain incomplete. This release does not include automated live billing, broad open signup, email recovery, multi-instance workers, customer support/privacy workflows or Next.js migration. Keeping vanilla JS is intentional to avoid unnecessary migration and hosting cost.

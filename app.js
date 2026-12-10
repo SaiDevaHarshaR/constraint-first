@@ -15,7 +15,8 @@ const compact = value => finite(value) ? new Intl.NumberFormat('en-US', { notati
 const WEIGHTS = { balanced: DEFAULT_WEIGHTS, quality: { quality: .75, cost: .15, latency: .1 }, cost: { quality: .15, cost: .75, latency: .1 }, latency: { quality: .15, cost: .1, latency: .75 } };
 const MODEL_FIELDS = { input_price_per_million: 'input price', output_price_per_million: 'output price', quality_score: 'quality score', ttft_ms: 'first-token time', output_tokens_per_second: 'generation speed', context_window: 'context capacity', open_weights: 'open-weights status', monthlyCost: 'monthly cost', estimatedLatency: 'response time' };
 const VIEWS = { select: ['Model selection', 'Find the best fit for your workload.'], compare: ['Compare models', 'Evidence, side by side.'], playground: ['Model playground', 'One task. Real responses.'], evaluations: ['Evaluations', 'Build evidence for your workload.'] };
-const STORAGE = 'constraint.workspace.v9';
+const accountId = document.querySelector('meta[name="workspace-id"]')?.content || '';
+const STORAGE = accountId ? 'constraint.account.'+accountId : 'constraint.workspace.v9';
 const saved = readStorage(STORAGE);
 let models = Array.isArray(saved?.models) && saved.models.length <= 100 && saved.models.every(m => !validateModel(m, { allowUnknown: true }).length) && new Set(saved.models.map(m => m.id)).size === saved.models.length ? saved.models : structuredClone(SAMPLE_MODELS);
 let comparison = new Set(Array.isArray(saved?.comparison) ? saved.comparison.filter(id => models.some(m => m.id === id)).slice(0, 6) : models.slice(0, 2).map(m => m.id));
@@ -25,9 +26,9 @@ let analysis = null, currentView = 'select', chartMode = 'cost-quality', catalog
 let apiBase = location.port === '5500' || !location.origin || location.origin === 'null' ? (readTextStorage('constraint.api.v9') || 'http://localhost:8000') : location.origin;
 let restoring = false;
 
-function readStorage(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+function readStorage(key) { try { return JSON.parse((accountId && key===STORAGE ? sessionStorage : localStorage).getItem(key)); } catch { return null; } }
 function readTextStorage(key) { try { return localStorage.getItem(key); } catch { return null; } }
-function storeText(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } }
+function storeText(key, value) { try { (accountId && key===STORAGE ? sessionStorage : localStorage).setItem(key, value); return true; } catch { return false; } }
 function saveWorkspace() { storeText(STORAGE, JSON.stringify({ models, comparison: [...comparison], selectedId, constraints, workload, priority: $('ranking-mode').value, scenario: $('scenario').value })); }
 function toast(message) { clearTimeout(toastTimer); $('toast').textContent = message; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5200); }
 function announceChange() { window.dispatchEvent(new CustomEvent('constraint:statechange', { detail: { valid: analysis?.success === true, models: models.length } })); }
@@ -327,7 +328,7 @@ const releaseTitle = node('h2','Workflow intelligence');
 const releaseIntro = node('p','Draft requirements, inspect price changes, or test a live two-model route. All inference remains free-only.', 'muted');
 const tabs = node('div', undefined, 'release-tools');
 const releaseBody = node('div', undefined, 'release-body');
-const tools = ['Describe workload','Price history','Live route','Replacement advisor'];
+const tools = ['Describe workload','Price history','Live route','Replacement advisor','Public evidence'];
 let releaseMode = '', releaseBusy = false;
 function releaseNotice(message, error=false) { releaseStatus.textContent=message; releaseStatus.className='lab-status'+(error?' error':''); }
 async function releaseApi(path, body) {
@@ -368,6 +369,16 @@ function releaseSwitch(mode) {
     const easy=makeSelect('Easy task model'), hard=makeSelect('Hard task model');hard.selectedIndex=1;
     const prompt=node('textarea');prompt.className='field';prompt.rows=4;prompt.maxLength=4000;prompt.placeholder='Enter a task for the router';const label=node('label','Task');label.append(prompt);
     const answer=node('div',undefined,'release-output');const control=button('Run live route',()=>releaseAction(control,async()=>{if(easy.value===hard.value||!prompt.value.trim())throw Error('Select distinct models and enter a task.');const data=await releaseApi('/routing/live',{easy_model:easy.value,hard_model:hard.value,prompt:prompt.value.trim()});answer.replaceChildren(node('h3',data.branch+' → '+data.selected_model),node('p',data.result.answer,'release-answer'),node('p',data.note,'muted'));releaseNotice('Route completed.');}),'button primary');releaseBody.append(label,control,answer);
+  } else if(mode==='Public evidence') {
+    const output=node('div',undefined,'release-output');
+    const control=button('Open reference library',()=>releaseAction(control,async()=>{
+      const r=await fetch('./data/public-evidence.json');if(!r.ok)throw Error('Evidence library could not load.');const data=await r.json();
+      output.replaceChildren(node('p',data.scope,'muted'),node('p','Reviewed '+data.reviewed_at,'muted'));
+      for(const item of data.records){const row=node('div',undefined,'account-history-row');row.append(node('h3',item.model),node('p',item.license+' · '+item.measurement));
+        for(const v of item.scores)row.append(node('p',v.benchmark+': '+v.score+' / 100'));
+        for(const [label,url] of [['Model card / license',item.license_source],['Benchmark source',item.benchmark_source]])if(url){const a=node('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';row.append(a,node('p',''));}output.append(row);}
+      releaseNotice('Reference values are not automatically applied to ranking.');
+    }),'button secondary');releaseBody.append(control,output);
   } else {
     const rows=analysis?.rankedModels || [];const current=analysis?.evaluatedModels.find(r=>r.model.id===selectedId); releaseBody.append(node('p','Cheaper qualified alternatives to the selected candidate. These are estimates, not proof of equivalent workload quality.','muted'));
     if(!current || !finite(current.monthlyCost)) {releaseBody.append(node('p','Select a model with known monthly cost in the calculator.'));return;}
@@ -385,3 +396,10 @@ const pdfButton=button('Print / Save as PDF',()=>{
   for(const row of analysis.evaluatedModels){report.append(node('h3',row.model.name),node('p',`${row.qualified?'Qualified':'Not qualified'} · ${money(row.monthlyCost)} / mo · Quality ${number(row.model.quality_score)} · ${seconds(row.estimatedLatency)}`),node('p',row.model.demo?'Illustrative model':row.model.source_note||'User evidence'),node('p',row.failedConstraints.join(', ')||'No failed constraints'));}
   report.append(node('p','Estimates and subjective grades are not guarantees of actual workload quality.'));document.body.append(report);$('export-dialog').close();window.print();
 },'button secondary');$('export-dialog').querySelector('.export-options').append(pdfButton);
+
+if(accountId){
+  import('./account.js').then(({mountAccount})=>mountAccount({
+    id:accountId, storageKey:STORAGE, getWorkspace:()=>({models,comparison:[...comparison],selectedId,constraints,workload,priority:$('ranking-mode').value,scenario:$('scenario').value}),
+    hasActiveJob:()=>lab.hasActiveJob() || releaseBusy, toast, node, button
+  })).catch(()=>toast('Account tools unavailable. Refresh the page.'));
+}

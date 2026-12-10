@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: constraint-first-beta
+    runtime: python
+    plan: starter
+    disk:
+      name: constraint-store
+      mountPath: /var/data
+      sizeGB: 1
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: python run.py
+    healthCheckPath: /health
+    envVars:
+      - key: CONSTRAINT_DEPLOYMENT
+        value: "1"
+      - key: ACCOUNT_MODE
+        value: multi
+      - key: BOOTSTRAP_INVITE
+        generateValue: true
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: JUDGE_MODEL
+        value: openrouter/free
+      - key: DAILY_CALL_LIMIT
+        value: "40"
+      - key: CONSTRAINT_STORAGE_DIR
+        value: /var/data/constraint-data
+      - key: PYTHON_VERSION
+        value: 3.12.12

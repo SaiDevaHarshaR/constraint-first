@@ -6,3 +6,11 @@
 **/venv
 **/__pycache__
 node_modules
+.venv
+**/.venv
+**/.env.*
+**/*.sqlite
+**/*.db
+**/node_modules
+private-store
+qa-previews
