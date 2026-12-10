@@ -19,7 +19,7 @@ async def call_model(model_id, prompt, max_tokens=300):
         "messages": [
             {"role": "user", "content": prompt}
         ],
-        "max_tokens": 300
+        "max_tokens": max_tokens
     }
     start = time.perf_counter()
     async with httpx.AsyncClient(timeout=60) as client:
