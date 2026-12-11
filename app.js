@@ -1,7 +1,7 @@
 import { runCalculator, validateModel, DEFAULT_WEIGHTS } from './engine/index.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
 import { TradeoffChart } from './charts.js';
-import { initLab } from './lab.js';
+import { initLab } from './lab.js?v=11.1';
 
 const $ = id => document.getElementById(id);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -15,6 +15,7 @@ const compact = value => finite(value) ? new Intl.NumberFormat('en-US', { notati
 const WEIGHTS = { balanced: DEFAULT_WEIGHTS, quality: { quality: .75, cost: .15, latency: .1 }, cost: { quality: .15, cost: .75, latency: .1 }, latency: { quality: .15, cost: .1, latency: .75 } };
 const MODEL_FIELDS = { input_price_per_million: 'input price', output_price_per_million: 'output price', quality_score: 'quality score', ttft_ms: 'first-token time', output_tokens_per_second: 'generation speed', context_window: 'context capacity', open_weights: 'open-weights status', monthlyCost: 'monthly cost', estimatedLatency: 'response time' };
 const VIEWS = { select: ['Model selection', 'Find the best fit for your workload.'], compare: ['Compare models', 'Evidence, side by side.'], playground: ['Model playground', 'One task. Real responses.'], evaluations: ['Evaluations', 'Build evidence for your workload.'] };
+const guestMode = document.querySelector('meta[name="workspace-mode"]')?.content === 'guest';
 const accountId = document.querySelector('meta[name="workspace-id"]')?.content || '';
 const STORAGE = accountId ? 'constraint.account.'+accountId : 'constraint.workspace.v9';
 const saved = readStorage(STORAGE);
@@ -305,7 +306,7 @@ let pointerFrame = null;
 $('recommendation-panel').addEventListener('pointermove', event => { if (!matchMedia('(hover: hover)').matches || document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches || pointerFrame !== null) return; pointerFrame = requestAnimationFrame(() => { const panel = $('recommendation-panel'), r = panel.getBoundingClientRect(); panel.style.setProperty('--pointer-x', event.clientX - r.left + 'px'); panel.style.setProperty('--pointer-y', event.clientY - r.top + 'px'); pointerFrame = null; }); });
 
 analyze();
-lab = initLab({ getApiBase: () => apiBase, getEvidence, getComparisonModels, onCatalog, onToast: toast, onBenchmarkEvidence: reviewBenchmarkEvidence });
+lab = initLab({ guestMode, getApiBase: () => apiBase, getEvidence, getComparisonModels, onCatalog, onToast: toast, onBenchmarkEvidence: reviewBenchmarkEvidence });
 updateCatalogFilter();
 navigate(VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'select');
 
@@ -344,6 +345,9 @@ async function releaseAction(control, operation) {
 function releaseSwitch(mode) {
   if (releaseBusy) return; releaseMode=mode; releaseBody.replaceChildren(); releaseNotice('');
   for (const item of tabs.children) { item.classList.toggle('active', item.textContent===mode); item.setAttribute('aria-pressed',String(item.textContent===mode)); }
+  if (guestMode && ['Describe workload','Live route'].includes(mode)) {
+    const link=node('a','Sign in to use live AI','guest-lab-link');link.href='/signin';releaseBody.append(node('p','Live AI requires an invited account. You can still use the calculator and routing simulation as a guest.','muted'),link);return;
+  }
   if (mode==='Describe workload') {
     const label=node('label','Describe your workload and exact requirements'); const text=node('textarea'); text.className='field'; text.rows=4; text.maxLength=3000; text.placeholder='Example: $100 monthly, 5 second limit, 10 million input tokens per month…'; label.append(text);
     const preview=node('div',undefined,'release-output'); const control=button('Extract draft',()=>releaseAction(control,async()=>{

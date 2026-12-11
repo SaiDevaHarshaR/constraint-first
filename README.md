@@ -17,6 +17,10 @@ Copy-Item backend\.env.example backend\.env
 
 Open `http://127.0.0.1:8000/` directly. Stop the old frontend and backend processes first, particularly anything using port 8000. FastAPI serves every UI file and API on one origin. Do **not** run the old `serve_frontend.py` or expose the project root with a general-purpose static server. The default local mode allows calculator use without an account and without an inference key. Add an eligible, configured OpenRouter key to `backend/.env` privately only when ready to test inference; never commit it. Keep provider-specific data sharing and free-tier limits in mind; use synthetic prompts only.
 
+## V11.1: Optional sign-in
+
+In multi-account mode, `/` now opens the calculator directly. The header has a visible **Sign in** link; `/signin` has **Continue as guest**. Guests can use the calculator, charts, public catalog, comparison, local decision shortlist, routing simulation and local exports. Draft scenarios are stored on the current browser only. Live inference, AI briefs, private datasets, server saves, benchmark history and account billing remain authenticated and invite-only. Guest requests to protected APIs are rejected by the server. No shared guest database or inference quota is created. Sign-in does not automatically migrate a guest scenario into a private account; export the guest scenario first if needed. Local non-account mode and separately configured Basic Auth mode are unchanged. This upgrade does not deploy a cloud server.
+
 ## 2. Try isolated accounts locally
 
 Stop the server. Set the following in PowerShell (the settings last for this terminal session):
@@ -28,7 +32,7 @@ $env:CONSTRAINT_STORAGE_DIR = "$PWD\private-store"
 .\.venv\Scripts\python.exe run.py
 ```
 
-Open `http://127.0.0.1:8000/`, choose **Have an invite? Create an account**, enter the newly generated invitation, username and a unique password of at least 12 characters. The single-use invitation expires after 24 hours. Sign in to your workspace. The profile button opens save/restore, benchmark history, optional sandbox billing and sign-out. Theme preference is shared within the browser; scenario state uses account-specific session storage and can be explicitly saved server-side. It is not automatically uploaded. Use another invite and a separate browser profile to test a second account.
+Open `http://127.0.0.1:8000/`, click **Sign in** in the header, then choose **Have an invite? Create an account**, enter the newly generated invitation, username and a unique password of at least 12 characters. The single-use invitation expires after 24 hours. Sign in to your workspace. The profile button opens save/restore, benchmark history, optional sandbox billing and sign-out. Theme preference is shared within the browser; scenario state uses account-specific session storage and can be explicitly saved server-side. It is not automatically uploaded. Use another invite and a separate browser profile to test a second account.
 
 `backend/manage_accounts.py invite` creates another one-time invitation. Use the same storage environment as the service. `backend/manage_accounts.py plan USERNAME pro` grants a manual beta entitlement (no payment), and `free` reverses it. Per-account limits are 12 calls/day on Free and 24 on Pro, bounded by the **global** default 40/day. A shared provider account's own limits may be lower. There is one global inference run at a time, not a scalable multi-tenant worker fleet. The app has no automatic password reset or email verification; invitations are distributed privately by the operator. For a real public signup flow add verified email/recovery, abuse handling and account deletion before accepting strangers.
 
@@ -41,7 +45,7 @@ Default `render.yaml` provisions a free preview web service with same-origin HTT
 1. Run the local checks below. Create a **private** Git repository under an authorized account. Upload the extracted project, excluding `.env`, virtual environments, local databases, backups and credentials (check `git status` and `.gitignore` before committing).
 2. In the authorized Render account choose **New > Blueprint**, connect that repository, and select `render.yaml`. Review the Free plan and resource summary before applying. The app uses `python run.py`, `/health` and a single process.
 3. Set `OPENROUTER_API_KEY` securely only if live inference is wanted; otherwise use the app without inference. Read the generated `BOOTSTRAP_INVITE` in the service environment (do not publish it), register within 24 hours, then remove the bootstrap value from the environment when no longer needed. A fresh randomly generated value can seed a new one-use invite on restart if needed. Never put secrets in source, screenshots or frontend JavaScript.
-4. Open the deployed HTTPS subdomain, confirm sign-in, check both themes, run the calculator, save a workspace, sign out and verify protected APIs fail. Check `/health`. Then perform the acceptance checks below using distinct test accounts.
+4. Open the deployed HTTPS subdomain, confirm guest access and optional sign-in, check both themes, run the calculator, save a workspace, sign out and verify protected APIs fail. Check `/health`. Then perform the acceptance checks below using distinct test accounts.
 
 **Free demo is disposable:** Render's free filesystem is ephemeral, including all SQLite files. It can reset on restart, deploy or idle spin-down. Do not store real customer data, collect money, or promise durable accounts on this tier. Cold starts are normal. See https://render.com/docs/free . Free-tier outbound bandwidth and provider limits still apply; verify your plan and usage. No paid fallback is allowed by the inference code.
 

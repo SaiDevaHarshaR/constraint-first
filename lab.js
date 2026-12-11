@@ -101,7 +101,7 @@ function progressMarkup(scope) {
   </div>`;
 }
 
-export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidence = () => null, getComparisonModels = () => [], onCatalog = () => {}, onToast = () => {}, onBenchmarkEvidence = () => {} } = {}) {
+export function initLab({ guestMode = false, getApiBase = () => 'http://localhost:8000', getEvidence = () => null, getComparisonModels = () => [], onCatalog = () => {}, onToast = () => {}, onBenchmarkEvidence = () => {} } = {}) {
   const $ = id => document.getElementById(id);
   let catalog = [], datasets = [], selected = new Set(), connection = null;
   let activeJob = null, timer = null, catalogBusy = false, saving = false, lastRun = null, lastBenchmark = null, lastDecision = null;
@@ -149,6 +149,12 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     $('lab-check').disabled = true; $('lab-connection').textContent = 'Checking backend…';
     try {
       connection = await api('/health', undefined, { timeout: 5000 });
+      if (guestMode) {
+        $('lab-connection').textContent = 'Guest mode';
+        $('lab-connection').className = 'lab-connection warning';
+        $('lab-notice').textContent = 'Browse free endpoints here. Sign in to run live models or save private datasets.';
+        return;
+      }
       $('lab-connection').textContent = connection.key_configured ? 'Backend connected' : 'Connected · key needed';
       $('lab-connection').className = `lab-connection ${connection.key_configured ? 'good' : 'warning'}`;
       $('lab-notice').textContent = connection.key_configured ? 'Free endpoints may be busy or rate limited. Each response shows its actual model, timing and reported usage.' : 'Catalog and dataset tools are available. Add OPENROUTER_API_KEY to backend/.env and restart the API before running models.';
@@ -227,9 +233,10 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     selected.add(real.id); paintCatalog(); updateSelection(); $('lab-prompt').focus(); return true;
   }
   function updateControls() {
-    const busy = Boolean(activeJob), canRun = selected.size > 0 && selected.size <= 6 && !busy;
+    const busy = Boolean(activeJob), canRun = !guestMode && selected.size > 0 && selected.size <= 6 && !busy;
     $('lab-run').disabled = !canRun; $('lab-evaluate').disabled = !canRun; $('lab-prompt').disabled = busy; $('lab-max-tokens').disabled = busy;
     for (const id of ['lab-import-selection', 'lab-clear-selection', 'eval-use-comparison', 'decision-local', 'decision-ai', 'decision-route']) $(id).disabled = busy;
+    if (guestMode) { $('decision-ai').disabled = true; $('eval-save').disabled = true; $('eval-refresh').disabled = true; }
     $('lab-export').disabled = !lastRun; $('bench-export').disabled = !lastBenchmark;
     updateBenchmarkPlan();
   }
@@ -345,6 +352,7 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     }
   }
   async function runJob(kind, payload, scope, onProgress, onResult) {
+    if (guestMode) { notify(scope + '-status', 'Sign in to run live AI.', 'error'); return; }
     if (activeJob) { notify(scope + '-status', 'Another operation is active. Stop it or wait for it to finish.', 'error'); return; }
     const current = { id: null, kind, scope, started: Date.now(), base: apiBase(), onProgress, onResult, disconnected: false }; activeJob = current; updateControls(); paintCatalog();
     notify(scope + '-status', ''); showProgress(scope, { phase: 'Starting requests…', status: 'queued' }); $(scope + '-elapsed').textContent = '0s';
@@ -404,6 +412,7 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
     notify('eval-import-status', 'Imported into the editor. Review the cases, then save.', 'success');
   }
   async function refreshDatasets(show = true, selectId) {
+    if (guestMode) return;
     try {
       const data = await api('/datasets'); datasets = Array.isArray(data) ? data : data.datasets;
       if (!Array.isArray(datasets)) throw Error('The API did not return a dataset list.');
@@ -425,10 +434,11 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
   }
   function updateBenchmarkPlan() {
     const dataset = currentDataset(), count = selected.size, cases = dataset?.cases.length || 0, calls = (dataset?.cases || []).reduce((sum,c)=>sum+(c.grading==='exact'?1:2),0)*count;
-    $('eval-plan').textContent = !dataset ? 'Save and select an evaluation set.' : !count ? 'Choose real models in Playground to continue.' : calls > 24 ? `${cases} cases × ${count} models = up to ${calls} calls. Use fewer cases or models to stay within 24.` : `${cases} cases × ${count} models = up to ${calls} provider calls`;
-    $('eval-run').disabled = !dataset || !count || calls > 24 || Boolean(activeJob);
+    $('eval-plan').textContent = guestMode ? 'Sign in to save and run benchmarks. You can still draft and download datasets.' : !dataset ? 'Save and select an evaluation set.' : !count ? 'Choose real models in Playground to continue.' : calls > 24 ? `${cases} cases × ${count} models = up to ${calls} calls. Use fewer cases or models to stay within 24.` : `${cases} cases × ${count} models = up to ${calls} provider calls`;
+    $('eval-run').disabled = guestMode || !dataset || !count || calls > 24 || Boolean(activeJob);
   }
   async function saveDataset() {
+    if (guestMode) return;
     if (saving) return;
     try {
       const data = readDataset(); saving = true; $('eval-save').disabled = true; $('eval-save').textContent = 'Saving…';
@@ -566,6 +576,13 @@ export function initLab({ getApiBase = () => 'http://localhost:8000', getEvidenc
   window.addEventListener('constraint:statechange', updateEvidenceCaption);
   $('lab-results').append(node('div', 'Choose real models, write a prompt, and run. Answers, timing, costs and any model errors will appear here.', 'lab-empty'));
   $('bench-results').append(node('div', 'Your benchmark evidence will appear here after the first run.', 'lab-empty compact'));
+  if (guestMode) {
+    for (const id of ['lab-notice','eval-plan','decision-evidence-caption']) {
+      const el=$(id);const link=node('a','Sign in to unlock live AI and cloud saves','guest-lab-link');link.href='/signin';el.after(link);
+    }
+    $('eval-dataset').replaceChildren(new Option('Sign in to access saved datasets',''));
+    $('eval-dataset').disabled=true;
+  }
   addCase(); paintCatalog(); updateSelection(); updateEvidenceCaption(); checkConnection();
   return {
     refreshCatalog, openWithModel, useComparisonSelection: importSelection,
