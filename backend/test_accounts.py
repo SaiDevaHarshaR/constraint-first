@@ -20,9 +20,30 @@ class AccountsTests(unittest.TestCase):
         r=client.post('/account/login',json=body);self.assertEqual(r.status_code,200,r.text);self.assertIn('HttpOnly',r.headers['set-cookie']);self.assertIn('SameSite=strict',r.headers['set-cookie'])
         return invite
     def test_auth_and_logout(self):
-        self.assertEqual(self.a.get('/',follow_redirects=False).status_code,303);self.assertEqual(self.a.get('/datasets').status_code,401);self.assertEqual(self.a.get('/signin').status_code,200)
+        self.assertEqual(self.a.get('/',follow_redirects=False).status_code,200);self.assertEqual(self.a.get('/datasets').status_code,401);self.assertEqual(self.a.get('/signin').status_code,200)
         self.add(self.a,'alpha');self.assertEqual(self.a.get('/account/me').json()['username'],'alpha');self.assertIn('workspace-id',self.a.get('/').text)
         self.assertEqual(self.a.post('/account/logout').status_code,200);self.assertEqual(self.a.get('/datasets').status_code,401)
+    def test_guest_access_and_private_boundaries(self):
+        page=self.a.get('/')
+        self.assertEqual(page.status_code,200)
+        self.assertIn('name="workspace-mode" content="guest"',page.text)
+        self.assertIn('id="guest-signin" class=',page.text)
+        self.assertNotIn('name="workspace-id"',page.text)
+        self.assertIn('Continue as guest',self.a.get('/signin').text)
+        self.assertEqual(self.a.get('/health').json(),{'status':'running','guest':True,'key_configured':False})
+        for path in ['/style.css','/lab.css','/account.css','/app.js','/lab.js','/charts.js','/engine/index.js','/data/models.js','/data/public-evidence.json']:
+            self.assertEqual(self.a.get(path).status_code,200,path)
+        async def fake_catalog(): return [{'id':'test/model:free'}]
+        with patch('registry.get_cached_models',fake_catalog):
+            self.assertEqual(self.a.get('/models').json()['count'],1)
+        for path in ['/datasets','/datasets/private','/account/me','/account/workspace','/account/history','/jobs/private','/jobs/private/events','/backend/.env']:
+            self.assertIn(self.a.get(path).status_code,(401,404),path)
+        for path in ['/compare','/evaluate','/benchmark','/jobs','/jobs/private/cancel','/recommend','/routing/live','/requirements/extract','/datasets','/account/workspace','/account/billing/checkout']:
+            self.assertEqual(self.a.post(path,json={}).status_code,401,path)
+        self.add(self.a,'alpha')
+        self.assertNotIn('name="workspace-mode"',self.a.get('/').text)
+        self.assertEqual(self.a.post('/account/logout').status_code,200)
+        self.assertIn('name="workspace-mode"',self.a.get('/').text)
     def test_single_use_invite_and_bad_password(self):
         invite=self.add(self.a,'alpha');r=self.b.post('/account/register',json={'username':'beta','password':'testing-password-123','invite':invite});self.assertEqual(r.status_code,400)
         r=self.b.post('/account/login',json={'username':'alpha','password':'wrong-password-123'});self.assertEqual(r.status_code,401)

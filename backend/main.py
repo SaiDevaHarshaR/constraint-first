@@ -59,7 +59,9 @@ async def sqlite_error(request: Request, error: sqlite3.Error):
 
 
 @app.get('/health')
-async def health():
+async def health(request: Request):
+    if accounts.enabled() and not getattr(request.state, 'account', None):
+        return {'status':'running','guest':True,'key_configured':False}
     return {'status': 'running', 'version': '11.0', 'free_only': True,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy()}
@@ -151,6 +153,12 @@ REQUEST_TIMES = deque()
 AUTH_FAILURES = deque()
 PUBLIC = {'index.html', 'style.css', 'lab.css', 'app.js', 'charts.js', 'lab.js', 'release.js', 'release.css', 'account.css', 'account.js', 'signin.html', 'signin.js'}
 
+def allowed_asset(asset_path):
+    p=(ROOT/asset_path).resolve()
+    try: relative=p.relative_to(ROOT)
+    except ValueError: return False
+    return bool(relative.as_posix() in PUBLIC or (relative.parts and relative.parts[0] in ('assets','engine','data') and p.suffix in ('.js','.css','.json','.svg','.png','.webp','.woff2') and not any(x.startswith('.') for x in relative.parts)))
+
 @app.middleware('http')
 async def workspace_guard(request: Request, call_next):
     deployed = os.getenv('CONSTRAINT_DEPLOYMENT') == '1'
@@ -160,11 +168,9 @@ async def workspace_guard(request: Request, call_next):
     user=None
     if multi:
         user=await run_in_threadpool(accounts.user_for,request.cookies.get(accounts.COOKIE))
-        public=path in ('/signin','/signin.html','/signin.js','/account.css','/assets/theme.js','/assets/favicon.svg','/health','/account/login','/account/register')
+        public = (request.method in ('GET','HEAD') and (path in ('/','/signin','/health','/models','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register'))
         if not user and not public:
-            if path in ('/','/index.html'): return RedirectResponse('/signin',status_code=303,headers={'Cache-Control':'no-store'})
-            return JSONResponse({'detail':{'message':'Sign in to your workspace.'}},status_code=401,headers={'Cache-Control':'no-store'})
-        if not user and path=='/health':return JSONResponse({'status':'running'})
+            return JSONResponse({'detail':{'code':'account_required','message':'Sign in to use live AI or private workspace features.','hint':'The calculator and public model comparison remain available as a guest.'}},status_code=401,headers={'Cache-Control':'no-store'})
         if path in ('/account/login','/account/register'):
             now=time.monotonic()
             while AUTH_FAILURES and now-AUTH_FAILURES[0]>60: AUTH_FAILURES.popleft()
@@ -312,8 +318,12 @@ def account_history(request:Request):
 @app.get('/', include_in_schema=False)
 def frontend(request:Request):
     if accounts.enabled():
-        user=account_required(request)
-        html=(ROOT/'index.html').read_text(encoding='utf-8').replace('</head>',f'<meta name="workspace-id" content="{user["id"]}"></head>',1)
+        user=getattr(request.state,'account',None)
+        html=(ROOT/'index.html').read_text(encoding='utf-8')
+        if user:
+            html=html.replace('</head>',f'<meta name="workspace-id" content="{user["id"]}"></head>',1)
+        else:
+            html=html.replace('</head>','<meta name="workspace-mode" content="guest"></head>',1).replace('id="guest-signin" hidden','id="guest-signin"')
         return HTMLResponse(html)
     return FileResponse(ROOT/'index.html')
 
@@ -323,6 +333,5 @@ def frontend_asset(asset_path: str):
     p=(ROOT/asset_path).resolve()
     try: relative=p.relative_to(ROOT)
     except ValueError: return JSONResponse({'detail':'Not found'},status_code=404)
-    permitted=relative.as_posix() in PUBLIC or (relative.parts and relative.parts[0] in ('assets','engine','data') and p.suffix in ('.js','.css','.json','.svg','.png','.webp','.woff2') and not any(x.startswith('.') for x in relative.parts))
-    if not permitted or not p.is_file(): return JSONResponse({'detail':'Not found'},status_code=404)
+    if not allowed_asset(asset_path) or not p.is_file(): return JSONResponse({'detail':'Not found'},status_code=404)
     return FileResponse(p)
