@@ -106,12 +106,13 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   let catalog = [], datasets = [], selected = new Set(), connection = null;
   let activeJob = null, timer = null, catalogBusy = false, saving = false, lastRun = null, lastBenchmark = null, lastDecision = null;
   let responseSignature = '', pollVersion = 0;
+  let catalogAttempted = false, catalogLoaded = false, catalogFailed = false, catalogRequest = null, catalogEpoch = 0;
 
   $('playground-view').innerHTML = `
     <header class="lab-page-heading"><div><p class="eyebrow">EXPERIMENT / LIVE MODELS</p><h1>One prompt. Different perspectives.</h1><p class="muted">Test a model, or compare up to six real responses side by side.</p></div><div class="lab-connection-group"><span class="lab-connection" id="lab-connection">Checking backend…</span><button type="button" class="button secondary" id="lab-check">Check connection</button></div></header>
     <p id="lab-notice" class="lab-notice" role="status"></p>
     <div class="lab-workspace">
-      <aside class="panel lab-model-picker"><div class="lab-section-heading"><h2>Choose your models</h2><span id="lab-selection-count" class="lab-count">0 / 6</span></div><p class="muted lab-help">Free text endpoints from the public registry. Availability is checked when you run.</p><button type="button" class="button secondary lab-full" id="lab-load">Load model catalog ↻</button><label class="lab-search-label" for="lab-search">Search models or providers</label><input class="field" type="search" id="lab-search" placeholder="Search Google, Meta, Qwen…" autocomplete="off"><div id="lab-catalog-meta" class="lab-catalog-meta">No catalog loaded</div><div id="lab-models" class="lab-model-list"></div><div class="lab-inline-actions"><button type="button" id="lab-import-selection" class="lab-text-button">Use comparison selection</button><button type="button" id="lab-clear-selection" class="lab-text-button">Clear</button></div></aside>
+      <aside class="panel lab-model-picker"><div class="lab-section-heading"><h2>Choose your models</h2><span id="lab-selection-count" class="lab-count">0 / 6</span></div><p class="muted lab-help">Free text endpoints from the public registry. Availability is checked when you run.</p><button type="button" class="button primary lab-full" id="lab-load">Load free model catalog ↗</button><label class="lab-search-label" for="lab-search">Search models or providers</label><input class="field" type="search" id="lab-search" placeholder="Search Google, Meta, Qwen…" autocomplete="off"><div id="lab-catalog-meta" class="lab-catalog-meta" role="status" aria-live="polite">Free listings load when you open Playground.</div><div id="lab-models" class="lab-model-list"></div><div class="lab-inline-actions"><button type="button" id="lab-import-selection" class="lab-text-button">Use comparison selection</button><button type="button" id="lab-clear-selection" class="lab-text-button">Clear</button></div></aside>
       <div class="lab-compose-column"><section class="panel lab-composer"><div class="lab-section-heading"><h2>Your prompt</h2><span class="lab-count" id="lab-prompt-count">0 / 4,000</span></div><div class="lab-chips" id="lab-selected-chips"></div><label class="lab-sr" for="lab-prompt">Prompt sent to every selected model</label><textarea id="lab-prompt" class="lab-prompt" maxlength="4000" rows="8" placeholder="Give every model the same task. What would you like to compare?"></textarea><div class="lab-prompt-examples"><span>Try a task</span><button class="lab-text-button" type="button" data-lab-example="reasoning">Reasoning ↗</button><button class="lab-text-button" type="button" data-lab-example="code">Code ↗</button><button class="lab-text-button" type="button" data-lab-example="instructions">Instructions ↗</button></div><div class="lab-composer-footer"><label for="lab-max-tokens">Output limit <select id="lab-max-tokens" class="field"><option value="300">300 tokens</option><option value="600" selected>600 tokens</option><option value="1200">1,200 tokens</option><option value="2000">2,000 tokens</option></select></label><div class="lab-inline-actions"><button type="button" class="button secondary" id="lab-evaluate">Run + judge</button><button type="button" class="button primary" id="lab-run">Run prompt →</button></div></div><p class="lab-call-plan" id="lab-call-plan">Select at least one model to run.</p></section>${progressMarkup('lab')}<p class="lab-status" id="lab-status" aria-live="polite"></p><div class="lab-results-heading"><div><h2>Responses</h2><p id="lab-results-caption" class="muted">Actual answers appear here after you run a prompt.</p></div><button type="button" class="button secondary lab-small" id="lab-export" disabled>Export JSON ↓</button></div><div id="lab-results" class="lab-response-grid"></div></div>
     </div>`;
 
@@ -165,32 +166,55 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
       $('eval-dataset').replaceChildren(new Option('Backend offline — check connection in Playground', '')); $('eval-dataset').disabled = true;
     } finally { $('lab-check').disabled = false; updateControls(); }
   }
-  async function refreshCatalog() {
-    if (catalogBusy) return catalog;
-    catalogBusy = true; $('lab-load').disabled = true; $('lab-load').textContent = 'Loading catalog…';
-    try {
-      const data = await api('/models', undefined, { timeout: 35000 });
-      if (!Array.isArray(data.models)) throw Error('The catalog did not return a model list.');
-      catalog = data.models.filter(model => typeof model.id === 'string');
-      onCatalog(catalog);
-      const runnable = catalog.filter(executable), allowed = new Set(runnable.map(model => model.id));
-      for (const id of selected) if (!allowed.has(id)) selected.delete(id);
-      $('lab-catalog-meta').textContent = `${runnable.length} free text endpoints${data.stale ? ' · stale cached listing' : ' · catalog listing'}`;
-      notify('lab-status', runnable.length ? 'Catalog ready. Choose one model to test or several to compare.' : 'No executable free endpoints are listed right now. Try refreshing later.');
-      paintCatalog(); updateSelection();
-    } catch (error) { showError('lab-status', error); return null; }
-    finally { catalogBusy = false; $('lab-load').disabled = false; $('lab-load').textContent = 'Refresh model catalog ↻'; }
-    return catalog;
+  function enterPlayground() {
+    if (!catalogAttempted) return refreshCatalog();
+    return catalogRequest || Promise.resolve(catalogLoaded ? catalog : null);
+  }
+  function refreshCatalog() {
+    if (catalogRequest) return catalogRequest;
+    catalogAttempted = true; catalogBusy = true; catalogFailed = false;
+    const epoch = catalogEpoch, base = apiBase();
+    $('lab-load').disabled = true; $('lab-load').textContent = 'Loading free models…';
+    $('lab-catalog-meta').textContent = 'Fetching public listings. No inference calls are made.';
+    paintCatalog();
+    catalogRequest = (async () => {
+      try {
+        const data = await api('/models', undefined, { timeout: 35000, base });
+        if (epoch !== catalogEpoch) return null;
+        if (!Array.isArray(data.models)) throw Error('The catalog did not return a model list.');
+        catalog = data.models.filter(model => typeof model.id === 'string'); catalogLoaded = true;
+        onCatalog(catalog);
+        const runnable = catalog.filter(executable), allowed = new Set(runnable.map(model => model.id));
+        for (const id of selected) if (!allowed.has(id)) selected.delete(id);
+        $('lab-catalog-meta').textContent = `${runnable.length} free text endpoints${data.stale ? ' · stale cached listing' : ' · catalog listing'}`;
+        notify('lab-status', runnable.length ? 'Catalog ready. Choose one model to test or several to compare.' : 'No executable free endpoints are listed right now. Try refreshing later.');
+        updateSelection(); return catalog;
+      } catch (error) {
+        if (epoch !== catalogEpoch) return null;
+        catalogFailed = true;
+        $('lab-catalog-meta').textContent = catalog.length ? 'Refresh failed. Showing last loaded listings.' : 'Catalog unavailable. Retry or check connection.';
+        showError('lab-status', error); return null;
+      } finally {
+        if (epoch === catalogEpoch) {
+          catalogBusy = false; catalogRequest = null; $('lab-load').disabled = false;
+          $('lab-load').textContent = catalogFailed ? 'Retry loading catalog ↻' : 'Refresh model catalog ↻';
+          $('lab-load').classList.toggle('primary', !catalogLoaded || catalogFailed); $('lab-load').classList.toggle('secondary', catalogLoaded && !catalogFailed);
+          paintCatalog();
+        }
+      }
+    })();
+    return catalogRequest;
   }
   function paintCatalog() {
     const query = $('lab-search').value.trim().toLowerCase();
     const rows = catalog.filter(model => executable(model) && `${model.name} ${model.provider} ${model.id}`.toLowerCase().includes(query));
     const host = $('lab-models'); host.replaceChildren();
     if (!rows.length) {
+      if (catalogBusy && !catalog.length) { const loading=node('div',undefined,'lab-catalog-loading'); loading.setAttribute('role','status'); loading.append(node('span',undefined,'catalog-spinner'),node('strong','Discovering free endpoints…'),node('p','Fetching model names and public pricing.')); for(let i=0;i<3;i++)loading.append(node('div',undefined,'catalog-skeleton'));host.append(loading);return; }
       const empty = node('div', undefined, 'lab-empty compact lab-start-state');
-      empty.append(node('strong', catalog.length ? 'No matching free models' : 'Find your first live model'), node('p', catalog.length ? 'Clear the search or refresh the catalog. Free endpoints can change.' : 'Load public listings, choose one or more free text models, then run a task. Fictional demo models cannot answer prompts.'));
+      empty.append(node('strong', catalogFailed && !catalog.length ? 'Could not load free models' : catalogLoaded ? 'No matching free models' : 'Find your first live model'), node('p', catalogFailed && !catalog.length ? 'Check the backend connection, then retry. The calculator still works offline.' : catalogLoaded ? 'Clear the search or refresh the catalog. Free endpoints can change.' : 'Load public listings, choose one or more free text models, then run a task. Fictional demo models cannot answer prompts.'));
       if (catalog.length && query) empty.append(button('Clear search',()=>{$('lab-search').value='';paintCatalog();},'button secondary compact'));
-      else empty.append(button('Browse live model catalog',refreshCatalog,'button secondary compact'));
+      else empty.append(button(catalogFailed ? 'Retry catalog' : 'Browse live model catalog',refreshCatalog,'button primary compact'));
       host.append(empty); return;
     }
     for (const model of rows.slice(0, 150)) {
@@ -592,9 +616,9 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   }
   addCase(); paintCatalog(); updateSelection(); updateEvidenceCaption(); checkConnection();
   return {
-    refreshCatalog, openWithModel, useComparisonSelection: importSelection,
+    refreshCatalog, enterPlayground, openWithModel, useComparisonSelection: importSelection,
     hasActiveJob: () => Boolean(activeJob),
-    connectionChanged: () => { if (activeJob) { toast('Stop the active run before changing the backend connection.'); return; } catalog = []; selected.clear(); datasets = []; onCatalog([]); $('lab-catalog-meta').textContent = 'No catalog loaded'; paintCatalog(); updateSelection(); checkConnection(); },
+    connectionChanged: (autoLoad = false) => { if (activeJob) { toast('Stop the active run before changing the backend connection.'); return; } ++catalogEpoch; catalogRequest=null; catalogBusy=false; catalogAttempted=false; catalogLoaded=false; catalogFailed=false; catalog = []; selected.clear(); datasets = []; onCatalog([]); $('lab-catalog-meta').textContent = 'No catalog loaded'; $('lab-load').disabled=false; $('lab-load').textContent='Load free model catalog ↗'; $('lab-load').classList.add('primary'); $('lab-load').classList.remove('secondary'); paintCatalog(); updateSelection(); checkConnection(); if(autoLoad)enterPlayground(); },
     getSelectedModels: () => catalog.filter(model => selected.has(model.id)),
     getCatalog: () => [...catalog]
   };

@@ -18,6 +18,21 @@ const formatNumber = value => {
 };
 const money = value => finite(value) ? '$' + value.toLocaleString('en-US', { maximumFractionDigits: 4 }) : 'Unknown';
 
+function constraintIssues(row) {
+  const r = row.relaxations || {};
+  const known = {
+    Budget: `Budget: ${money(r.budget)} over`,
+    minQuality: `Quality: ${formatNumber(r.quality)} points below minimum`,
+    maxLatency: `Latency: ${formatNumber(r.latency)}s over limit`,
+    requiredContext: `Context: ${formatNumber(r.context)} tokens short`,
+    requiresOpenWeights: 'Open weights required'
+  };
+  const fields = {input_price_per_million:'input price',output_price_per_million:'output price',quality_score:'quality',ttft_ms:'first-token time',output_tokens_per_second:'generation speed',context_window:'context',open_weights:'open-weights status',monthlyCost:'cost',estimatedLatency:'latency'};
+  const issues = (row.failedConstraints || []).map(key=>known[key] || key);
+  if (row.unknownFields?.length) issues.push('Missing: ' + row.unknownFields.map(key=>fields[key] || key).join(', '));
+  return issues;
+}
+
 const STYLES = `
 .tradeoff-chart{position:relative;min-width:0;isolation:isolate;}
 .tradeoff-chart .chart-svg{display:block;width:100%;height:100%;overflow:visible;font-family:inherit;touch-action:pan-y;}
@@ -283,7 +298,7 @@ export class TradeoffChart {
       node.row = row; node.position = position;
       const isSelected = id === this.state.selectedId;
       node.setAttribute('class', `chart-point ${row.qualified ? 'is-qualified' : row.unknownFields?.length ? 'is-unknown' : 'is-rejected'}${isSelected ? ' is-selected' : ''}`);
-      node.setAttribute('aria-label', `${row.model.name}${row.model.demo ? ' (fictional demo)' : ''}, ${money(row.monthlyCost)} per month, quality ${formatNumber(row.model.quality_score)}, response ${formatNumber(row.estimatedLatency)} seconds${pareto.has(id) ? ', Pareto option' : ''}.`);
+      node.setAttribute('aria-label', `${row.model.name}${row.model.demo ? ' (fictional demo)' : ''}, ${money(row.monthlyCost)} per month, quality ${formatNumber(row.model.quality_score)}, response ${formatNumber(row.estimatedLatency)} seconds${pareto.has(id) ? ', Pareto option' : ''}. ${constraintIssues(row).join('. ')}`);
       node.setAttribute('aria-pressed', String(isSelected));
       node.style.transform = `translate(${x}px,${y}px)`;
       node.querySelector('.point-pareto').style.display = pareto.has(id) ? '' : 'none';
@@ -315,8 +330,11 @@ export class TradeoffChart {
     const entries = [['Monthly cost', money(row.monthlyCost)], ['Quality', finite(row.model.quality_score) ? formatNumber(row.model.quality_score) + ' / 100' : 'Unknown'], ['Response', finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
     for (const [key, value] of entries) { const term = document.createElement('dt'), detail = document.createElement('dd'); term.textContent = key; detail.textContent = value; list.append(term, detail); }
     const note = document.createElement('p');
-    note.textContent = (row.model.demo ? 'Fictional example with invented measurements. ' : '') + (row.qualified ? 'Meets all configured constraints.' : row.unknownFields?.length ? 'Needs additional model estimates.' : 'Fails one or more configured constraints.');
-    this.tooltip.append(name, list, note); this.tooltip.hidden = false;
+    note.textContent = (row.model.demo ? 'Fictional demo. ' : '') + (row.qualified ? 'Meets all configured constraints.' : row.unknownFields?.length ? 'Incomplete evidence.' : 'Outside limits.');
+    this.tooltip.append(name, list, note);
+    const issues = constraintIssues(row);
+    if (issues.length) { const failures = document.createElement('ul'); failures.className='chart-violations'; for (const issue of issues) { const item=document.createElement('li'); item.textContent=issue; failures.append(item); } this.tooltip.append(failures); }
+    this.tooltip.hidden = false;
     const bounds = this.container.getBoundingClientRect();
     const x = event ? event.clientX - bounds.left : position.x;
     const y = event ? event.clientY - bounds.top : position.y;

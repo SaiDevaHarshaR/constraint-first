@@ -16,8 +16,9 @@ vm.runInContext(`
   Element.prototype.removeAttribute=function(k){delete this.attrs[k]};
   Element.prototype.closest=function(s){let n=this;while(n&&!n.matches(s))n=n.parentNode;return n};
   Element.prototype.prepend=function(...nodes){for(const n of nodes.reverse()){if(n.parentNode)n.remove();n.parentNode=this;this.childNodes.unshift(n)}};
-  Element.prototype.showModal=function(){this.open=true;this.setAttribute('open','')};
-  Element.prototype.close=function(){this.open=false;this.removeAttribute('open')};
+  Element.prototype.showModal=function(){this.open=true;this.modal=true;this.setAttribute('open','')};
+  Element.prototype.show=function(){this.open=true;this.modal=false;this.setAttribute('open','')};
+  Element.prototype.close=function(){this.open=false;this.modal=false;this.removeAttribute('open')};
   Element.prototype.getBoundingClientRect=function(){return{left:0,top:0,right:600,bottom:600,width:600,height:600}};
   Element.prototype.scrollIntoView=function(){};
   Element.prototype.reset=function(){for(const n of [...this.querySelectorAll('input'),...this.querySelectorAll('select'),...this.querySelectorAll('textarea')]){n._value=n.tagName==='SELECT'?undefined:n.attrs.value||'';n.checked=false}};
@@ -33,11 +34,14 @@ const setup = element => { element.checked ??= false; element.style.setProperty 
 const walk = element => { setup(element); element.children.forEach(walk); }; walk(container);
 const createElement = tag => setup(vm.runInContext('new Element(' + JSON.stringify(tag) + ')', context));
 const document = { documentElement: html, body, getElementById: id => container.querySelector('#' + id), querySelector: s => container.querySelector(s), querySelectorAll: s => container.querySelectorAll(s), createElement, createElementNS: (_, tag) => createElement(tag), createTextNode: text => { const n = createElement('#text'); n._text = String(text); return n; }, addEventListener() {} };
-const window = { listeners: {}, addEventListener(n, fn) { (this.listeners[n] ||= []).push(fn); }, dispatchEvent(event) { for (const fn of this.listeners[event.type] || []) fn(event); } };
+html.clientWidth=1440;
+const window = { innerHeight:1000, scrollTo(){}, listeners: {}, addEventListener(n, fn) { (this.listeners[n] ||= []).push(fn); }, dispatchEvent(event) { for (const fn of this.listeners[event.type] || []) fn(event); } };
 const storage = new Map(), blobs = [], chartUpdates = [];
 const timers = new Map(); let timerId = 0;
 Object.assign(context, { document, window, localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,String(v)) }, location: { hash: '' }, history: { replaceState() {} }, matchMedia: () => ({ matches:false }), CustomEvent: class { constructor(type,options) { this.type=type;Object.assign(this,options); } }, requestAnimationFrame: fn => { fn(0); return 1; }, setTimeout: (fn,ms) => { const id=++timerId;if(ms<=1000)timers.set(id,setTimeout(fn,1));return id; }, clearTimeout: id => { clearTimeout(timers.get(id));timers.delete(id); }, TradeoffChart: class { constructor(container,options){this.container=container;this.options=options;}update(value){chartUpdates.push(value);} }, initLab: options => { context.labOptions=options;return {hasActiveJob:()=>false,openWithModel:async()=>false,refreshCatalog:async()=>[],connectionChanged(){}}; } });
 context.URL = class extends URL { static createObjectURL(blob) { blobs.push(blob); return 'blob:qa-' + blobs.length; } static revokeObjectURL(){} };
+const guideSource=fs.readFileSync(new URL('../assets/onboarding.js',import.meta.url),'utf8').replace(/export /g,'');
+vm.runInContext(guideSource,context);
 const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8').replace(/^import .*;\s*$/gm,'');
 vm.runInContext(source,context);
 const $=id=>document.getElementById(id);
@@ -93,3 +97,19 @@ $('ranking-mode').value='quality';change('ranking-mode');assert.equal($('weight-
 run('editModel(models[0])');$('model-quality').value='93';submit('model-form');assert.match($('candidate-rows').children[0].textContent,/Modified demo/);run('editModel(models[0])');$('model-quality').value='92';submit('model-form');assert.equal($('candidate-rows').children[0].querySelector('.modified-demo'),null);
 run('comparison.clear(); renderCompare()');assert.match($('comparison-content').textContent,/Your comparison starts here/);const choose=$('comparison-content').querySelectorAll('button').find(x=>x.textContent==='Select 2 from workspace');await choose.click();assert.equal($('comparison-count').textContent,'2 / 6 selected');
 console.log('PASS (DOM double): V11.4 live recalculation without duplicate blur render, rejected-model inspection, no-match apply, realistic workload example, normalized custom weights, modified-demo labels and actionable comparison empty state.');
+
+// V11.5: precise single-fit suggestion, transparent scores, visible priorities, non-modal tour.
+run('models=structuredClone(SAMPLE_MODELS); inspectionActive=false; writeInputs(DEFAULT_CONSTRAINTS,DEFAULT_WORKLOAD); setPriorityPreset("balanced"); $("ranking-mode").value="balanced"; navigate("select"); analyze()');
+$('budget').value='40';change('budget');
+assert.match($('recommendation-content').querySelector('.single-fit-tip').textContent,/budget to \$45.*Atlas/);
+assert.equal($('budget').value,'40','suggestion never changes hard limits');
+const rows=[...$('candidate-rows').children];
+assert.equal(rows.find(r=>r.dataset.modelId==='demo/atlas').querySelector('.candidate-score').textContent,'—');
+const actualScore=run('analysis.rankedModels[0].weightedScore*100');assert.equal(rows.find(r=>r.dataset.modelId==='demo/nova').querySelector('.candidate-score').textContent,actualScore.toLocaleString('en-US',{maximumFractionDigits:2}));
+assert.equal($('summary-weight-quality').textContent,'40%');assert.equal($('summary-weight-cost').textContent,'30%');assert.equal($('summary-weight-latency').textContent,'30%');
+$('weight-latency').value='60';change('weight-latency');assert.match($('summary-weight-latency').textContent,/46.15%/);assert.equal($('summary-weight-latency').textContent,$('weight-latency-value').textContent);
+await $('welcome-tour').click();assert.equal($('tour-dialog').open,true);assert.equal($('tour-dialog').modal,false);assert.equal($('budget').value,'40');assert.match($('tour-copy').textContent,/50,000/);
+$('budget').value='42';change('budget');assert.equal($('tour-dialog').open,true);assert.match($('live-update-status').textContent,/\$42/);
+await $('tour-try').click();assert.equal($('inputTokens').value,'15000000');assert.equal($('scenario').value,'support50k');assert.equal($('tour-dialog').open,true);assert.match($('tour-title').textContent,/practice models/);await $('tour-skip').click();assert.equal($('tour-dialog').open,false);
+$('scenario').value='support50k';$('scenario').dispatchEvent({type:'change'});assert.equal($('avgRespTokens').value,'100');
+console.log('PASS (DOM double): V11.5 exact single-fit suggestion, no silent limit changes, candidate weighted scores, all-three priority summary, preset and opt-in non-modal tour.');

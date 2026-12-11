@@ -17,3 +17,9 @@
 @media(max-width:760px){.guide-demo-banner{align-items:flex-start;flex-wrap:wrap;gap:9px;padding:11px;margin-bottom:12px}.guide-demo-icon{flex-basis:27px;height:27px}.guide-demo-icon svg{height:15px;width:15px}.guide-demo-copy{flex:1 1 calc(100% - 40px)}.guide-demo-actions{max-width:none;flex-basis:100%;justify-content:flex-start;gap:10px;padding-left:36px}.guide-demo-actions button{font-size:10px}.guide-field-help{grid-column:1/-1}.guide-tour-card{padding:18px}.guide-tour-card h2{font-size:20px}.guide-tour-card>p{font-size:12px}.guide-help-grid{grid-template-columns:1fr}.guide-chart-tip{font-size:10px}.header-actions{gap:5px}.guide-help-button{min-width:28px;min-height:28px;padding:5px}.guide-tour-actions{margin-top:15px}}
 @media(prefers-reduced-motion:reduce){.guide-tour-progress::before,.guide-help-button{transition:none}}
 @media print{.guide-demo-banner,.guide-help-button,.guide-tour,.guide-help-dialog{display:none!important}}
+
+/* Non-modal, click-through walkthrough. Never make the workspace inert. */
+.guide-tour[open]{display:block;position:fixed;inset:0;width:100%;height:100dvh;z-index:100;pointer-events:none;overflow:hidden;isolation:isolate}
+.guide-tour-card{pointer-events:auto;box-shadow:0 12px 42px #0004;max-width:calc(100vw - 24px)}
+.guide-spotlight{pointer-events:none;box-shadow:0 0 0 2px var(--guide-accent),0 0 0 6px color-mix(in srgb,var(--guide-accent) 13%,transparent);border-radius:9px}
+.guide-tour-centered::backdrop{background:transparent}

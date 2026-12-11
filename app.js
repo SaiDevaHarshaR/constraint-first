@@ -1,9 +1,9 @@
 import { runCalculator, validateModel, DEFAULT_WEIGHTS } from './engine/index.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
-import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=11.4';
-import { TradeoffChart } from './charts.js?v=11.4';
-import { mountOnboarding } from './assets/onboarding.js?v=11.4';
-import { initLab } from './lab.js?v=11.4';
+import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=11.5';
+import { TradeoffChart } from './charts.js?v=11.5';
+import { mountOnboarding } from './assets/onboarding.js?v=11.5';
+import { initLab } from './lab.js?v=11.5';
 
 const $ = id => document.getElementById(id);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -42,13 +42,14 @@ function navigate(view, focus = false) {
   document.querySelectorAll('.view').forEach(element => { element.hidden = element.id !== view + '-view'; element.classList.toggle('active-view', !element.hidden); });
   document.querySelectorAll('[data-view]').forEach(control => { const active = control.dataset.view === view; control.classList.toggle('active', active); if (active) control.setAttribute('aria-current', 'page'); else control.removeAttribute('aria-current'); });
   $('page-title').textContent = VIEWS[view][0]; $('page-subtitle').textContent = VIEWS[view][1];
-  $('scenario').hidden = view === 'playground' || view === 'evaluations';
+  $('scenario-control').hidden = view === 'playground' || view === 'evaluations';
   $('export-open').hidden = view === 'playground' || view === 'evaluations';
   $('data-notice').hidden = view === 'playground';
   document.title = 'Constraint — ' + VIEWS[view][0];
   try { history.replaceState(null, '', '#' + view); } catch { /* File previews may have restricted history. */ }
   if (view === 'select') chart.update({ mode: chartMode });
   if (view === 'compare') renderCompare();
+  if (view === 'playground') lab?.enterPlayground?.();
   if (focus) { $('page-title').tabIndex = -1; $('page-title').focus({ preventScroll: true }); }
 }
 document.querySelectorAll('[data-view]').forEach(control => control.addEventListener('click', () => navigate(control.dataset.view)));
@@ -70,7 +71,7 @@ function openDialog(id) { $(id).showModal(); }
 document.querySelectorAll('[data-close-dialog]').forEach(control => control.addEventListener('click', () => control.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('click', event => { if (event.target !== dialog) return; const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); }));
 $('settings-toggle').onclick = () => { $('api-base').value = apiBase; openDialog('settings-dialog'); };
-$('settings-form').addEventListener('submit', event => { event.preventDefault(); if (lab?.hasActiveJob()) { toast('Stop the active model run before changing the API address.'); return; } try { const url = new URL($('api-base').value.trim()); if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw Error(); apiBase = url.href.replace(/\/$/, ''); storeText('constraint.api.v9', apiBase); $('settings-dialog').close(); lab?.connectionChanged(); toast('API address saved. Checking the connection…'); } catch { $('api-base').setCustomValidity('Enter an HTTP or HTTPS address without credentials, query parameters or fragments.'); $('api-base').reportValidity(); } });
+$('settings-form').addEventListener('submit', event => { event.preventDefault(); if (lab?.hasActiveJob()) { toast('Stop the active model run before changing the API address.'); return; } try { const url = new URL($('api-base').value.trim()); if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw Error(); apiBase = url.href.replace(/\/$/, ''); storeText('constraint.api.v9', apiBase); $('settings-dialog').close(); lab?.connectionChanged(currentView === 'playground'); toast('API address saved. Checking the connection…'); } catch { $('api-base').setCustomValidity('Enter an HTTP or HTTPS address without credentials, query parameters or fragments.'); $('api-base').reportValidity(); } });
 $('api-base').addEventListener('input', () => $('api-base').setCustomValidity(''));
 for (const id of ['methodology-open', 'chart-info']) $(id).onclick = () => openDialog('methodology-dialog');
 $('export-open').onclick = () => { if (!analysis?.success) return toast('Correct the calculator inputs before exporting.'); openDialog('export-dialog'); };
@@ -82,7 +83,7 @@ function readInputs() {
   constraints = { budget: $('budget').valueAsNumber, minQuality: $('quality').valueAsNumber, maxLatency: $('maxLatency').valueAsNumber, requiredContext: $('requiredContext').valueAsNumber, requiresOpenWeights: $('requireOpenWeights').checked };
   workload = { inputTokens: $('inputTokens').valueAsNumber, outputTokens: $('outputTokens').valueAsNumber, avgResponseTokens: $('avgRespTokens').valueAsNumber };
   weights = normalizePriorities(readPriorityValues());
-  for (const key of PRIORITY_KEYS) { $('weight-' + key + '-value').textContent = number(weights[key] * 100) + '%'; $('weight-' + key).style.setProperty('--range-progress', $('weight-' + key).value + '%'); }
+  for (const key of PRIORITY_KEYS) { const percent = number(weights[key] * 100) + '%'; $('weight-' + key + '-value').textContent = percent; $('summary-weight-' + key).textContent = percent; $('summary-bar-' + key).style.setProperty('--weight', (weights[key] * 100) + '%'); $('weight-' + key).style.setProperty('--range-progress', $('weight-' + key).value + '%'); }
   $('mobile-constraint-summary').textContent = `${money(constraints.budget)} / mo · Q ≥ ${number(constraints.minQuality)} · ≤ ${seconds(constraints.maxLatency)}`;
   $('quality-value').replaceChildren(document.createTextNode(number(constraints.minQuality) + ' '), node('span', '/ 100'));
   $('quality').style.setProperty('--range-progress', constraints.minQuality + '%');
@@ -98,7 +99,7 @@ function writeInputs(c, w) {
 if (saved?.constraints && saved?.workload && runCalculator([], saved.constraints, saved.workload).success) {
   writeInputs(saved.constraints, saved.workload);
   if (saved.priority === 'custom' && PRIORITY_KEYS.every(key => Number.isInteger(saved.priorityValues?.[key]) && saved.priorityValues[key] >= 0 && saved.priorityValues[key] <= 100) && PRIORITY_KEYS.some(key => saved.priorityValues[key] > 0)) { $('ranking-mode').value = 'custom'; writePriorityValues(saved.priorityValues); } else if (WEIGHTS[saved.priority]) { $('ranking-mode').value = saved.priority; setPriorityPreset(saved.priority); }
-  if (['support', 'coding', 'research', 'custom'].includes(saved.scenario)) $('scenario').value = saved.scenario;
+  if (['support', 'support50k', 'coding', 'research', 'custom'].includes(saved.scenario)) $('scenario').value = saved.scenario;
 }
 // One synchronous calculation per actual input edit; chart draws the same snapshot on the next frame.
 function inputSignature() { return JSON.stringify([...['budget','quality','maxLatency','requiredContext','inputTokens','outputTokens','avgRespTokens','ranking-mode',...PRIORITY_KEYS.map(key=>'weight-'+key)].map(id=>$(id).value),$('requireOpenWeights').checked]); }
@@ -113,10 +114,13 @@ function queueAnalysis(event) {
 $('calculator-form').addEventListener('input', queueAnalysis);
 $('calculator-form').addEventListener('change', queueAnalysis);
 $('calculator-form').addEventListener('submit', event => { event.preventDefault(); inspectionActive = false; analyze(); });
-$('apply-support-example').onclick = () => { writeInputs({...DEFAULT_CONSTRAINTS}, {inputTokens:15000000,outputTokens:5000000,avgResponseTokens:100}); $('scenario').value='custom'; inspectionActive=false; $('workload-detail').open=true; analyze(); toast('Example applied: 50,000 messages per month.'); };
+function applySupportExample() { writeInputs({...DEFAULT_CONSTRAINTS}, {inputTokens:15000000,outputTokens:5000000,avgResponseTokens:100}); $('scenario').value='support50k'; inspectionActive=false; $('workload-detail').open=true; document.body.classList.remove('constraints-collapsed'); $('constraints-toggle').setAttribute('aria-expanded','true'); $('constraints-toggle-text').textContent='Hide constraints'; analyze(); toast('Example applied: 50,000 messages per month.'); }
+$('apply-support-example').onclick = applySupportExample;
+$('welcome-example').onclick = applySupportExample;
 $('scenario').addEventListener('change', () => {
   const preset = $('scenario').value;
   if (preset === 'custom') return;
+  if (preset === 'support50k') { applySupportExample(); return; }
   const presets = { support: { c: DEFAULT_CONSTRAINTS, w: DEFAULT_WORKLOAD }, coding: { c: { budget: 100, minQuality: 90, maxLatency: 12, requiredContext: 64000, requiresOpenWeights: false }, w: { inputTokens: 6000000, outputTokens: 2000000, avgResponseTokens: 500 } }, research: { c: { budget: 200, minQuality: 90, maxLatency: 20, requiredContext: 128000, requiresOpenWeights: false }, w: { inputTokens: 25000000, outputTokens: 3000000, avgResponseTokens: 800 } } };
   writeInputs(presets[preset].c, presets[preset].w); inspectionActive = false; analyze();
 });
@@ -175,6 +179,7 @@ function renderCandidates() {
     const cell = node('td'), name = node('span', undefined, 'model-cell'); name.append(node('span', undefined, 'selection-dot'), node('span', row.model.name)); name.title = row.model.name + (row.model.demo ? ' — fictional demo; not a real benchmark' : ''); if (row.model.demo) name.append(demoTag(row.model)); cell.append(name); tr.append(cell);
     for (const value of [money(row.monthlyCost), number(row.model.quality_score), seconds(row.estimatedLatency)]) tr.append(node('td', value));
     const status = node('td'); status.append(fitTag(row)); tr.append(status);
+    const score = node('td', row.qualified && finite(row.weightedScore) ? number(row.weightedScore * 100) : '—', 'candidate-score'); score.title = row.qualified ? `Rank #${analysis.rankedModels.findIndex(r=>r.model.id===row.model.id)+1} · Weighted fit, not accuracy` : 'Not ranked: hard limits or required evidence not satisfied'; score.setAttribute('aria-label', row.qualified ? `Weighted fit ${score.textContent} out of 100` : 'Not ranked'); tr.append(score);
     const action = node('td'), edit = button('⋯', event => { event.stopPropagation(); editModel(row.model); }, 'row-action'); edit.title = 'Edit ' + row.model.name; edit.setAttribute('aria-label', 'Edit ' + row.model.name); action.append(edit); tr.append(action); host.append(tr);
   }
   $('candidate-empty').hidden = models.length > 0;
@@ -243,7 +248,16 @@ function renderRecommendation() {
   for (const [row, why] of options) {
     const control = button('', () => selectModel(row.model.id), 'alternative-item'); const name = node('span', undefined, 'alternative-title'); name.append(node('strong', row.model.name + (row.model.demo ? ' (demo)' : '')), document.createTextNode(' — ' + why)); control.append(name, node('span', `${money(row.monthlyCost)} / mo · ${number(row.model.quality_score)} quality · ${seconds(row.estimatedLatency)} response`, 'alternative-meta')); alternatives.append(control);
   }
-  if (!options.length) alternatives.append(node('p', 'This is the only model that meets every limit.', 'field-hint'));
+  if (!options.length) {
+    alternatives.append(node('p', 'This is the only model that meets every limit.', 'field-hint'));
+    const suggestion = relaxationOptions(analysis, constraints)[0];
+    if (suggestion) {
+      const labels = {budget:v=>`budget to ${money(v)}`,minQuality:v=>`minimum quality to ${number(v)}`,maxLatency:v=>`response limit to ${seconds(v)}`,requiredContext:v=>`required context to ${number(v)} tokens`,requiresOpenWeights:()=> 'the open-weights requirement'};
+      const summary = suggestion.changes.map(change=>labels[change.key](change.value)).join(' and ');
+      const hint = node('div',undefined,'single-fit-tip'); hint.append(node('strong','Want more options?'),node('p',`If those limits are flexible, adjust ${summary} to also qualify ${suggestion.row.model.name}${suggestion.row.model.demo?' (demo)':''}.`),button('Review constraint gaps ↗',()=>{ $('rejected-details').open=true; $('rejected-details').scrollIntoView({behavior:'smooth',block:'nearest'}); },'text-button')); alternatives.append(hint);
+    } else if (analysis.unknownModels.length) alternatives.append(node('p','Add missing evidence for other models to see more options.','field-hint'));
+    else alternatives.append(button('Browse more real models ↗',browseRealModels,'text-button'));
+  }
   host.append(alternatives);
   $('recommendation-note').textContent = winner.model.demo ? 'Fictional model, invented prices and performance. Do not use this recommendation for production.' : 'Estimates from supplied evidence. Validate the choice on your own workload.';
 }
@@ -308,6 +322,7 @@ function renderComparisonTable() {
     ['Generation speed', row => finite(row.model.output_tokens_per_second) ? number(row.model.output_tokens_per_second) + ' tokens / s' : 'Unknown'],
     ['Open weights', row => row.model.open_weights === true ? 'Yes' : row.model.open_weights === false ? 'No' : 'Unknown'],
     ['Fits your constraints', row => fitTag(row)],
+    ['Weighted fit / 100', row => row.qualified && finite(row.weightedScore) ? number(row.weightedScore * 100) : 'Not ranked'],
     ['Evidence', row => row.model.source_note || (row.model.demo ? 'Fictional sample data' : 'User-supplied estimates')]
   ];
   for (const [label, getter] of attributes) { const tr = node('tr'); const th = node('th', label); th.scope = 'row'; tr.append(th); for (const row of rows) { const td = node('td'); const value = getter(row); typeof value === 'string' ? td.textContent = value : td.append(value); tr.append(td); } body.append(tr); }

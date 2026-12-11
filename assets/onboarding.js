@@ -1,4 +1,4 @@
-/** Guided walkthrough. No requests, analytics or model calls are made by the tour. */
+/** Non-modal walkthrough. Visiting Playground may load the public catalog; the tour never runs inference or sends analytics. */
 export const TOUR_KEY = 'constraint.onboarding.v11.3';
 
 export function mountOnboarding({ navigate, openDialog, guestMode }) {
@@ -7,7 +7,7 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
   const spot = $('tour-spotlight');
   const card = $('tour-card');
   const steps = [
-    { title: 'Choose models with confidence.', copy: 'Constraint First helps you decide which AI model fits your actual budget, quality, speed and context needs. Explore the calculator with fictional examples, then compare real model listings and test your own tasks.', extra: 'No account is needed to explore the calculator. Live AI calls on the hosted service require sign-in.' },
+    { view: 'select', selector: '#example-starter', title: 'Start with a real workload scenario.', copy: 'Try 50,000 support messages per month. At 300 input and 100 output tokens per message, that is 15M input and 5M output tokens monthly. Use the example to populate your controls, or keep your current values and choose Next.', extra: 'The workload is illustrative, and the sample models are fictional. The tour does not change your inputs unless you choose the example.', action: '#apply-support-example', actionText: 'Use example' },
     { view: 'select', selector: '#demo-banner', title: 'These are practice models.', copy: 'Atlas, Nova, Arc and Sage are fictional. All their prices and performance values are invented. Experiment with them, remove them, or browse the real catalog.', action: '#browse-real', actionText: 'Browse real models' },
     { view: 'select', selector: '#budget', title: 'Start with your hard limits.', copy: 'Enter your monthly budget, minimum quality, response limit, required context and open-weights preference. A model must satisfy the requirements before it can rank as a fit.', extra: 'Need definitions? Open “What should I enter?” above the fields.', action: '#budget' },
     { view: 'select', selector: '#workload-detail', title: 'Tell us your expected usage.', copy: 'Expand Monthly workload to set total input and output tokens, and the average length of one answer. These determine your estimated monthly cost and response time.', action: '#workload-detail summary' },
@@ -38,8 +38,8 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
     if (!r || !r.width || !r.height || r.bottom <= 0 || r.top >= height) {
       spot.hidden = true;
       dialog.classList.add('guide-tour-centered');
-      card.style.left = `${Math.max(pad, (width - cw) / 2)}px`;
-      card.style.top = `${Math.max(pad, (height - ch) / 2)}px`;
+      card.style.left = `${Math.max(pad, width - cw - pad)}px`;
+      card.style.top = `${Math.max(pad, height - ch - pad)}px`;
       return;
     }
     dialog.classList.remove('guide-tour-centered');
@@ -88,14 +88,14 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
   function start() {
     if (dialog.open) return;
     lastFocused = document.activeElement;
-    dialog.showModal();
+    dialog.show();
     showStep(0);
   }
   function finish({ toSelect = false, restoreFocus = true } = {}) {
     markSeen(); ++revision; target = null;
     if (dialog.open) dialog.close();
     if (toSelect) { navigate('select'); window.scrollTo({ top: 0, behavior: 'instant' }); }
-    if (restoreFocus) (lastFocused?.isConnected ? lastFocused : $('help-open'))?.focus({ preventScroll: true });
+    if (restoreFocus) (lastFocused?.isConnected && !lastFocused.closest('[hidden]') ? lastFocused : $('help-open'))?.focus({ preventScroll: true });
   }
   $('help-open').onclick = () => openDialog('help-dialog');
   $('tour-replay').onclick = () => { $('help-dialog').close(); start(); };
@@ -105,12 +105,14 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
   $('tour-skip').onclick = () => finish();
   $('tour-try').onclick = () => {
     const control = document.querySelector(steps[step].action || '');
+    if (steps[step].action === '#apply-support-example' && control) { control.click(); showStep(step + 1); return; }
     finish({ restoreFocus: false });
     if (!control) return;
     control.focus({ preventScroll: false });
     if (control.matches('button,summary')) control.click();
   };
   dialog.addEventListener('cancel', event => { event.preventDefault(); finish(); });
+  window.addEventListener('keydown', event => { if (dialog.open && event.key === 'Escape' && !document.querySelector('dialog:modal')) { event.preventDefault(); finish(); } });
   // Other modal handlers may close on backdrop clicks; consider those a dismissal.
   dialog.addEventListener('close', markSeen);
   window.addEventListener('resize', setPosition);

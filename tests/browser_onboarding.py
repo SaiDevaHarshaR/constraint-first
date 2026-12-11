@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as store:
                 elif r.request.url.startswith(base+'/'):r.continue_()
                 else:r.abort()
             page.route('**/*',route)
-            page.goto(base);page.locator('#welcome-tip').wait_for(state='visible');assert not page.locator('#tour-dialog').is_visible();page.locator('#welcome-tour').click();page.locator('#tour-dialog').wait_for(state='visible');page.locator('#tour-next').click()
+            page.goto(base);page.locator('#welcome-tip').wait_for(state='visible');assert not page.locator('#tour-dialog').is_visible();page.locator('#welcome-tour').click();page.locator('#tour-dialog').wait_for(state='visible');assert page.evaluate("!document.querySelector('#tour-dialog').matches(':modal')");assert page.locator('#budget').input_value()=='100';page.locator('#tour-next').click()
             assert 'practice models' in page.locator('#tour-title').inner_text()
             page.locator('#tour-spotlight').wait_for(state='visible')
             preview=Path(os.getenv('UI_QA_OUTPUT',str(ROOT/'qa-previews')));preview.mkdir(exist_ok=True,parents=True)

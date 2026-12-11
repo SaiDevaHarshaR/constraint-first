@@ -1,4 +1,4 @@
-# Constraint First V11.4 — interaction polish / guided beta
+# Constraint First V11.5 — first-run experience / transparent ranking
 
 Constraint-first AI model selection, Pareto analysis, comparison, streaming playground, LLM judging, golden datasets, benchmark summaries, requirement extraction, routing experiments, and decision exports. V11 retains the V9 light/dark workspace and adds invite-based accounts, persistent private workspaces, account-scoped datasets and benchmark history, quota enforcement, source-linked evidence, backups and optional sandbox billing.
 
@@ -16,6 +16,19 @@ Copy-Item backend\.env.example backend\.env
 ```
 
 Open `http://127.0.0.1:8000/` directly. Stop the old frontend and backend processes first, particularly anything using port 8000. FastAPI serves every UI file and API on one origin. Do **not** run the old `serve_frontend.py` or expose the project root with a general-purpose static server. The default local mode allows calculator use without an account and without an inference key. Add an eligible, configured OpenRouter key to `backend/.env` privately only when ready to test inference; never commit it. Keep provider-specific data sharing and free-tier limits in mind; use synthetic prompts only.
+
+## V11.5: guided exploration and ranking clarity
+
+- The example card is visible above the constraint controls. Click Use this example, the welcome hint's Use example, or the labeled Workload preset > Support · 50k messages. All three populate the same illustrative 15M input / 5M output workload. Existing inputs are never overwritten just by opening the tour.
+- Show me around now opens a **non-modal** spotlight walkthrough (`dialog.show()`), with a clickable page and a small guide card. The first step offers the support workload; Next preserves current inputs. Skip or Escape dismisses the guide, and Help replays it.
+- A single qualifying model now gets a specific, optional suggestion based on complete candidate evidence. With $40 and the default demo workload, Nova is the only fit; increasing the budget to $45 would also qualify Atlas. Nothing is changed automatically. If no evidence-backed adjustment is available, add missing evidence or browse additional models.
+- Playground automatically requests the free-model listings on first entry, without calling inference. Shared in-flight requests avoid duplicate catalog fetching. Loading, retry and unavailable states are visible; failed requests do not trigger an automatic retry loop. Existing guest and free-only inference restrictions remain.
+- The three normalized ranking weights are always visible in the ranking section header, even if its details are collapsed. The candidate table and comparison table show weighted fit / 100 for qualified models only (rejected and incomplete rows are not ranked). Chart hover and keyboard focus display each actual violated constraint and missing evidence, including constraints not shown on the chart's axes.
+- No new dependencies or database migration. Both themes and the existing guest/account and deployment configuration are retained.
+
+**Verification:** 14/14 Node unit tests, 49/49 Python tests, all three simulated-DOM suites and structural asset checks passed. New regressions cover exact single-fit advice, unchanged hard limits, score display, normalized weight summary, the non-modal guide and explicit example application, automatic catalog discovery with loading/failure/retry and deduplication, and exact chart violations. Chromium launched but navigation to the local HTTP server was blocked by administrator policy; real rendered layout and live provider availability still need verification. No paid inference or deployment was performed.
+
+**Upgrade:** merge V11.5 into your existing repository. Keep your `.env`, existing database files, private storage path and Render environment. Push to the connected branch, restart/deploy, and check `/health` for `11.5`. Asset URLs are cache-busted.
 
 ## V11.4: feedback and core-loop reliability
 
@@ -40,7 +53,7 @@ Open `http://127.0.0.1:8000/` directly. Stop the old frontend and backend proces
 
 ### Update an existing Render Blueprint
 
-The default `render.yaml` already contains `ACCOUNT_MODE: multi` as an environment-variable entry. Open the deployed web service in the Render Dashboard, choose Environment, and set the key `ACCOUNT_MODE` to the value `multi`. Save and deploy. Keep the matching YAML entry in your existing Blueprint; do not replace your full service definition or create a second service just to change the value. Push the V11.4 code update to your existing GitHub branch and let auto-deploy run (or choose Manual Deploy > Deploy latest commit). Test `/health` on the actual deployed URL in a private browsing window: expect version `11.4`, `account_mode: multi`, `guest: true`. Then open `/guest`. If the old browser login dialog still appears, check that the latest commit is deployed and the running service has the intended environment variable. See https://render.com/docs/configure-environment-variables . Do not put API keys, invite tokens, local DB files or `.env` in Git. Keep the existing private storage path unchanged.
+The default `render.yaml` already contains `ACCOUNT_MODE: multi` as an environment-variable entry. Open the deployed web service in the Render Dashboard, choose Environment, and set the key `ACCOUNT_MODE` to the value `multi`. Save and deploy. Keep the matching YAML entry in your existing Blueprint; do not replace your full service definition or create a second service just to change the value. Push the V11.5 code update to your existing GitHub branch and let auto-deploy run (or choose Manual Deploy > Deploy latest commit). Test `/health` on the actual deployed URL in a private browsing window: expect version `11.5`, `account_mode: multi`, `guest: true`. Then open `/guest`. If the old browser login dialog still appears, check that the latest commit is deployed and the running service has the intended environment variable. See https://render.com/docs/configure-environment-variables . Do not put API keys, invite tokens, local DB files or `.env` in Git. Keep the existing private storage path unchanged.
 
 Use the free Blueprint only as a disposable demo. Accounts, datasets and other SQLite data under `/tmp` may disappear after a restart or redeploy. Real users need durable storage, backups and recovery tests before launch.
 
@@ -48,7 +61,7 @@ Use the free Blueprint only as a disposable demo. Accounts, datasets and other S
 
 In multi-account mode, `/` now opens the calculator directly. The header has a visible **Sign in** link; `/signin` has **Continue as guest**. Guests can use the calculator, charts, public catalog, comparison, local decision shortlist, routing simulation and local exports. Draft scenarios are stored on the current browser only. Live inference, AI briefs, private datasets, server saves, benchmark history and account billing remain authenticated and invite-only. Guest requests to protected APIs are rejected by the server. No shared guest database or inference quota is created. Sign-in does not automatically migrate a guest scenario into a private account; export the guest scenario first if needed. Local non-account mode and separately configured Basic Auth mode are unchanged. This upgrade does not deploy a cloud server.
 
-V11.2 adds an explicit `/guest` link above the login form, a no-cache redirect, versioned guest assets and a startup banner reporting the active account mode and SQLite folder. Use `ACCOUNT_MODE=multi` in `backend/.env` (or in the hosting environment) for guest access and optional accounts; the old private password mode remains intentionally protected. Existing SQLite paths are not changed. Stop old servers, launch `python run.py` from the updated project, and open `http://127.0.0.1:8000/guest`. The current guest health response reports version `11.4`. If changing install folders, keep the original private storage path or migrate the database files with the server stopped.
+V11.2 adds an explicit `/guest` link above the login form, a no-cache redirect, versioned guest assets and a startup banner reporting the active account mode and SQLite folder. Use `ACCOUNT_MODE=multi` in `backend/.env` (or in the hosting environment) for guest access and optional accounts; the old private password mode remains intentionally protected. Existing SQLite paths are not changed. Stop old servers, launch `python run.py` from the updated project, and open `http://127.0.0.1:8000/guest`. The current guest health response reports version `11.5`. If changing install folders, keep the original private storage path or migrate the database files with the server stopped.
 
 ## 2. Try isolated accounts locally
 

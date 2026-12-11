@@ -65,7 +65,7 @@ try {
   const runtimeErrors = [];
   page.on('pageerror', error => runtimeErrors.push(error.message));
   await page.goto(base);
-  await page.locator('#tour-skip').click();
+  await page.locator('#welcome-dismiss').click();
   await page.locator('#candidate-rows tr').first().waitFor();
   assert.equal(await page.locator('#candidate-rows tr').count(), 4, 'four example candidates');
   assert.match(await page.locator('#recommendation-content').innerText(), /Atlas/, 'Atlas wins the default sample scenario');
