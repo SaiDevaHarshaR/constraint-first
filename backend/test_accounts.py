@@ -30,7 +30,7 @@ class AccountsTests(unittest.TestCase):
         self.assertIn('id="guest-signin" class=',page.text)
         self.assertNotIn('name="workspace-id"',page.text)
         self.assertIn('Continue as guest',self.a.get('/signin').text)
-        self.assertEqual(self.a.get('/health').json(),{'status':'running','guest':True,'key_configured':False})
+        self.assertEqual(self.a.get('/health').json(),{'status':'running','version':'11.2','account_mode':'multi','guest':True,'key_configured':False})
         for path in ['/style.css','/lab.css','/account.css','/app.js','/lab.js','/charts.js','/engine/index.js','/data/models.js','/data/public-evidence.json']:
             self.assertEqual(self.a.get(path).status_code,200,path)
         async def fake_catalog(): return [{'id':'test/model:free'}]
@@ -44,6 +44,21 @@ class AccountsTests(unittest.TestCase):
         self.assertNotIn('name="workspace-mode"',self.a.get('/').text)
         self.assertEqual(self.a.post('/account/logout').status_code,200)
         self.assertIn('name="workspace-mode"',self.a.get('/').text)
+    def test_guest_entry_with_old_password_setting(self):
+        with patch.dict(os.environ,{'WORKSPACE_PASSWORD':'old-private-password'}):
+            sign_in=self.a.get('/signin')
+            self.assertEqual(sign_in.status_code,200)
+            self.assertIn('href="/guest"',sign_in.text)
+            self.assertLess(sign_in.text.index('Continue as guest'),sign_in.text.index('<form id="signin-form">'))
+            response=self.a.get('/guest',follow_redirects=False)
+            self.assertEqual(response.status_code,303)
+            self.assertEqual(response.headers['location'],'/')
+            self.assertIn('no-store',response.headers['cache-control'])
+            page=self.a.get('/guest')
+            self.assertEqual(page.status_code,200)
+            self.assertIn('name="workspace-mode" content="guest"',page.text)
+            self.assertEqual(self.a.get('/account/workspace').status_code,401)
+            self.assertEqual(self.a.post('/compare',json={}).status_code,401)
     def test_single_use_invite_and_bad_password(self):
         invite=self.add(self.a,'alpha');r=self.b.post('/account/register',json={'username':'beta','password':'testing-password-123','invite':invite});self.assertEqual(r.status_code,400)
         r=self.b.post('/account/login',json={'username':'alpha','password':'wrong-password-123'});self.assertEqual(r.status_code,401)

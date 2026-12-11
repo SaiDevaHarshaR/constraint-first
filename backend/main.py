@@ -27,7 +27,7 @@ async def lifespan(app):
     await manager.shutdown()
 
 
-app = FastAPI(title='Constraint First API', version='11.0', lifespan=lifespan)
+app = FastAPI(title='Constraint First API', version='11.2', lifespan=lifespan)
 app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
@@ -61,8 +61,8 @@ async def sqlite_error(request: Request, error: sqlite3.Error):
 @app.get('/health')
 async def health(request: Request):
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','guest':True,'key_configured':False}
-    return {'status': 'running', 'version': '11.0', 'free_only': True,
+        return {'status':'running','version':'11.2','account_mode':'multi','guest':True,'key_configured':False}
+    return {'status': 'running', 'version': '11.2', 'free_only': True,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy()}
 
@@ -168,7 +168,7 @@ async def workspace_guard(request: Request, call_next):
     user=None
     if multi:
         user=await run_in_threadpool(accounts.user_for,request.cookies.get(accounts.COOKIE))
-        public = (request.method in ('GET','HEAD') and (path in ('/','/signin','/health','/models','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register'))
+        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register'))
         if not user and not public:
             return JSONResponse({'detail':{'code':'account_required','message':'Sign in to use live AI or private workspace features.','hint':'The calculator and public model comparison remain available as a guest.'}},status_code=401,headers={'Cache-Control':'no-store'})
         if path in ('/account/login','/account/register'):
@@ -251,6 +251,12 @@ async def route_live(request: LiveRoute):
 @app.get('/prices/changes')
 def pricing_history():
     return {'changes':price_changes(),'note':'Changes between successful catalog refreshes; not continuous monitoring.'}
+
+@app.get('/guest',include_in_schema=False)
+def guest_entry():
+    # A normal navigation, independent of form validation or JavaScript.
+    # Multi-account middleware still denies private APIs to anonymous users.
+    return RedirectResponse('/',status_code=303,headers={'Cache-Control':'no-store'})
 
 @app.get('/signin',include_in_schema=False)
 def signin(request:Request):
