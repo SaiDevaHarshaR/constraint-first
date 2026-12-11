@@ -22,7 +22,7 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
     { title: 'Ready to explore?', copy: 'Try a workload with the demo data, or remove the examples and load real models. The Help button is always available to replay this walkthrough, understand the terminology and jump to any workspace.', extra: 'Start with the calculator. No paid inference is needed for the tour.' }
   ];
   let step = 0, target = null, revision = 0, lastFocused = null;
-  const markSeen = () => { try { localStorage.setItem(TOUR_KEY, 'seen'); } catch {} };
+  const markSeen = () => { try { localStorage.setItem(TOUR_KEY, 'seen'); } catch {} $('welcome-tip').hidden=true; };
   const hasSeen = () => { try { return localStorage.getItem(TOUR_KEY) === 'seen'; } catch { return false; } };
   const clamp = (x, min, max) => Math.max(min, Math.min(x, Math.max(min, max)));
   const motion = () => document.documentElement.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -65,7 +65,7 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
     if (current.view === 'select' && current.selector && matchMedia('(max-width: 760px)').matches) {
       // The mobile layout collapses the constraint inputs by default.
       document.body.classList.remove('constraints-collapsed');
-      $('constraints-toggle').setAttribute('aria-expanded', 'true');
+      $('constraints-toggle').setAttribute('aria-expanded', 'true'); $('constraints-toggle-text').textContent='Hide constraints';
     }
     target = current.selector ? document.querySelector(current.selector) : null;
     $('tour-step').textContent = step === 0 ? 'WELCOME / CONSTRAINT FIRST' : step === steps.length - 1 ? 'YOU ARE READY' : `STEP ${step} / ${steps.length - 2}`;
@@ -115,6 +115,7 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
   dialog.addEventListener('close', markSeen);
   window.addEventListener('resize', setPosition);
   window.addEventListener('scroll', setPosition, { passive: true, capture: true });
-  // Do not force the user through a tour. One initial welcome, then Help is always available.
-  if (!hasSeen() && !document.querySelector('dialog[open]')) start();
+  // First-visit onboarding is opt-in and never blocks the calculator.
+  $('welcome-tip').hidden=hasSeen();
+  $('welcome-tour').onclick=start; $('welcome-dismiss').onclick=markSeen;
 }

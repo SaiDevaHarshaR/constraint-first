@@ -1,4 +1,4 @@
-"""Chromium checks for the V11.3 guest guide. Catalog response is mocked."""
+"""Chromium checks for the V11.4 guest guide. Catalog response is mocked."""
 import json, os, socket, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as store:
                 elif r.request.url.startswith(base+'/'):r.continue_()
                 else:r.abort()
             page.route('**/*',route)
-            page.goto(base);page.locator('#tour-dialog').wait_for(state='visible');page.locator('#tour-next').click()
+            page.goto(base);page.locator('#welcome-tip').wait_for(state='visible');assert not page.locator('#tour-dialog').is_visible();page.locator('#welcome-tour').click();page.locator('#tour-dialog').wait_for(state='visible');page.locator('#tour-next').click()
             assert 'practice models' in page.locator('#tour-title').inner_text()
             page.locator('#tour-spotlight').wait_for(state='visible')
             preview=Path(os.getenv('UI_QA_OUTPUT',str(ROOT/'qa-previews')));preview.mkdir(exist_ok=True,parents=True)

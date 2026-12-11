@@ -27,7 +27,7 @@ async def lifespan(app):
     await manager.shutdown()
 
 
-app = FastAPI(title='Constraint First API', version='11.3', lifespan=lifespan)
+app = FastAPI(title='Constraint First API', version='11.4', lifespan=lifespan)
 app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
@@ -61,8 +61,8 @@ async def sqlite_error(request: Request, error: sqlite3.Error):
 @app.get('/health')
 async def health(request: Request):
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','version':'11.3','account_mode':'multi','guest':True,'key_configured':False}
-    return {'status': 'running', 'version': '11.3', 'free_only': True,
+        return {'status':'running','version':'11.4','account_mode':'multi','guest':True,'key_configured':False}
+    return {'status': 'running', 'version': '11.4', 'free_only': True,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy()}
 

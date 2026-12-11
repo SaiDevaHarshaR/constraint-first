@@ -1,0 +1,24 @@
+/* Actual SVG renderer in a minimal DOM double; geometry/events, not rendered pixels. */
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import { runCalculator } from '../engine/index.js';
+import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS as C, DEFAULT_WORKLOAD as W } from '../data/models.js';
+const helper=fs.readFileSync(new URL('./ui-lab-dom.mjs',import.meta.url),'utf8');
+const context=vm.createContext({console});
+vm.runInContext(helper.slice(helper.indexOf('const decode ='),helper.indexOf("const root=new Element('body')")),context);
+const create=tag=>vm.runInContext('new Element('+JSON.stringify(tag)+')',context);
+const host=create('div');host.isConnected=true;host.getBoundingClientRect=()=>({width:600,height:300,left:0,top:0});
+const head=create('head');const root=create('html');const queue=[];const picked=[];
+Object.assign(context,{document:{head,documentElement:root,getElementById:()=>null,createElement:create,createElementNS:(_,tag)=>create(tag)},ResizeObserver:class{observe(){}},MutationObserver:class{observe(){}},requestAnimationFrame:fn=>(queue.push(fn),queue.length),host,pick:id=>picked.push(id)});
+const src=fs.readFileSync(new URL('../charts.js',import.meta.url),'utf8').replace('export class TradeoffChart','class TradeoffChart');vm.runInContext(src,context);
+const chart=vm.runInContext('new TradeoffChart(host,{onSelect:pick})',context);
+const flush=()=>{while(queue.length)queue.shift()();};
+const boundary=key=>chart.background.querySelectorAll('line').find(e=>e.getAttribute('data-limit')===key);
+const update=constraints=>{const r=runCalculator(SAMPLE_MODELS,constraints,W);chart.update({evaluatedModels:r.evaluatedModels,paretoFrontier:r.paretoFrontier,constraints,selectedId:r.rankedModels[0]?.model.id||null,mode:'cost-quality'});flush();};
+update(C);assert.equal(boundary('budget').getAttribute('data-value'),'100');const oldX=Number(boundary('budget').getAttribute('x1'));assert.match(chart.background.textContent,/Budget \$100/);
+update({...C,budget:40});assert.equal(boundary('budget').getAttribute('data-value'),'40');assert.ok(Number(boundary('budget').getAttribute('x1'))<oldX);assert.match(chart.background.textContent,/Budget \$40/);assert.equal(chart.points.get('demo/nova').getAttribute('aria-pressed'),'true');assert.match(chart.points.get('demo/atlas').className,/is-rejected/);
+chart.points.get('demo/atlas').dispatchEvent({type:'click',stopPropagation(){}});assert.deepEqual(picked,['demo/atlas']);
+chart.update({mode:'latency-quality'});flush();assert.equal(boundary('maxLatency').getAttribute('data-value'),'5');chart.update({mode:'cost-latency'});flush();assert.equal(boundary('budget').getAttribute('data-value'),'40');chart.update({mode:'3d'});flush();assert.equal(chart.points.size,4);
+chart.update({evaluatedModels:[],paretoFrontier:[],constraints:{},selectedId:null,mode:'cost-quality'});flush();assert.equal(chart.points.size,0);assert.equal(boundary('budget'),undefined);
+console.log('PASS: actual SVG renderer (DOM double), live budget line position/value, point status, selection callback, chart modes, invalid-state clearing.');

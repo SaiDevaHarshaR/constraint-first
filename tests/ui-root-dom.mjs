@@ -5,9 +5,10 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import * as engine from '../engine/index.js';
 import * as data from '../data/models.js';
+import * as ui from '../engine/ui-state.js';
 
 const helper = fs.readFileSync(new URL('./ui-lab-dom.mjs', import.meta.url), 'utf8');
-const context = vm.createContext({ console, URL, Blob, structuredClone, Intl, Date, Math, ...engine, ...data });
+const context = vm.createContext({ console, URL, Blob, structuredClone, Intl, Date, Math, ...engine, ...data, ...ui });
 vm.runInContext(helper.slice(helper.indexOf('const decode ='), helper.indexOf("const root=new Element('body')")), context);
 vm.runInContext(`
   const basicMatches=Element.prototype.matches;
@@ -51,7 +52,8 @@ assert.equal(chartUpdates.at(-1).mode,'cost-quality');
 assert.equal(context.labOptions.getEvidence().candidates.length,4);
 await $('theme-toggle').click();assert.equal(html.dataset.theme,'light');assert.equal(storage.get('constraint.theme.v9'),'light');
 await $('theme-toggle').click();assert.equal(html.dataset.theme,'dark');
-$('budget').value='1';change('budget');await tick();assert.match($('recommendation-content').textContent,/No model with complete evidence/);assert.equal($('rejected-details').hidden,false);
+$('budget').value='40';change('budget');assert.match($('recommendation-content').textContent,/Nova/);assert.doesNotMatch($('recommendation-content').querySelector('.recommendation-title').textContent,/Atlas/);assert.equal(chartUpdates.at(-1).constraints.budget,40);assert.equal(chartUpdates.at(-1).selectedId,'demo/nova');
+$('budget').value='1';change('budget');await tick();assert.match($('recommendation-content').textContent,/No models meet all hard limits/);assert.equal($('rejected-details').hidden,false);
 $('budget').value='';change('budget');await tick();assert.equal($('input-errors').hidden,false);assert.equal($('candidate-rows').children.length,0);assert.match($('recommendation-content').textContent,/Correct your inputs/);assert.throws(()=>context.labOptions.getEvidence());
 $('budget').value='100';change('budget');await tick();assert.equal($('input-errors').hidden,true);assert.equal($('candidate-rows').children.length,4);
 await $('add-model').click();assert.equal($('model-dialog').open,true);
@@ -79,3 +81,15 @@ assert.equal($('candidate-rows').querySelectorAll('.guide-demo-tag').length,4);
 await $('remove-demos').click();assert.equal($('candidate-rows').children.length,1);assert.match($('candidate-rows').textContent,/QA <script>model/);assert.equal(JSON.parse(storage.get('constraint.workspace.v9')).models.length,1);assert.equal($('restore-demos').hidden,false);
 await $('restore-demos').click();assert.equal($('candidate-rows').children.length,5);assert.equal($('restore-demos').hidden,true);assert.equal(JSON.parse(storage.get('constraint.workspace.v9')).models.filter(m=>m.demo).length,4);
 console.log('PASS (DOM double): demo labels, removal, restoration, preservation of custom model, and local persistence.');
+
+// V11.4 feedback regressions: use the exact original demo catalog and actual handlers.
+run('models=structuredClone(SAMPLE_MODELS); comparison.clear(); inspectionActive=false; writeInputs(DEFAULT_CONSTRAINTS,DEFAULT_WORKLOAD); setPriorityPreset("balanced"); $("ranking-mode").value="balanced"; analyze()');
+$('budget').value='40';change('budget');const updateCount=chartUpdates.length;$('calculator-form').dispatchEvent({type:'change',target:$('budget')});assert.equal(chartUpdates.length,updateCount,'duplicate blur does not replace results');
+assert.match($('recommendation-content').querySelector('.recommendation-title').textContent,/Nova/);
+run('selectModel("demo/atlas")');assert.match($('recommendation-content').querySelector('.inspection-main').textContent,/Outside your hard limits/);assert.match($('recommendation-content').querySelector('.top-fit-summary').textContent,/Nova/);
+$('budget').value='1';change('budget');assert.match($('recommendation-content').textContent,/No models meet all hard limits/);assert.match($('recommendation-content').textContent,/Raise monthly budget to \$28/);await $('recommendation-content').querySelector('.relaxation-option').querySelector('button').click();assert.equal($('budget').value,'28');assert.match($('recommendation-content').querySelector('.recommendation-title').textContent,/Nova/);
+await $('apply-support-example').click();assert.equal($('inputTokens').value,'15000000');assert.equal($('outputTokens').value,'5000000');assert.equal($('avgRespTokens').value,'100');
+$('ranking-mode').value='quality';change('ranking-mode');assert.equal($('weight-quality-value').textContent,'75%');$('weight-cost').value='50';change('weight-cost');assert.equal($('ranking-mode').value,'custom');assert.equal(JSON.parse(storage.get('constraint.workspace.v9')).priorityValues.cost,50);
+run('editModel(models[0])');$('model-quality').value='93';submit('model-form');assert.match($('candidate-rows').children[0].textContent,/Modified demo/);run('editModel(models[0])');$('model-quality').value='92';submit('model-form');assert.equal($('candidate-rows').children[0].querySelector('.modified-demo'),null);
+run('comparison.clear(); renderCompare()');assert.match($('comparison-content').textContent,/Your comparison starts here/);const choose=$('comparison-content').querySelectorAll('button').find(x=>x.textContent==='Select 2 from workspace');await choose.click();assert.equal($('comparison-count').textContent,'2 / 6 selected');
+console.log('PASS (DOM double): V11.4 live recalculation without duplicate blur render, rejected-model inspection, no-match apply, realistic workload example, normalized custom weights, modified-demo labels and actionable comparison empty state.');

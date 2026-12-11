@@ -46,7 +46,7 @@ await tick();
 assert.equal($('eval-dataset').disabled,true);assert.match($('eval-dataset').textContent,/No saved datasets/);assert.equal($('eval-run').disabled,true);
 $('eval-json').value='What is the capital of France?';await $('eval-import').click();assert.match($('eval-import-status').textContent,/Question fields/);assert(!$('eval-import-status').textContent.includes('Unexpected token'));
 await $('eval-example').click();assert.equal($('eval-cases').children.length,2);await $('eval-save').click();assert.equal($('eval-dataset').value,'dataset-1');assert.equal($('eval-dataset').disabled,false);
-await lab.refreshCatalog();assert.equal($('lab-models').querySelectorAll('input').length,2);assert(!$('lab-models').textContent.includes('Paid listing'));
+assert.match($('lab-results').textContent,/Your first experiment/);await $('lab-results').querySelector('button').click();assert.match($('lab-prompt').value,/Python function/);assert.match($('lab-models').textContent,/Find your first live model/);await $('lab-models').querySelector('button').click();assert.equal($('lab-models').querySelectorAll('input').length,2);assert(!$('lab-models').textContent.includes('Paid listing'));
 await lab.openWithModel({id:'demo/atlas',name:'Atlas',demo:true});assert.match($('lab-status').textContent,/illustrative calculator model/);assert.equal($('lab-run').disabled,true);
 await lab.openWithModel(models[0]);assert.match($('lab-run').textContent,/Run prompt/);assert.equal($('eval-run').disabled,false);
 $('lab-prompt').value='Explain DNS.';

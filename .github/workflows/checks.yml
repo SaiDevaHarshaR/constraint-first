@@ -14,7 +14,7 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: npm test
       - run: python tests/qa_static.py
-      - run: node tests/ui-root-dom.mjs && node tests/ui-lab-dom.mjs
+      - run: node tests/ui-root-dom.mjs && node tests/ui-lab-dom.mjs && node tests/chart-dom.mjs
       - run: cd backend && python -m unittest discover -p 'test_*.py'
         env:
           DAILY_CALL_LIMIT: '1000'
