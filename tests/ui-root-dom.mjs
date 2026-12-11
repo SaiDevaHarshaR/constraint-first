@@ -74,3 +74,8 @@ for(const view of ['playground','evaluations','select']){run('navigate('+JSON.st
 await $('motion-toggle').click();assert.equal(html.dataset.motion,'off');assert.equal($('motion-toggle').getAttribute('aria-pressed'),'false');
 console.log('PASS (DOM double): startup/default recommendation, both themes, persisted values, invalid input clearing, no-match handling, model add/edit/remove and unknowns, text safety, comparison, JSON/CSV export, chart tabs, submit completion, four-view navigation and motion toggle.');
 console.log('Chart rendering and all visual layout require a real browser; the chart was stubbed in this handler test.');
+
+assert.equal($('candidate-rows').querySelectorAll('.guide-demo-tag').length,4);
+await $('remove-demos').click();assert.equal($('candidate-rows').children.length,1);assert.match($('candidate-rows').textContent,/QA <script>model/);assert.equal(JSON.parse(storage.get('constraint.workspace.v9')).models.length,1);assert.equal($('restore-demos').hidden,false);
+await $('restore-demos').click();assert.equal($('candidate-rows').children.length,5);assert.equal($('restore-demos').hidden,true);assert.equal(JSON.parse(storage.get('constraint.workspace.v9')).models.filter(m=>m.demo).length,4);
+console.log('PASS (DOM double): demo labels, removal, restoration, preservation of custom model, and local persistence.');
