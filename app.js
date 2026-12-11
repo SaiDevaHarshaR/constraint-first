@@ -1,7 +1,7 @@
 import { runCalculator, validateModel, DEFAULT_WEIGHTS } from './engine/index.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
 import { TradeoffChart } from './charts.js';
-import { initLab } from './lab.js?v=11.1';
+import { initLab } from './lab.js?v=11.2';
 
 const $ = id => document.getElementById(id);
 const finite = value => typeof value === 'number' && Number.isFinite(value);

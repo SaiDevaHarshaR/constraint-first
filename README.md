@@ -17,9 +17,11 @@ Copy-Item backend\.env.example backend\.env
 
 Open `http://127.0.0.1:8000/` directly. Stop the old frontend and backend processes first, particularly anything using port 8000. FastAPI serves every UI file and API on one origin. Do **not** run the old `serve_frontend.py` or expose the project root with a general-purpose static server. The default local mode allows calculator use without an account and without an inference key. Add an eligible, configured OpenRouter key to `backend/.env` privately only when ready to test inference; never commit it. Keep provider-specific data sharing and free-tier limits in mind; use synthetic prompts only.
 
-## V11.1: Optional sign-in
+## V11.2: Optional sign-in and troubleshooting
 
 In multi-account mode, `/` now opens the calculator directly. The header has a visible **Sign in** link; `/signin` has **Continue as guest**. Guests can use the calculator, charts, public catalog, comparison, local decision shortlist, routing simulation and local exports. Draft scenarios are stored on the current browser only. Live inference, AI briefs, private datasets, server saves, benchmark history and account billing remain authenticated and invite-only. Guest requests to protected APIs are rejected by the server. No shared guest database or inference quota is created. Sign-in does not automatically migrate a guest scenario into a private account; export the guest scenario first if needed. Local non-account mode and separately configured Basic Auth mode are unchanged. This upgrade does not deploy a cloud server.
+
+V11.2 adds an explicit `/guest` link above the login form, a no-cache redirect, versioned guest assets and a startup banner reporting the active account mode and SQLite folder. Use `ACCOUNT_MODE=multi` in `backend/.env` (or in the hosting environment) for guest access and optional accounts; the old private password mode remains intentionally protected. Existing SQLite paths are not changed. Stop old servers, launch `python run.py` from the updated project, and open `http://127.0.0.1:8000/guest`. The guest health response reports version `11.2`. If changing install folders, keep the original private storage path or migrate the database files with the server stopped.
 
 ## 2. Try isolated accounts locally
 
