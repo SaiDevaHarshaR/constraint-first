@@ -1,8 +1,9 @@
 import { runCalculator, validateModel, DEFAULT_WEIGHTS } from './engine/index.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
-import { TradeoffChart } from './charts.js?v=11.3';
-import { mountOnboarding } from './assets/onboarding.js?v=11.3';
-import { initLab } from './lab.js?v=11.3';
+import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=11.4';
+import { TradeoffChart } from './charts.js?v=11.4';
+import { mountOnboarding } from './assets/onboarding.js?v=11.4';
+import { initLab } from './lab.js?v=11.4';
 
 const $ = id => document.getElementById(id);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -24,14 +25,14 @@ let models = Array.isArray(saved?.models) && saved.models.length <= 100 && saved
 let comparison = new Set(Array.isArray(saved?.comparison) ? saved.comparison.filter(id => models.some(m => m.id === id)).slice(0, 6) : models.slice(0, 2).map(m => m.id));
 let selectedId = models.some(m => m.id === saved?.selectedId) ? saved.selectedId : null;
 let constraints = { ...DEFAULT_CONSTRAINTS }, workload = { ...DEFAULT_WORKLOAD }, weights = DEFAULT_WEIGHTS;
-let analysis = null, currentView = 'select', chartMode = 'cost-quality', catalog = [], catalogFilter = 'workspace', calculatorTimer, toastTimer, lab;
+let analysis = null, currentView = 'select', chartMode = 'cost-quality', catalog = [], catalogFilter = 'workspace', toastTimer, lab;
 let apiBase = location.port === '5500' || !location.origin || location.origin === 'null' ? (readTextStorage('constraint.api.v9') || 'http://localhost:8000') : location.origin;
-let restoring = false;
+let restoring = false, inspectionActive = false, lastInputSignature = null;
 
 function readStorage(key) { try { return JSON.parse((accountId && key===STORAGE ? sessionStorage : localStorage).getItem(key)); } catch { return null; } }
 function readTextStorage(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function storeText(key, value) { try { (accountId && key===STORAGE ? sessionStorage : localStorage).setItem(key, value); return true; } catch { return false; } }
-function saveWorkspace() { storeText(STORAGE, JSON.stringify({ models, comparison: [...comparison], selectedId, constraints, workload, priority: $('ranking-mode').value, scenario: $('scenario').value })); }
+function saveWorkspace() { storeText(STORAGE, JSON.stringify({ models, comparison: [...comparison], selectedId, constraints, workload, priority: $('ranking-mode').value, priorityValues: readPriorityValues(), scenario: $('scenario').value })); }
 function toast(message) { clearTimeout(toastTimer); $('toast').textContent = message; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5200); }
 function announceChange() { window.dispatchEvent(new CustomEvent('constraint:statechange', { detail: { valid: analysis?.success === true, models: models.length } })); }
 
@@ -74,16 +75,21 @@ $('api-base').addEventListener('input', () => $('api-base').setCustomValidity(''
 for (const id of ['methodology-open', 'chart-info']) $(id).onclick = () => openDialog('methodology-dialog');
 $('export-open').onclick = () => { if (!analysis?.success) return toast('Correct the calculator inputs before exporting.'); openDialog('export-dialog'); };
 
+function readPriorityValues() { return Object.fromEntries(PRIORITY_KEYS.map(key => [key, $('weight-' + key).valueAsNumber])); }
+function writePriorityValues(values) { for (const key of PRIORITY_KEYS) $('weight-' + key).value = values[key]; }
+function setPriorityPreset(preset) { writePriorityValues(Object.fromEntries(PRIORITY_KEYS.map(key => [key, Math.round((WEIGHTS[preset] || DEFAULT_WEIGHTS)[key] * 100)]))); }
 function readInputs() {
   constraints = { budget: $('budget').valueAsNumber, minQuality: $('quality').valueAsNumber, maxLatency: $('maxLatency').valueAsNumber, requiredContext: $('requiredContext').valueAsNumber, requiresOpenWeights: $('requireOpenWeights').checked };
   workload = { inputTokens: $('inputTokens').valueAsNumber, outputTokens: $('outputTokens').valueAsNumber, avgResponseTokens: $('avgRespTokens').valueAsNumber };
-  weights = WEIGHTS[$('ranking-mode').value] || DEFAULT_WEIGHTS;
+  weights = normalizePriorities(readPriorityValues());
+  for (const key of PRIORITY_KEYS) { $('weight-' + key + '-value').textContent = number(weights[key] * 100) + '%'; $('weight-' + key).style.setProperty('--range-progress', $('weight-' + key).value + '%'); }
+  $('mobile-constraint-summary').textContent = `${money(constraints.budget)} / mo · Q ≥ ${number(constraints.minQuality)} · ≤ ${seconds(constraints.maxLatency)}`;
   $('quality-value').replaceChildren(document.createTextNode(number(constraints.minQuality) + ' '), node('span', '/ 100'));
   $('quality').style.setProperty('--range-progress', constraints.minQuality + '%');
   $('workload-summary').textContent = compact(workload.inputTokens) + ' input · ' + compact(workload.outputTokens) + ' output';
 }
 function writeInputs(c, w) {
-  restoring = true;
+  restoring = true; inspectionActive = false;
   for (const [id, key] of Object.entries({ budget: 'budget', quality: 'minQuality', maxLatency: 'maxLatency', requiredContext: 'requiredContext' })) $(id).value = c[key];
   $('requireOpenWeights').checked = c.requiresOpenWeights;
   for (const [id, key] of Object.entries({ inputTokens: 'inputTokens', outputTokens: 'outputTokens', avgRespTokens: 'avgResponseTokens' })) $(id).value = w[key];
@@ -91,20 +97,40 @@ function writeInputs(c, w) {
 }
 if (saved?.constraints && saved?.workload && runCalculator([], saved.constraints, saved.workload).success) {
   writeInputs(saved.constraints, saved.workload);
-  if (WEIGHTS[saved.priority]) $('ranking-mode').value = saved.priority;
+  if (saved.priority === 'custom' && PRIORITY_KEYS.every(key => Number.isInteger(saved.priorityValues?.[key]) && saved.priorityValues[key] >= 0 && saved.priorityValues[key] <= 100) && PRIORITY_KEYS.some(key => saved.priorityValues[key] > 0)) { $('ranking-mode').value = 'custom'; writePriorityValues(saved.priorityValues); } else if (WEIGHTS[saved.priority]) { $('ranking-mode').value = saved.priority; setPriorityPreset(saved.priority); }
   if (['support', 'coding', 'research', 'custom'].includes(saved.scenario)) $('scenario').value = saved.scenario;
 }
-function queueAnalysis() { if (restoring) return; $('scenario').value = 'custom'; clearTimeout(calculatorTimer); readInputs(); calculatorTimer = setTimeout(analyze, 100); }
+// One synchronous calculation per actual input edit; chart draws the same snapshot on the next frame.
+function inputSignature() { return JSON.stringify([...['budget','quality','maxLatency','requiredContext','inputTokens','outputTokens','avgRespTokens','ranking-mode',...PRIORITY_KEYS.map(key=>'weight-'+key)].map(id=>$(id).value),$('requireOpenWeights').checked]); }
+function queueAnalysis(event) {
+  // Number fields also emit change on blur. Do not destroy freshly rendered clickable results twice.
+  if (restoring || inputSignature() === lastInputSignature) return;
+  const id = event?.target?.id;
+  if (id === 'ranking-mode' && WEIGHTS[$('ranking-mode').value]) setPriorityPreset($('ranking-mode').value);
+  if (PRIORITY_KEYS.some(key => id === 'weight-' + key)) $('ranking-mode').value = 'custom';
+  $('scenario').value = 'custom'; inspectionActive = false; analyze();
+}
 $('calculator-form').addEventListener('input', queueAnalysis);
 $('calculator-form').addEventListener('change', queueAnalysis);
-$('calculator-form').addEventListener('submit', event => { event.preventDefault(); clearTimeout(calculatorTimer); const control = $('run-analysis'); control.disabled = true; control.replaceChildren(node('span', undefined, 'spinner'), node('span', 'Analyzing')); requestAnimationFrame(() => requestAnimationFrame(() => { analyze(); control.disabled = false; control.replaceChildren(icon('play'), node('span', 'Run analysis')); $('workspace-status').textContent = analysis.success ? 'Analysis updated · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Check your inputs'; })); });
+$('calculator-form').addEventListener('submit', event => { event.preventDefault(); inspectionActive = false; analyze(); });
+$('apply-support-example').onclick = () => { writeInputs({...DEFAULT_CONSTRAINTS}, {inputTokens:15000000,outputTokens:5000000,avgResponseTokens:100}); $('scenario').value='custom'; inspectionActive=false; $('workload-detail').open=true; analyze(); toast('Example applied: 50,000 messages per month.'); };
 $('scenario').addEventListener('change', () => {
   const preset = $('scenario').value;
   if (preset === 'custom') return;
   const presets = { support: { c: DEFAULT_CONSTRAINTS, w: DEFAULT_WORKLOAD }, coding: { c: { budget: 100, minQuality: 90, maxLatency: 12, requiredContext: 64000, requiresOpenWeights: false }, w: { inputTokens: 6000000, outputTokens: 2000000, avgResponseTokens: 500 } }, research: { c: { budget: 200, minQuality: 90, maxLatency: 20, requiredContext: 128000, requiresOpenWeights: false }, w: { inputTokens: 25000000, outputTokens: 3000000, avgResponseTokens: 800 } } };
-  writeInputs(presets[preset].c, presets[preset].w); analyze();
+  writeInputs(presets[preset].c, presets[preset].w); inspectionActive = false; analyze();
 });
-function selectModel(id) { if (!models.some(model => model.id === id)) return; selectedId = id; chart.update({ selectedId }); renderCandidates(); renderRecommendation(); saveWorkspace(); }
+function selectModel(id) {
+  if (!analysis?.success || !models.some(model => model.id === id)) return;
+  inspectionActive = true; selectedId = id; chart.update({ selectedId }); renderCandidates(); renderRecommendation();
+  const row = $('candidate-rows').children; for (const tr of row) if (tr.dataset.modelId === id) tr.classList.add('selection-pulse');
+  $('recommendation-content').classList.remove('selection-pulse'); void $('recommendation-content').offsetWidth; $('recommendation-content').classList.add('selection-pulse');
+  saveWorkspace();
+}
+function followRecommendation() { inspectionActive = false; analyze(); }
+function demoLabel(model) { return isModifiedDemo(model, SAMPLE_MODELS) ? 'Modified demo' : 'Demo'; }
+function demoTag(model) { const tag = node('span', demoLabel(model), 'guide-demo-tag' + (isModifiedDemo(model, SAMPLE_MODELS) ? ' modified-demo' : '')); tag.title = isModifiedDemo(model, SAMPLE_MODELS) ? 'You modified this demo model. These are still fictional metrics.' : 'Fictional model; invented metrics.'; return tag; }
+
 const chart = new TradeoffChart($('chart-host'), { onSelect: selectModel });
 document.querySelectorAll('[data-mode]').forEach(control => {
   control.addEventListener('click', () => { chartMode = control.dataset.mode; document.querySelectorAll('[data-mode]').forEach(tab => { tab.classList.toggle('active', tab === control); tab.setAttribute('aria-selected', String(tab === control)); }); chart.update({ mode: chartMode }); });
@@ -112,18 +138,21 @@ document.querySelectorAll('[data-mode]').forEach(control => {
 });
 
 function analyze() {
-  readInputs();
+  readInputs(); lastInputSignature = inputSignature();
   updateDemoNotice();
   analysis = runCalculator(models, constraints, workload, weights);
   $('input-errors').hidden = analysis.success;
   $('input-errors').textContent = analysis.success ? '' : analysis.errors.join('\n');
+  $('workspace-status').textContent = analysis.success ? 'Analysis updated · Live' : 'Check your inputs';
+  $('live-update-status').textContent = analysis.success ? `Up to date · ${money(constraints.budget)} budget` : 'Waiting for valid inputs';
+  $('live-update-status').dataset.state = analysis.success ? 'ready' : 'invalid';
   if (!analysis.success) {
     $('candidate-rows').replaceChildren(); $('candidate-empty').hidden = false; $('candidate-empty').textContent = 'Correct the highlighted inputs to update your results.'; $('candidate-count').textContent = 'Check inputs'; $('rejected-details').hidden = true; $('analysis-summary').textContent = 'Waiting for valid inputs';
     chart.update({ evaluatedModels: [], paretoFrontier: [], constraints: {}, selectedId: null });
     $('recommendation-content').replaceChildren(node('div', 'Correct your inputs to calculate a recommendation.', 'empty-state')); $('recommendation-note').textContent = 'No recommendation is available for invalid inputs.';
     renderCompare(); announceChange(); return;
   }
-  if (!selectedId || !models.some(m => m.id === selectedId)) selectedId = analysis.rankedModels[0]?.model.id || models[0]?.id || null;
+  if (!inspectionActive || !selectedId || !models.some(m => m.id === selectedId)) selectedId = analysis.rankedModels[0]?.model.id || null;
   chart.update({ evaluatedModels: analysis.evaluatedModels, paretoFrontier: analysis.paretoFrontier, constraints, selectedId, mode: chartMode });
   renderCandidates(); renderRecommendation(); renderCompare();
   updateDemoNotice();
@@ -143,7 +172,7 @@ function renderCandidates() {
   for (const row of analysis.evaluatedModels) {
     const tr = node('tr'); tr.dataset.modelId = row.model.id; tr.tabIndex = 0; tr.classList.toggle('selected', row.model.id === selectedId); tr.setAttribute('aria-selected', String(row.model.id === selectedId)); tr.setAttribute('aria-label', `${row.model.name}: ${money(row.monthlyCost)} per month, quality ${number(row.model.quality_score)}, response ${seconds(row.estimatedLatency)}. Select to inspect.`);
     tr.addEventListener('click', () => selectModel(row.model.id)); tr.addEventListener('keydown', event => { if (event.target !== tr) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectModel(row.model.id); } });
-    const cell = node('td'), name = node('span', undefined, 'model-cell'); name.append(node('span', undefined, 'selection-dot'), node('span', row.model.name)); name.title = row.model.name + (row.model.demo ? ' — fictional demo; not a real benchmark' : ''); if (row.model.demo) name.append(node('span', 'Demo', 'guide-demo-tag')); cell.append(name); tr.append(cell);
+    const cell = node('td'), name = node('span', undefined, 'model-cell'); name.append(node('span', undefined, 'selection-dot'), node('span', row.model.name)); name.title = row.model.name + (row.model.demo ? ' — fictional demo; not a real benchmark' : ''); if (row.model.demo) name.append(demoTag(row.model)); cell.append(name); tr.append(cell);
     for (const value of [money(row.monthlyCost), number(row.model.quality_score), seconds(row.estimatedLatency)]) tr.append(node('td', value));
     const status = node('td'); status.append(fitTag(row)); tr.append(status);
     const action = node('td'), edit = button('⋯', event => { event.stopPropagation(); editModel(row.model); }, 'row-action'); edit.title = 'Edit ' + row.model.name; edit.setAttribute('aria-label', 'Edit ' + row.model.name); action.append(edit); tr.append(action); host.append(tr);
@@ -171,18 +200,36 @@ function renderRecommendation() {
   if (!analysis?.success) return;
   const host = $('recommendation-content'); host.replaceChildren();
   const winner = analysis.rankedModels[0];
+  const inspected = inspectionActive ? analysis.evaluatedModels.find(row => row.model.id === selectedId) : null;
+  const showInspection = inspected && inspected.model.id !== winner?.model.id;
   if (!winner) {
-    const empty = node('div', undefined, 'recommendation-empty'); empty.append(node('span', 'NO MATCH YET', 'eyebrow'), node('h2', 'Your limits come first.'), node('p', 'No model with complete evidence meets every constraint. Review the gaps below the candidate table, adjust your workload, or add another model.'));
-    empty.append(button('Review constraint gaps', () => { $('rejected-details').open = true; $('rejected-details').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 'button secondary')); host.append(empty); $('recommendation-note').textContent = 'A model outside your hard limits will never be presented as a fit.'; return;
+    const empty = node('div', undefined, 'recommendation-empty');
+    empty.append(node('span', models.length ? 'NO MATCH YET' : 'EMPTY WORKSPACE', 'eyebrow'), node('h2', models.length ? 'No models meet all hard limits' : 'Add your first model'), node('p', models.length ? 'No model with complete evidence qualifies. Keep essential limits fixed, or review a suggested change below.' : 'Browse the real catalog or enter your own model evidence to start.'));
+    if (models.length) {
+      const options = relaxationOptions(analysis, constraints).slice(0, 3);
+      if (options.length) {
+        const choices = node('div', undefined, 'relaxation-options'); choices.append(node('h3','Possible adjustments'));
+        const labels = {budget:v=>`Raise monthly budget to ${money(v)}`,minQuality:v=>`Lower minimum quality to ${number(v)} / 100`,maxLatency:v=>`Allow response time of ${seconds(v)}`,requiredContext:v=>`Reduce required context to ${number(v)} tokens`,requiresOpenWeights:()=> 'Allow closed-weight models'};
+        for (const option of options) { const item = node('div',undefined,'relaxation-option'); item.append(node('strong',option.row.model.name + (option.row.model.demo ? ' · demo' : ''))); const list=node('ul'); for(const change of option.changes) list.append(node('li',labels[change.key](change.value))); item.append(list,button('Apply these changes',()=>{ writeInputs(option.next,workload); $('scenario').value='custom'; inspectionActive=false; analyze(); },'button secondary compact')); choices.append(item); }
+        empty.append(choices,node('p','Options are ordered by fewest limits changed, then monthly cost. Changes are only applied when you choose them.','field-hint'));
+      } else empty.append(node('p','Add missing quality, pricing or speed evidence before we can suggest a verified adjustment.','field-hint'));
+      empty.append(button('Review all constraint gaps', () => { $('rejected-details').open = true; $('rejected-details').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 'text-button'));
+    } else empty.append(button('Browse real models', browseRealModels, 'button primary'),button('Add custom model',()=>editModel(),'button secondary'));
+    host.append(empty); if(showInspection) host.append(renderInspected(inspected, winner));
+    $('recommendation-note').textContent = 'A model outside your hard limits will never be presented as a fit.'; return;
+  }
+  if (showInspection) {
+    host.append(renderInspected(inspected, winner));
+    const top=node('div',undefined,'top-fit-summary'); top.append(node('span','TOP RANKED · RECOMMENDATION','eyebrow'),node('h3',winner.model.name+(winner.model.demo?' · demo':'')),node('p',`${money(winner.monthlyCost)} / mo · ${number(winner.model.quality_score)} quality · ${seconds(winner.estimatedLatency)} response`),button('View recommendation ↗',followRecommendation,'button secondary compact')); host.append(top);
+    $('recommendation-note').textContent = 'You are inspecting a selected candidate, not changing the ranking. Hard limits still apply.'; return;
   }
   const main = node('div', undefined, 'recommendation-main');
   const badge = node('span', undefined, 'recommendation-label'); badge.append(icon('check', true), node('span', winner.model.demo ? 'DEMO RECOMMENDATION' : 'RECOMMENDED')); main.append(badge);
   const title = node('h2', undefined, 'recommendation-title'); title.append(document.createTextNode(winner.model.name), node('span', ' fits.', 'light-fit')); main.append(title, node('p', winner.model.demo ? 'Fictional example · invented metrics' : winner.model.source_note ? 'Based on your model evidence' : (winner.model.provider || 'Your candidate'), 'recommendation-subtitle'));
-  const metrics = node('div', undefined, 'recommendation-metrics');
-  const cost = node('div', undefined, 'money'); const price = node('strong'); price.append(document.createTextNode(money(winner.monthlyCost)), node('small', ' / mo')); cost.append(price);
-  const quality = node('div'); quality.append(node('strong', number(winner.model.quality_score)), node('span', 'quality'));
-  const latency = node('div'); latency.append(node('strong', seconds(winner.estimatedLatency)), node('span', 'response')); metrics.append(cost, quality, latency); main.append(metrics);
+  if (winner.model.demo && isModifiedDemo(winner.model,SAMPLE_MODELS)) main.append(demoTag(winner.model));
+  main.append(recommendationMetrics(winner));
   const copy = winner.monthlyCost < constraints.budget ? 'Meets every hard limit with room in your budget.' : 'Meets every hard limit at your monthly budget.'; main.append(node('p', copy, 'recommendation-copy'));
+  main.append(node('p', `Rank #1 · Weighted fit ${number(winner.weightedScore*100)}/100`, 'field-hint'));
   const action = button('', () => winner.model.demo ? browseRealModels() : testModel(winner.model), 'button primary recommendation-action'); action.append(icon(winner.model.demo ? 'search' : 'play'), node('span', winner.model.demo ? 'Browse real models' : 'Test in playground')); main.append(action);
   const headroom = node('div', undefined, 'budget-headroom'), labels = node('div', undefined, 'headroom-labels'), track = node('div', undefined, 'budget-track'), fill = node('span');
   labels.append(node('span', money(winner.monthlyCost) + ' estimated'), node('span', money(Math.max(0, constraints.budget - winner.monthlyCost)) + ' remaining')); fill.style.width = Math.min(100, winner.monthlyCost / constraints.budget * 100) + '%'; track.append(fill); headroom.append(labels, track); main.append(headroom); host.append(main);
@@ -198,9 +245,18 @@ function renderRecommendation() {
   }
   if (!options.length) alternatives.append(node('p', 'This is the only model that meets every limit.', 'field-hint'));
   host.append(alternatives);
-  const selected = analysis.evaluatedModels.find(row => row.model.id === selectedId);
-  if (selected && selected.model.id !== winner.model.id) { const inspector = node('div', undefined, 'selected-inspector'); inspector.append(node('h3', 'Inspecting ' + selected.model.name), node('p', selected.qualified ? 'Meets your constraints. The recommendation above is the highest weighted fit.' : selected.unknownFields.length ? 'Missing evidence prevents qualification. Add values using the model’s edit menu.' : 'Outside your constraints. Expand the gaps under the table for details.')); host.append(inspector); }
   $('recommendation-note').textContent = winner.model.demo ? 'Fictional model, invented prices and performance. Do not use this recommendation for production.' : 'Estimates from supplied evidence. Validate the choice on your own workload.';
+}
+function recommendationMetrics(row) {
+  const metrics=node('div',undefined,'recommendation-metrics'), cost=node('div',undefined,'money'), price=node('strong'); price.append(document.createTextNode(money(row.monthlyCost)),node('small',' / mo'));cost.append(price);
+  const quality=node('div');quality.append(node('strong',number(row.model.quality_score)),node('span','quality'));const latency=node('div');latency.append(node('strong',seconds(row.estimatedLatency)),node('span','response'));metrics.append(cost,quality,latency);return metrics;
+}
+function renderInspected(row, winner) {
+  const panel=node('section',undefined,'inspection-main');panel.append(node('span','INSPECTING CANDIDATE','eyebrow'),node('h2',row.model.name,'recommendation-title'),fitTag(row));
+  if(row.model.demo) panel.append(demoTag(row.model));panel.append(recommendationMetrics(row));
+  panel.append(node('p',row.qualified?`Meets your hard limits · Rank #${analysis.rankedModels.findIndex(r=>r.model.id===row.model.id)+1}`:row.unknownFields.length?'Incomplete evidence — cannot qualify yet.':'Outside your hard limits — not recommended.','recommendation-copy'));
+  if(!row.qualified){const list=node('ul',undefined,'inspection-reasons');for(const explanation of row.explanations)list.append(node('li',explanation));panel.append(list);}
+  panel.append(button('Edit evidence',()=>editModel(row.model),'button secondary compact'));if(!winner)panel.append(button('Clear selection',followRecommendation,'text-button'));return panel;
 }
 
 function allModels() { const merged = new Map(catalog.map(model => [model.id, model])); models.forEach(model => merged.set(model.id, model)); return [...merged.values()]; }
@@ -225,7 +281,7 @@ function renderCatalog() {
   if (!list.length) { const empty = node('div', undefined, 'empty-state'); empty.append(node('strong', q ? 'No matching models' : 'Discover real models'), node('p', q ? 'Try a shorter name or another provider.' : 'Load the public catalog to browse model providers and current listings.')); if (!q) empty.append(button('Load public catalog', loadCatalog, 'button secondary')); host.append(empty); return; }
   for (const model of list.slice(0, 150)) {
     const control = button('', () => toggleComparison(model), 'catalog-item' + (comparison.has(model.id) ? ' selected' : '')); control.setAttribute('aria-pressed', String(comparison.has(model.id))); control.dataset.modelId = model.id;
-    const check = node('span', comparison.has(model.id) ? '✓' : '', 'catalog-check'), content = node('span'); content.append(node('strong', model.name), node('small', model.demo ? 'Fictional demo · ' + (model.provider || 'Example') : model.provider ? model.provider + ' · ' + model.id : model.id)); control.append(check, content, node('span', model.demo ? 'Demo' : model.free_to_run ? 'Free' : 'Listed', 'catalog-badge')); host.append(control);
+    const check = node('span', comparison.has(model.id) ? '✓' : '', 'catalog-check'), content = node('span'); content.append(node('strong', model.name), node('small', model.demo ? 'Fictional demo · ' + (model.provider || 'Example') : model.provider ? model.provider + ' · ' + model.id : model.id)); control.append(check, content, node('span', model.demo ? demoLabel(model) : model.free_to_run ? 'Free' : 'Listed', 'catalog-badge')); host.append(control);
   }
   if (list.length > 150) host.append(node('p', 'Showing 150 matches. Narrow your search to find a specific model.', 'field-hint'));
 }
@@ -235,11 +291,11 @@ function renderComparisonTable() {
   selected.forEach(model => { const chip = node('span', undefined, 'selection-chip'); const remove = button('×', () => toggleComparison(model), ''); remove.setAttribute('aria-label', 'Remove ' + model.name + ' from comparison'); chip.append(node('span', model.name), remove); chips.append(chip); });
   $('compare-test').disabled = selected.length === 0;
   const host = $('comparison-content'); host.replaceChildren();
-  if (selected.length < 2) { const empty = node('div', undefined, 'empty-state'); empty.append(node('strong', 'Choose at least two models'), node('p', 'Select models from your library to compare costs, quality, response times and context. You can compare up to six.')); host.append(empty); return; }
+  if (selected.length < 2) { const empty = node('div', undefined, 'empty-state compare-empty'); empty.append(icon('sliders'), node('h3', selected.length ? 'Add one more model' : 'Your comparison starts here'), node('p', 'Select 2–6 models from your library to see cost, quality, speed, context and constraint fit side by side.')); const actions=node('div',undefined,'empty-actions'); actions.append(button('Browse public models',browseRealModels,'button primary'),button('Add custom model',()=>editModel(),'button secondary')); const examples=models.filter(m=>!comparison.has(m.id)); if(examples.length>=2-selected.length) actions.append(button('Select ' + (2-selected.length) + ' from workspace',()=>{for(const m of examples.slice(0,2-selected.length)) comparison.add(m.id);analyze();},'text-button')); empty.append(actions);host.append(empty);return; }
   if (!analysis?.success) { host.append(node('div', 'Correct the calculator inputs in Select to calculate comparison estimates.', 'empty-state')); return; }
   const evaluation = runCalculator(selected, constraints, workload, weights), rows = evaluation.success ? evaluation.evaluatedModels : [];
   const wrap = node('div', undefined, 'comparison-table-wrapper'), table = node('table', undefined, 'comparison-table'), head = node('thead'), header = node('tr'); header.append(node('th', 'Your workload'));
-  selected.forEach(model => { const th = node('th'); th.scope = 'col'; th.append(node('span', model.name), node('small', model.demo ? 'Fictional demo' : model.provider || 'Your model')); header.append(th); }); head.append(header); table.append(head);
+  selected.forEach(model => { const th = node('th'); th.scope = 'col'; th.append(node('span', model.name), node('small', model.demo ? (isModifiedDemo(model,SAMPLE_MODELS) ? 'Modified fictional demo' : 'Fictional demo') : model.provider || 'Your model')); header.append(th); }); head.append(header); table.append(head);
   const body = node('tbody');
   const attributes = [
     ['Monthly estimate', row => money(row.monthlyCost)],
@@ -311,7 +367,7 @@ $('model-form').addEventListener('submit', event => {
   const errors = validateModel(model, { allowUnknown: true });
   if (errors.length) { $('model-form-error').textContent = errors.join(' '); $('model-form-error').hidden = false; return; }
   const index = models.findIndex(item => item.id === model.id); if (index < 0) models.push(model); else models[index] = model;
-  selectedId = model.id; $('model-dialog').close(); analyze(); toast(model.name + ' saved to your workspace.');
+  selectedId = model.id; inspectionActive = true; $('model-dialog').close(); analyze(); toast(model.name + ' saved to your workspace.');
 });
 
 function getEvidence() {
@@ -326,6 +382,8 @@ $('export-csv').onclick = () => { if (!analysis?.success) return; const rows = [
 
 $('constraints-toggle').onclick = () => { const collapsed = document.body.classList.toggle('constraints-collapsed'); $('constraints-toggle').setAttribute('aria-expanded', String(!collapsed)); };
 if (matchMedia('(max-width: 760px)').matches) { document.body.classList.add('constraints-collapsed'); $('constraints-toggle').setAttribute('aria-expanded', 'false'); }
+$('constraints-toggle').addEventListener('click',()=>{$('constraints-toggle-text').textContent=document.body.classList.contains('constraints-collapsed')?'Edit constraints':'Hide constraints';});
+$('constraints-toggle-text').textContent=document.body.classList.contains('constraints-collapsed')?'Edit constraints':'Hide constraints';
 let pointerFrame = null;
 $('recommendation-panel').addEventListener('pointermove', event => { if (!matchMedia('(hover: hover)').matches || document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches || pointerFrame !== null) return; pointerFrame = requestAnimationFrame(() => { const panel = $('recommendation-panel'), r = panel.getBoundingClientRect(); panel.style.setProperty('--pointer-x', event.clientX - r.left + 'px'); panel.style.setProperty('--pointer-y', event.clientY - r.top + 'px'); pointerFrame = null; }); });
 
@@ -427,7 +485,7 @@ const pdfButton=button('Print / Save as PDF',()=>{
 
 if(accountId){
   import('./account.js').then(({mountAccount})=>mountAccount({
-    id:accountId, storageKey:STORAGE, getWorkspace:()=>({models,comparison:[...comparison],selectedId,constraints,workload,priority:$('ranking-mode').value,scenario:$('scenario').value}),
+    id:accountId, storageKey:STORAGE, getWorkspace:()=>({models,comparison:[...comparison],selectedId,constraints,workload,priority:$('ranking-mode').value,priorityValues:readPriorityValues(),scenario:$('scenario').value}),
     hasActiveJob:()=>lab.hasActiveJob() || releaseBusy, toast, node, button
   })).catch(()=>toast('Account tools unavailable. Refresh the page.'));
 }

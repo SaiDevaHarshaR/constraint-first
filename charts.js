@@ -185,12 +185,13 @@ export class TradeoffChart {
     this.background.append(textNode(config.yLabel, 12, (box.top + box.bottom) / 2, { class: 'chart-axis-label', 'text-anchor': 'middle', transform: `rotate(-90 12 ${(box.top + box.bottom) / 2})` }));
     if (finite(xLimit)) {
       const px = clamp(x(xLimit), box.left, box.right);
-      this.background.append(svgNode('line', { x1: px, y1: box.top, x2: px, y2: box.bottom, class: 'chart-boundary' }));
-      const label = config.xLimit === 'budget' ? 'Budget limit' : 'Response limit';
-      this.background.append(textNode(label, Math.min(px, box.right), box.top - 9, { class: 'chart-tick', 'text-anchor': 'end' }));
+      this.background.append(svgNode('line', { x1: px, y1: box.top, x2: px, y2: box.bottom, class: 'chart-boundary', 'data-limit': config.xLimit, 'data-value': xLimit }));
+      const label = config.xLimit === 'budget' ? `Budget ${money(xLimit)}` : `Limit ${formatNumber(xLimit)}s`;
+      const anchor = px - box.left < 88 ? 'start' : 'end';
+      this.background.append(textNode(label, clamp(px,box.left,box.right), box.top - 9, { class: 'chart-tick', 'text-anchor': anchor }));
     }
     if (finite(yLimit) && yLimit >= yDomain.min && yLimit <= yDomain.max) {
-      this.background.append(svgNode('line', { x1: box.left, y1: y(yLimit), x2: box.right, y2: y(yLimit), class: 'chart-boundary' }));
+      this.background.append(svgNode('line', { x1: box.left, y1: y(yLimit), x2: box.right, y2: y(yLimit), class: 'chart-boundary', 'data-limit': config.yLimit, 'data-value': yLimit }));
     }
     const positions = rows.map(row => ({ row, x: x(config.x(row)), y: y(config.y(row)), depth: 0 }));
     this.drawPoints(positions, box);

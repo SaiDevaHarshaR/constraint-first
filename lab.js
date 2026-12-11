@@ -187,7 +187,11 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     const rows = catalog.filter(model => executable(model) && `${model.name} ${model.provider} ${model.id}`.toLowerCase().includes(query));
     const host = $('lab-models'); host.replaceChildren();
     if (!rows.length) {
-      const empty = node('div', undefined, 'lab-empty compact'); empty.append(node('strong', catalog.length ? 'No matching free models' : 'Real models, when you need them.'), node('p', catalog.length ? 'Try another name or provider.' : 'Load the catalog to choose executable models. Atlas and the other examples are calculator estimates.')); host.append(empty); return;
+      const empty = node('div', undefined, 'lab-empty compact lab-start-state');
+      empty.append(node('strong', catalog.length ? 'No matching free models' : 'Find your first live model'), node('p', catalog.length ? 'Clear the search or refresh the catalog. Free endpoints can change.' : 'Load public listings, choose one or more free text models, then run a task. Fictional demo models cannot answer prompts.'));
+      if (catalog.length && query) empty.append(button('Clear search',()=>{$('lab-search').value='';paintCatalog();},'button secondary compact'));
+      else empty.append(button('Browse live model catalog',refreshCatalog,'button secondary compact'));
+      host.append(empty); return;
     }
     for (const model of rows.slice(0, 150)) {
       const option = node('label', undefined, `lab-model-option${selected.has(model.id) ? ' is-selected' : ''}`), check = node('input');
@@ -574,7 +578,10 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   $('decision-share').oninput = () => { const percent = $('decision-share').value + '%'; $('decision-share-value').textContent = percent; $('decision-share').style.setProperty('--range-progress', percent); };
   $('decision-share').style.setProperty('--range-progress', '70%');
   window.addEventListener('constraint:statechange', updateEvidenceCaption);
-  $('lab-results').append(node('div', 'Choose real models, write a prompt, and run. Answers, timing, costs and any model errors will appear here.', 'lab-empty'));
+  const initialResults = node('div',undefined,'lab-empty lab-start-state'); initialResults.append(node('strong','Your first experiment'),node('p','1. Choose a real model. 2. Write a prompt or load an example. 3. Run it to compare answers, measured response time and reported cost.'));
+  initialResults.append(button('Try an example prompt',()=>{$('lab-prompt').value=examples.code;$('lab-prompt').dispatchEvent(new Event('input'));$('lab-prompt').focus();},'button secondary compact'));
+  if(guestMode){const signIn=node('a','Sign in to run live prompts','guest-lab-link');signIn.href='/signin';initialResults.append(signIn);}
+  $('lab-results').append(initialResults);
   $('bench-results').append(node('div', 'Your benchmark evidence will appear here after the first run.', 'lab-empty compact'));
   if (guestMode) {
     for (const id of ['lab-notice','eval-plan','decision-evidence-caption']) {
