@@ -24,6 +24,6 @@ sys.path.insert(0,str(ROOT/'backend'))
 import uvicorn
 if __name__=='__main__':
     mode = 'multi (guest access + optional sign-in)' if os.getenv('ACCOUNT_MODE') == 'multi' else ('private password (no guest access)' if production or os.getenv('WORKSPACE_PASSWORD') else 'local (no login)')
-    print(f'Constraint First V11.2 | {mode}', flush=True)
+    print(f'Constraint First V11.3 | {mode}', flush=True)
     print('SQLite storage: ' + str(Path(os.getenv('CONSTRAINT_STORAGE_DIR', str(ROOT/'backend'))).resolve()), flush=True)
     uvicorn.run('main:app', host='0.0.0.0' if production else '127.0.0.1',port=port,workers=1,proxy_headers=production,forwarded_allow_ips=os.getenv('FORWARDED_ALLOW_IPS','127.0.0.1'))

@@ -1,7 +1,8 @@
 import { runCalculator, validateModel, DEFAULT_WEIGHTS } from './engine/index.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
-import { TradeoffChart } from './charts.js';
-import { initLab } from './lab.js?v=11.2';
+import { TradeoffChart } from './charts.js?v=11.3';
+import { mountOnboarding } from './assets/onboarding.js?v=11.3';
+import { initLab } from './lab.js?v=11.3';
 
 const $ = id => document.getElementById(id);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -14,7 +15,7 @@ const seconds = value => finite(value) ? number(value) + 's' : 'Unknown';
 const compact = value => finite(value) ? new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value) : '—';
 const WEIGHTS = { balanced: DEFAULT_WEIGHTS, quality: { quality: .75, cost: .15, latency: .1 }, cost: { quality: .15, cost: .75, latency: .1 }, latency: { quality: .15, cost: .1, latency: .75 } };
 const MODEL_FIELDS = { input_price_per_million: 'input price', output_price_per_million: 'output price', quality_score: 'quality score', ttft_ms: 'first-token time', output_tokens_per_second: 'generation speed', context_window: 'context capacity', open_weights: 'open-weights status', monthlyCost: 'monthly cost', estimatedLatency: 'response time' };
-const VIEWS = { select: ['Model selection', 'Find the best fit for your workload.'], compare: ['Compare models', 'Evidence, side by side.'], playground: ['Model playground', 'One task. Real responses.'], evaluations: ['Evaluations', 'Build evidence for your workload.'] };
+const VIEWS = { select: ['Model selection', 'Choose AI models that fit your workload.'], compare: ['Compare models', 'Evidence, side by side.'], playground: ['Model playground', 'One task. Real responses.'], evaluations: ['Evaluations', 'Build evidence for your workload.'] };
 const guestMode = document.querySelector('meta[name="workspace-mode"]')?.content === 'guest';
 const accountId = document.querySelector('meta[name="workspace-id"]')?.content || '';
 const STORAGE = accountId ? 'constraint.account.'+accountId : 'constraint.workspace.v9';
@@ -112,6 +113,7 @@ document.querySelectorAll('[data-mode]').forEach(control => {
 
 function analyze() {
   readInputs();
+  updateDemoNotice();
   analysis = runCalculator(models, constraints, workload, weights);
   $('input-errors').hidden = analysis.success;
   $('input-errors').textContent = analysis.success ? '' : analysis.errors.join('\n');
@@ -124,8 +126,7 @@ function analyze() {
   if (!selectedId || !models.some(m => m.id === selectedId)) selectedId = analysis.rankedModels[0]?.model.id || models[0]?.id || null;
   chart.update({ evaluatedModels: analysis.evaluatedModels, paretoFrontier: analysis.paretoFrontier, constraints, selectedId, mode: chartMode });
   renderCandidates(); renderRecommendation(); renderCompare();
-  const demos = models.filter(model => model.demo).length;
-  $('data-notice').lastElementChild.textContent = demos === models.length ? 'Illustrative data' : demos ? 'Includes examples' : 'Your model evidence';
+  updateDemoNotice();
   $('analysis-summary').textContent = analysis.qualifiedModels.length + ' fit · ' + analysis.paretoFrontier.length + ' Pareto options' + (analysis.unknownModels.length ? ' · ' + analysis.unknownModels.length + ' incomplete' : '');
   saveWorkspace(); announceChange();
 }
@@ -142,7 +143,7 @@ function renderCandidates() {
   for (const row of analysis.evaluatedModels) {
     const tr = node('tr'); tr.dataset.modelId = row.model.id; tr.tabIndex = 0; tr.classList.toggle('selected', row.model.id === selectedId); tr.setAttribute('aria-selected', String(row.model.id === selectedId)); tr.setAttribute('aria-label', `${row.model.name}: ${money(row.monthlyCost)} per month, quality ${number(row.model.quality_score)}, response ${seconds(row.estimatedLatency)}. Select to inspect.`);
     tr.addEventListener('click', () => selectModel(row.model.id)); tr.addEventListener('keydown', event => { if (event.target !== tr) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectModel(row.model.id); } });
-    const cell = node('td'), name = node('span', undefined, 'model-cell'); name.append(node('span', undefined, 'selection-dot'), node('span', row.model.name)); name.title = row.model.name; cell.append(name); tr.append(cell);
+    const cell = node('td'), name = node('span', undefined, 'model-cell'); name.append(node('span', undefined, 'selection-dot'), node('span', row.model.name)); name.title = row.model.name + (row.model.demo ? ' — fictional demo; not a real benchmark' : ''); if (row.model.demo) name.append(node('span', 'Demo', 'guide-demo-tag')); cell.append(name); tr.append(cell);
     for (const value of [money(row.monthlyCost), number(row.model.quality_score), seconds(row.estimatedLatency)]) tr.append(node('td', value));
     const status = node('td'); status.append(fitTag(row)); tr.append(status);
     const action = node('td'), edit = button('⋯', event => { event.stopPropagation(); editModel(row.model); }, 'row-action'); edit.title = 'Edit ' + row.model.name; edit.setAttribute('aria-label', 'Edit ' + row.model.name); action.append(edit); tr.append(action); host.append(tr);
@@ -175,14 +176,14 @@ function renderRecommendation() {
     empty.append(button('Review constraint gaps', () => { $('rejected-details').open = true; $('rejected-details').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 'button secondary')); host.append(empty); $('recommendation-note').textContent = 'A model outside your hard limits will never be presented as a fit.'; return;
   }
   const main = node('div', undefined, 'recommendation-main');
-  const badge = node('span', undefined, 'recommendation-label'); badge.append(icon('check', true), node('span', 'RECOMMENDED')); main.append(badge);
-  const title = node('h2', undefined, 'recommendation-title'); title.append(document.createTextNode(winner.model.name), node('span', ' fits.', 'light-fit')); main.append(title, node('p', winner.model.demo ? 'Example candidate' : winner.model.source_note ? 'Based on your model evidence' : (winner.model.provider || 'Your candidate'), 'recommendation-subtitle'));
+  const badge = node('span', undefined, 'recommendation-label'); badge.append(icon('check', true), node('span', winner.model.demo ? 'DEMO RECOMMENDATION' : 'RECOMMENDED')); main.append(badge);
+  const title = node('h2', undefined, 'recommendation-title'); title.append(document.createTextNode(winner.model.name), node('span', ' fits.', 'light-fit')); main.append(title, node('p', winner.model.demo ? 'Fictional example · invented metrics' : winner.model.source_note ? 'Based on your model evidence' : (winner.model.provider || 'Your candidate'), 'recommendation-subtitle'));
   const metrics = node('div', undefined, 'recommendation-metrics');
   const cost = node('div', undefined, 'money'); const price = node('strong'); price.append(document.createTextNode(money(winner.monthlyCost)), node('small', ' / mo')); cost.append(price);
   const quality = node('div'); quality.append(node('strong', number(winner.model.quality_score)), node('span', 'quality'));
   const latency = node('div'); latency.append(node('strong', seconds(winner.estimatedLatency)), node('span', 'response')); metrics.append(cost, quality, latency); main.append(metrics);
   const copy = winner.monthlyCost < constraints.budget ? 'Meets every hard limit with room in your budget.' : 'Meets every hard limit at your monthly budget.'; main.append(node('p', copy, 'recommendation-copy'));
-  const action = button('', () => testModel(winner.model), 'button primary recommendation-action'); action.append(icon('play'), node('span', 'Test in playground')); main.append(action);
+  const action = button('', () => winner.model.demo ? browseRealModels() : testModel(winner.model), 'button primary recommendation-action'); action.append(icon(winner.model.demo ? 'search' : 'play'), node('span', winner.model.demo ? 'Browse real models' : 'Test in playground')); main.append(action);
   const headroom = node('div', undefined, 'budget-headroom'), labels = node('div', undefined, 'headroom-labels'), track = node('div', undefined, 'budget-track'), fill = node('span');
   labels.append(node('span', money(winner.monthlyCost) + ' estimated'), node('span', money(Math.max(0, constraints.budget - winner.monthlyCost)) + ' remaining')); fill.style.width = Math.min(100, winner.monthlyCost / constraints.budget * 100) + '%'; track.append(fill); headroom.append(labels, track); main.append(headroom); host.append(main);
   const alternatives = node('section', undefined, 'alternatives'); alternatives.append(node('h3', 'Other tradeoffs'));
@@ -193,13 +194,13 @@ function renderRecommendation() {
   if (cheap) options.push([cheap, 'Lower cost']); if (high && high !== cheap) options.push([high, 'Higher quality']);
   if (options.length < 2) for (const row of others) { if (!options.some(([item]) => item === row)) options.push([row, row.estimatedLatency < winner.estimatedLatency ? 'Faster response' : 'Another fit']); if (options.length === 2) break; }
   for (const [row, why] of options) {
-    const control = button('', () => selectModel(row.model.id), 'alternative-item'); const name = node('span', undefined, 'alternative-title'); name.append(node('strong', row.model.name), document.createTextNode(' — ' + why)); control.append(name, node('span', `${money(row.monthlyCost)} / mo · ${number(row.model.quality_score)} quality · ${seconds(row.estimatedLatency)} response`, 'alternative-meta')); alternatives.append(control);
+    const control = button('', () => selectModel(row.model.id), 'alternative-item'); const name = node('span', undefined, 'alternative-title'); name.append(node('strong', row.model.name + (row.model.demo ? ' (demo)' : '')), document.createTextNode(' — ' + why)); control.append(name, node('span', `${money(row.monthlyCost)} / mo · ${number(row.model.quality_score)} quality · ${seconds(row.estimatedLatency)} response`, 'alternative-meta')); alternatives.append(control);
   }
   if (!options.length) alternatives.append(node('p', 'This is the only model that meets every limit.', 'field-hint'));
   host.append(alternatives);
   const selected = analysis.evaluatedModels.find(row => row.model.id === selectedId);
   if (selected && selected.model.id !== winner.model.id) { const inspector = node('div', undefined, 'selected-inspector'); inspector.append(node('h3', 'Inspecting ' + selected.model.name), node('p', selected.qualified ? 'Meets your constraints. The recommendation above is the highest weighted fit.' : selected.unknownFields.length ? 'Missing evidence prevents qualification. Add values using the model’s edit menu.' : 'Outside your constraints. Expand the gaps under the table for details.')); host.append(inspector); }
-  $('recommendation-note').textContent = winner.model.demo ? 'Illustrative data for product demonstration purposes only.' : 'Estimates from supplied evidence. Validate the choice on your own workload.';
+  $('recommendation-note').textContent = winner.model.demo ? 'Fictional model, invented prices and performance. Do not use this recommendation for production.' : 'Estimates from supplied evidence. Validate the choice on your own workload.';
 }
 
 function allModels() { const merged = new Map(catalog.map(model => [model.id, model])); models.forEach(model => merged.set(model.id, model)); return [...merged.values()]; }
@@ -224,7 +225,7 @@ function renderCatalog() {
   if (!list.length) { const empty = node('div', undefined, 'empty-state'); empty.append(node('strong', q ? 'No matching models' : 'Discover real models'), node('p', q ? 'Try a shorter name or another provider.' : 'Load the public catalog to browse model providers and current listings.')); if (!q) empty.append(button('Load public catalog', loadCatalog, 'button secondary')); host.append(empty); return; }
   for (const model of list.slice(0, 150)) {
     const control = button('', () => toggleComparison(model), 'catalog-item' + (comparison.has(model.id) ? ' selected' : '')); control.setAttribute('aria-pressed', String(comparison.has(model.id))); control.dataset.modelId = model.id;
-    const check = node('span', comparison.has(model.id) ? '✓' : '', 'catalog-check'), content = node('span'); content.append(node('strong', model.name), node('small', model.demo ? 'Illustrative model · ' + (model.provider || 'Example') : model.provider ? model.provider + ' · ' + model.id : model.id)); control.append(check, content, node('span', model.demo ? 'Example' : model.free_to_run ? 'Free' : 'Listed', 'catalog-badge')); host.append(control);
+    const check = node('span', comparison.has(model.id) ? '✓' : '', 'catalog-check'), content = node('span'); content.append(node('strong', model.name), node('small', model.demo ? 'Fictional demo · ' + (model.provider || 'Example') : model.provider ? model.provider + ' · ' + model.id : model.id)); control.append(check, content, node('span', model.demo ? 'Demo' : model.free_to_run ? 'Free' : 'Listed', 'catalog-badge')); host.append(control);
   }
   if (list.length > 150) host.append(node('p', 'Showing 150 matches. Narrow your search to find a specific model.', 'field-hint'));
 }
@@ -238,7 +239,7 @@ function renderComparisonTable() {
   if (!analysis?.success) { host.append(node('div', 'Correct the calculator inputs in Select to calculate comparison estimates.', 'empty-state')); return; }
   const evaluation = runCalculator(selected, constraints, workload, weights), rows = evaluation.success ? evaluation.evaluatedModels : [];
   const wrap = node('div', undefined, 'comparison-table-wrapper'), table = node('table', undefined, 'comparison-table'), head = node('thead'), header = node('tr'); header.append(node('th', 'Your workload'));
-  selected.forEach(model => { const th = node('th'); th.scope = 'col'; th.append(node('span', model.name), node('small', model.demo ? 'Illustrative example' : model.provider || 'Your model')); header.append(th); }); head.append(header); table.append(head);
+  selected.forEach(model => { const th = node('th'); th.scope = 'col'; th.append(node('span', model.name), node('small', model.demo ? 'Fictional demo' : model.provider || 'Your model')); header.append(th); }); head.append(header); table.append(head);
   const body = node('tbody');
   const attributes = [
     ['Monthly estimate', row => money(row.monthlyCost)],
@@ -257,6 +258,29 @@ function renderComparisonTable() {
   const actions = node('tr'); actions.append(node('th', 'Actions')); for (const model of selected) { const td = node('td'), buttons = node('div', undefined, 'table-actions'); buttons.append(button('Edit evidence ↗', () => editModel(model)), button('Inspect ↗', () => { selectModel(model.id); navigate('select'); })); if (!model.demo && model.free_to_run) buttons.append(button('Test live ↗', () => testModel(model))); td.append(buttons); actions.append(td); } body.append(actions); table.append(body); wrap.append(table); host.append(wrap);
 }
 async function loadCatalog() { const control = $('catalog-refresh'); control.disabled = true; $('catalog-status').textContent = 'Loading public model listings…'; try { const rows = await lab.refreshCatalog(); if (rows === null) $('catalog-status').textContent = catalog.length ? 'Refresh failed. Showing the last loaded catalog. Check the backend status in Playground.' : 'Catalog unavailable. Open Playground for the connection status, or start your FastAPI backend on port 8000.'; else if (catalog.length) { catalogFilter = 'all'; updateCatalogFilter(); renderCatalog(); } else $('catalog-status').textContent = 'The public catalog returned no models. Try refreshing later.'; } catch (error) { $('catalog-status').textContent = error.message || 'Cannot load the catalog. Check your backend connection.'; } finally { control.disabled = false; } }
+function updateDemoNotice() {
+  const demos = models.filter(model => model.demo).length;
+  const hasDemos = demos > 0;
+  $('data-notice').lastElementChild.textContent = !models.length ? 'No models yet' : demos === models.length ? 'Fictional demo data' : hasDemos ? 'Includes fictional demos' : 'Your model evidence';
+  $('demo-title').textContent = hasDemos ? `${demos} fictional demo model${demos === 1 ? '' : 's'} in your workspace` : models.length ? 'Your model workspace' : 'Start with real model listings';
+  $('demo-description').textContent = hasDemos ? 'Atlas, Nova, Arc and Sage are fictional examples with invented metrics. Edit a demo to experiment, or remove examples and add real listings. Demo results are not real benchmarks.' : 'Search the public catalog or add your own model. Real listings include provider prices and specifications, but quality and speed may need your own evidence.';
+  $('remove-demos').hidden = !hasDemos;
+  $('restore-demos').hidden = SAMPLE_MODELS.every(sample => models.some(model => model.id === sample.id));
+}
+function browseRealModels() { navigate('compare'); $('model-search').value = ''; if (catalog.length) { catalogFilter = 'all'; updateCatalogFilter(); renderCatalog(); } else loadCatalog(); $('model-search').focus(); }
+$('browse-real').onclick = browseRealModels;
+$('remove-demos').onclick = () => {
+  const ids = new Set(models.filter(model => model.demo).map(model => model.id));
+  models = models.filter(model => !ids.has(model.id)); comparison = new Set([...comparison].filter(id => !ids.has(id))); if (ids.has(selectedId)) selectedId = null;
+  analyze(); toast('Fictional demo models removed. Your real and custom models are unchanged.');
+};
+$('restore-demos').onclick = () => {
+  const missing = SAMPLE_MODELS.filter(sample => !models.some(model => model.id === sample.id));
+  if (models.length + missing.length > 100) return toast('Your workspace is full. Remove a model before restoring examples.');
+  models.push(...structuredClone(missing));
+  if (!comparison.size) comparison = new Set(models.filter(model => model.demo).slice(0, 2).map(model => model.id));
+  analyze(); toast('Fictional examples restored. Existing models were not changed.');
+};
 $('catalog-refresh').onclick = loadCatalog;
 $('model-search').addEventListener('input', renderCatalog);
 function updateCatalogFilter() { document.querySelectorAll('[data-catalog-filter]').forEach(control => { const active = control.dataset.catalogFilter === catalogFilter; control.classList.toggle('active', active); control.setAttribute('aria-pressed', String(active)); }); }
@@ -268,7 +292,7 @@ $('compare-test').onclick = async () => { navigate('playground'); await lab.useC
 
 const formModelKeys = { 'model-input-price': 'input_price_per_million', 'model-output-price': 'output_price_per_million', 'model-quality': 'quality_score', 'model-ttft': 'ttft_ms', 'model-speed': 'output_tokens_per_second', 'model-context': 'context_window' };
 function editModel(model = null) {
-  $('model-form').reset(); $('model-form-error').hidden = true; $('model-edit-id').value = model?.id || ''; $('model-dialog-title').textContent = model ? 'Edit model evidence' : 'Add a model';
+  $('model-form').reset(); $('model-demo-warning').hidden = !model?.demo; $('model-form-error').hidden = true; $('model-edit-id').value = model?.id || ''; $('model-dialog-title').textContent = model ? 'Edit model evidence' : 'Add a model';
   $('model-name').value = model?.name || ''; $('model-provider').value = model?.provider || ''; $('model-source').value = model?.source_note || '';
   for (const [id, key] of Object.entries(formModelKeys)) $(id).value = finite(model?.[key]) ? model[key] : '';
   $('model-open').value = typeof model?.open_weights === 'boolean' ? String(model.open_weights) : '';
@@ -407,3 +431,6 @@ if(accountId){
     hasActiveJob:()=>lab.hasActiveJob() || releaseBusy, toast, node, button
   })).catch(()=>toast('Account tools unavailable. Refresh the page.'));
 }
+
+// Optional guided tour; the calculator remains independent of onboarding.
+if (typeof mountOnboarding === "function") mountOnboarding({ navigate, openDialog, guestMode });
