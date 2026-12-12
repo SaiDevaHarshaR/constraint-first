@@ -14,6 +14,7 @@ export function profileErrors(profile) {
   if(!object(profile))return ['Latency profile must be an object.'];
   if(!text(profile.id)||profile.id.length>200)errors.push('Latency profile needs an ID of at most 200 characters.');
   if(!text(profile.source)||profile.source.length>2000)errors.push('Latency profile needs its measurement source.');
+  for(const key of ['method','source_url','model_id','endpoint','reviewed_by','review_id','review_status'])if(profile[key]!=null&&(typeof profile[key]!=='string'||profile[key].length>6000))errors.push('Latency profile '+key+' must be text.');
   if(!validDate(profile.date))errors.push('Latency profile needs a valid measurement date.');
   if(!['end_to_end','service_only'].includes(profile.measurement_kind))errors.push('Measurement kind must be end_to_end or service_only.');
   const scope=profile.workload_scope;
@@ -47,6 +48,19 @@ export function profileErrors(profile) {
     if(sample.error_code!=null&&(typeof sample.error_code!=='string'||sample.error_code.length>200)){errors.push('Sample failure code must be text of at most 200 characters.');break;}
     if(['provider','system_fingerprint'].some(key=>sample[key]!=null&&(typeof sample[key]!=='string'||sample[key].length>300))){errors.push('Observed provider and system fingerprint must be text of at most 300 characters.');break;}
     if(['input_tokens','output_tokens'].some(k=>sample[k]!=null&&(!Number.isSafeInteger(sample[k])||sample[k]<0))){errors.push('Observed sample token counts must be non-negative integers when present.');break;}
+  }
+  if(profile.intervals!==undefined){
+    if(!object(profile.intervals)||Object.keys(profile.intervals).some(k=>!['mean','p50','p95'].includes(k)))errors.push('Latency intervals must be keyed only by mean, p50 or p95.');
+    else for(const [statistic,value]of Object.entries(profile.intervals)){
+      if(!object(value)||!nonnegative(value.low)||!nonnegative(value.high)||value.high<value.low||!positive(value.confidence)||value.confidence>=1||!text(value.method)||!Number.isSafeInteger(value.n)||value.n<2)errors.push('Each latency interval needs ordered bounds, a confidence level, method and sample count of at least two.');
+      else{
+        const successful=(Array.isArray(profile.response_samples)?profile.response_samples:[]).filter(x=>x?.success&&positive(x.latency_seconds)).map(x=>x.latency_seconds).sort((a,b)=>a-b);
+        const estimate=statistic==='mean'?successful.reduce((a,b)=>a+b/successful.length,0):sampleQuantile(successful,statistic==='p50'?.5:.95);
+        if(value.n!==successful.length||!positive(estimate)||value.low>estimate||value.high<estimate)errors.push('Latency interval must match its exact successful sample count and contain the recorded statistic.');
+        if(value.seed!=null&&(!Number.isSafeInteger(value.seed)||value.seed<0||value.seed>4294967295))errors.push('Latency interval seed is invalid.');
+        if(value.repetitions!=null&&(!Number.isSafeInteger(value.repetitions)||value.repetitions<100||value.repetitions>1000000))errors.push('Latency interval repetition count is invalid.');
+      }
+    }
   }
   return errors;
 }

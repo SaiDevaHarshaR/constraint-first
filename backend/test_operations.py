@@ -17,6 +17,7 @@ import endpoint_evidence as evidence
 import integrations
 import main
 import operations_store as ops
+import governance
 import monitor_store
 import registry
 import scheduler
@@ -99,9 +100,9 @@ class OperationsTests(unittest.TestCase):
         team=team or self.team_with_reviewer()
         decision=self.a.post('/decisions',json={'title':'Pinned selection','service':'support','team_id':team,'snapshot':{'models':[self.m]}}).json()
         result=fixtures.run_fixture()
-        result['run_status']='completed';result['model_catalog_evidence']=[self.m]
+        result['run_status']='completed';result['model_catalog_evidence']=[self.m];result['created_at']=now();result['measurement_observed_at']=result['created_at']
         run=self.a.post('/runs',json={'result':result,'team_id':team}).json()
-        service=self.a.post('/services',json={'name':'Support API','team_id':team}).json()
+        service=self.a.post('/services',json={'name':'Support API','team_id':team,'governance':governance.LEGACY}).json()
         body={'decision_id':decision['id'],'run_id':run['id'],'model_pins':[{'model_id':self.m['id'],'catalog_version':1,'catalog_sha256':'a'*64}],
               'policy':{'mode':'single','routes':[{'model_id':self.m['id'],'traffic_share':1}]}}
         r=self.a.post('/services/'+service['id']+'/policies',json=body);self.assertEqual(r.status_code,201,r.text)

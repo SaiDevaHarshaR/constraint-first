@@ -5,7 +5,7 @@ const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const keys=['quality','cost','latency'];
 const rank=(rows,constraints,weights)=>rows.filter(r=>r.qualified).map(r=>({...r,weightedScore:calculateWeightedScore(r,constraints,weights)})).sort((a,b)=>b.weightedScore-a.weightedScore);
 export const SCORE_FORMULA='100 × [w_quality × (quality / 100) + w_cost × (1 − monthly_cost / budget) + w_latency × (1 − response_seconds / response_limit)]';
-export const METHODOLOGY_VERSION='constraint-first/13.0';
+export const METHODOLOGY_VERSION='constraint-first/14.0';
 
 export function scoreBreakdown(row,constraints,weights=DEFAULT_WEIGHTS){
   const eligible=row?.qualified===true;

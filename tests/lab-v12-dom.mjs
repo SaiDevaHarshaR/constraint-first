@@ -35,7 +35,8 @@ class Element {
 }
 class Option extends Element { constructor(text,value){super('option');this.textContent=text;this.value=value;} }
 const root=new Element('body');for(const id of ['playground-view','evaluations-view']){const n=new Element('section');n.id=id;root.append(n);}
-const document={getElementById:id=>root.querySelector('#'+id),createElement:tag=>new Element(tag),createTextNode:text=>{const n=new Element('#text');n._text=String(text);return n;},querySelectorAll:s=>root.querySelectorAll(s)};
+const docListeners={};
+const document={addEventListener(name,fn){(docListeners[name]||=[]).push(fn);},dispatchEvent(e){for(const fn of docListeners[e.type]||[])fn(e);return true;},getElementById:id=>root.querySelector('#'+id),createElement:tag=>new Element(tag),createTextNode:text=>{const n=new Element('#text');n._text=String(text);return n;},querySelectorAll:s=>root.querySelectorAll(s)};
 const $=id=>document.getElementById(id);
 const models=[{id:'qa/one:free',name:'QA One',provider:'QA',executable:true,free_to_run:true},{id:'qa/two:free',name:'QA Two',provider:'QA',executable:true,free_to_run:true},{id:'qa/paid',name:'Paid listing',provider:'QA',executable:false,free_to_run:false}];
 const datasets=[],requests=[];let custom=null;
@@ -43,12 +44,12 @@ const response=(value,status=200)=>({ok:status>=200&&status<300,status,json:asyn
 const fetch=async(url,options={})=>{const p=new URL(url).pathname,body=options.body?JSON.parse(options.body):undefined;requests.push({path:p,body});const result=custom&&await custom(p,body);if(result)return result;if(p==='/health')return response({key_configured:true});if(p==='/models')return response({models});if(p==='/datasets'&&!body)return response(datasets);if(p==='/datasets'&&body){const set={...body,id:'dataset-'+(datasets.length+1)};datasets.push(set);return response(set,201);}throw Error('Unmocked request: '+p);};
 let timeoutId=0;const timeouts=new Map();
 const localMemory=new Map();const localStorage={getItem:k=>localMemory.get(k)||null,setItem:(k,v)=>localMemory.set(k,String(v)),removeItem:k=>localMemory.delete(k)};
-const context=vm.createContext({TextEncoder,crypto:webcrypto,structuredClone,localStorage,confirm:()=>true,document,window:{addEventListener(){},matchMedia(){return {matches:true}}},Option,fetch,console,URL,AbortController,Blob,Date,Event:class{constructor(type){this.type=type;}},navigator:{clipboard:{writeText:async()=>{}}},setTimeout:(fn,ms)=>{const id=++timeoutId;if(ms<3000)timeouts.set(id,setTimeout(fn,1));return id;},clearTimeout:id=>{clearTimeout(timeouts.get(id));timeouts.delete(id);},setInterval:()=>++timeoutId,clearInterval(){}});
+const context=vm.createContext({TextEncoder,crypto:webcrypto,structuredClone,localStorage,confirm:()=>true,document,window:{addEventListener(){},matchMedia(){return {matches:true}}},Option,fetch,console,URL,AbortController,Blob,Date,Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,options={}){this.type=type;Object.assign(this,options);}},navigator:{clipboard:{writeText:async()=>{}}},setTimeout:(fn,ms)=>{const id=++timeoutId;if(ms<3000)timeouts.set(id,setTimeout(fn,1));return id;},clearTimeout:id=>{clearTimeout(timeouts.get(id));timeouts.delete(id);},setInterval:()=>++timeoutId,clearInterval(){}});
 
 const research=fs.readFileSync(new URL('../assets/lab-research.js',import.meta.url),'utf8').replace(/^export /gm,'');
 const names=[...research.matchAll(/^function (\w+)/gm)].map(m=>m[1]);
-vm.runInContext('window.LabResearch=(()=>{'+research+';return {initResearchLab,normalizeImportedRun,latencyProfileFromProbe};})();',context);
-const source=fs.readFileSync(new URL('../lab.js',import.meta.url),'utf8').replace("import { initResearchLab, normalizeImportedRun, latencyProfileFromProbe } from './assets/lab-research.js';","const {initResearchLab,normalizeImportedRun,latencyProfileFromProbe}=window.LabResearch;").replace(/^export /gm,'');
+vm.runInContext('window.LabResearch=(()=>{'+research+';return {initResearchLab,normalizeImportedRun,latencyProfileFromProbe,evaluationEvidenceSummary};})();',context);
+const source=fs.readFileSync(new URL('../lab.js',import.meta.url),'utf8').replace("import { initResearchLab, normalizeImportedRun, latencyProfileFromProbe, evaluationEvidenceSummary } from './assets/lab-research.js';","const {initResearchLab,normalizeImportedRun,latencyProfileFromProbe,evaluationEvidenceSummary}=window.LabResearch;").replace(/^export /gm,'');
 vm.runInContext(source,context);
 const lab=vm.runInContext('initLab({guestMode:true})',context);
 const tick=()=>new Promise(r=>setTimeout(r,10));await tick();

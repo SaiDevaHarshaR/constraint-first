@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import sys
 import httpx
+from policy_runtime import validate_document,PolicyUnavailable
 
 
 def main():
@@ -36,7 +37,8 @@ def main():
         if args.command=='metrics':sys.stdout.write(response.text);return 0
         body=response.json()
         if args.command=='policies':
-            if not body.get('policies') or any(not p.get('gates',{}).get('valid') for p in body['policies']):
+            try:validate_document(body)
+            except PolicyUnavailable:
                 print('No fully valid active policy set is available. Existing output was retained; no traffic configuration changed.',file=sys.stderr);return 3
             target=args.output;target.parent.mkdir(parents=True,exist_ok=True)
             temporary=target.with_name(target.name+'.tmp')

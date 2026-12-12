@@ -4,6 +4,7 @@ import uuid
 from contextlib import contextmanager
 
 import registry
+import governance
 import review_store as store
 from errors import ServiceError
 from provenance import canonical, content_hash, now
@@ -14,16 +15,26 @@ def connect():
     with store.connect() as db:
         db.executescript('''
         CREATE TABLE IF NOT EXISTS services(id TEXT PRIMARY KEY,team_id TEXT NOT NULL,owner TEXT NOT NULL,name TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL,active_policy_id TEXT);
+        CREATE TABLE IF NOT EXISTS service_governance(id TEXT PRIMARY KEY,service_id TEXT,version INTEGER,created_by TEXT,created_at TEXT,content_sha256 TEXT,body TEXT,UNIQUE(service_id,version));
         CREATE TABLE IF NOT EXISTS service_policies(id TEXT PRIMARY KEY,service_id TEXT,owner TEXT,team_id TEXT,version INTEGER,decision_id TEXT,run_id TEXT,created_at TEXT,content_sha256 TEXT,body TEXT);
         CREATE TABLE IF NOT EXISTS policy_reviews(id TEXT PRIMARY KEY,policy_id TEXT,author TEXT,created_at TEXT,status TEXT,note TEXT,policy_sha256 TEXT);
         CREATE TABLE IF NOT EXISTS monitor_rules(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,name TEXT,created_at TEXT,enabled INTEGER,body TEXT);
         CREATE TABLE IF NOT EXISTS monitor_alerts(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,rule_id TEXT,model_id TEXT,metric TEXT,created_at TEXT,fingerprint TEXT UNIQUE,body TEXT,acknowledged_at TEXT,acknowledged_by TEXT,acknowledgement_note TEXT);
+        CREATE TABLE IF NOT EXISTS monitor_rule_states(state_key TEXT PRIMARY KEY,rule_id TEXT,owner TEXT,team_id TEXT,status TEXT,active INTEGER,last_alert_id TEXT,updated_at TEXT,body TEXT);
+        CREATE TABLE IF NOT EXISTS monitor_alert_resolutions(alert_id TEXT PRIMARY KEY,resolved_at TEXT,body TEXT);
         CREATE TABLE IF NOT EXISTS monitor_schedules(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,name TEXT,kind TEXT,interval_minutes INTEGER,enabled INTEGER,payload TEXT,created_at TEXT,next_run_at TEXT,last_started_at TEXT,last_finished_at TEXT,last_status TEXT,last_error TEXT,lease_until TEXT,lease_id TEXT,last_run_id TEXT);
         CREATE TABLE IF NOT EXISTS schedule_runs(id TEXT PRIMARY KEY,schedule_id TEXT,owner TEXT,team_id TEXT,started_at TEXT,finished_at TEXT,status TEXT,body TEXT);
         CREATE TABLE IF NOT EXISTS integration_tokens(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,name TEXT,secret_hash TEXT UNIQUE,scopes TEXT,created_at TEXT,expires_at TEXT,revoked_at TEXT,last_used_at TEXT);
         CREATE INDEX IF NOT EXISTS policies_by_service ON service_policies(service_id,version);
         CREATE INDEX IF NOT EXISTS alerts_by_scope ON monitor_alerts(team_id,owner,acknowledged_at);
         ''')
+        for table in ('service_governance','service_policies','policy_reviews'):
+            for operation in ('UPDATE','DELETE'):
+                db.execute(f"CREATE TRIGGER IF NOT EXISTS immutable_{table}_{operation.lower()} BEFORE {operation} ON {table} BEGIN SELECT RAISE(ABORT, 'immutable record; append a revision'); END")
+        legacy=db.execute('SELECT * FROM services WHERE id NOT IN (SELECT service_id FROM service_governance)').fetchall()
+        for service in legacy:
+            governance.insert(db,service['id'],governance.LEGACY,'V13 compatibility requirements. Review and replace with your current organizational policy.',legacy=True,creator=service['created_by'])
+        if legacy:db.commit()
         yield db
 
 
@@ -55,6 +66,7 @@ def create_service(data):
         if db.execute('SELECT COUNT(*) FROM services WHERE team_id=?',(team,)).fetchone()[0]>=100:
             raise ServiceError('service_limit','This team has reached its 100-service limit.',http_status=409)
         db.execute('INSERT INTO services VALUES(?,?,?,?,?,?,NULL)',(ident,team,owner,data['name'],store.actor(),now()))
+        governance.insert(db,ident,data.get('governance') or governance.Governance().model_dump(),'Initial service requirements.')
         store.audit_event(db,'service.created',{'service_id':ident,'owner':owner,'name':data['name']},team)
     return get_service(ident)
 
@@ -68,7 +80,7 @@ def list_services(team_id=None):
 
 def decode_policy(db,row,with_gates=True):
     p=dict(row);p['configuration']=json.loads(p.pop('body'))
-    p['reviews']=[dict(r) for r in db.execute('SELECT * FROM policy_reviews WHERE policy_id=? ORDER BY created_at,id',(p['id'],))]
+    p['reviews']=[dict(r) for r in db.execute('SELECT * FROM policy_reviews WHERE policy_id=? ORDER BY rowid',(p['id'],))]
     p['integrity_valid']=content_hash(p['configuration'])==p['content_sha256']
     if with_gates:p['gates']=policy_gates(db,p)
     return p
@@ -78,6 +90,8 @@ def get_service(identifier):
     with connect() as db:
         service=dict(store.authorize(db,db.execute('SELECT * FROM services WHERE id=?',(identifier,)).fetchone()))
         service['policies']=[decode_policy(db,r) for r in db.execute('SELECT * FROM service_policies WHERE service_id=? ORDER BY version DESC LIMIT 100',(identifier,))]
+        service['governance']=governance.current(db,identifier)
+        service['governance_history']=governance.history(db,identifier)
         service['publication_note']='An approved pull configuration, not a traffic switch. Downstream applications must fetch, validate and enforce it.'
     return service
 
@@ -125,6 +139,10 @@ def create_policy(service_id,data):
               'decision_sha256':decision['content_sha256'],'run_sha256':run['content_sha256'],
               'run_origin':run['source'],'created_at':now(),
               'pin_note':'Pins identify observed catalog metadata, not immutable vendor model weights or a provider SLA.'}
+        requirements=governance.current(db,service_id)
+        body['governance_id']=requirements['id']
+        body['governance_sha256']=requirements['content_sha256']
+        body['governance_requirements']=requirements['requirements']
         reviews=current_human_reviews(db,run['id'])
         body['human_review_ids']=[r['id'] for r in reviews]
         body['human_review_sha256']=content_hash(reviews)
@@ -152,10 +170,20 @@ def policy_gates(db,policy):
     if not same:return {'valid':False,'checks':gates,'checked_at':now()}
     gate('decision_integrity',content_hash(json.loads(decision['body']))==decision['content_sha256']==body['decision_sha256'],'Exact frozen decision content is intact.')
     gate('run_integrity',content_hash(json.loads(run['body']))==run['content_sha256']==body['run_sha256'],'Exact frozen benchmark content is intact.')
-    last=db.execute('SELECT * FROM approvals WHERE decision_id=? ORDER BY created_at DESC,id DESC LIMIT 1',(decision['id'],)).fetchone()
-    gate('decision_independent_approval',last and last['status']=='approved' and valid_reviewer(db,policy['team_id'],last['author'],decision['owner']),'Latest exact-decision approval must come from a current independent team reviewer.')
-    reviews=policy['reviews'];last=reviews[-1] if reviews else None
-    gate('policy_independent_approval',last and last['status']=='approved' and last['policy_sha256']==policy['content_sha256'] and valid_reviewer(db,policy['team_id'],last['author'],policy['owner']),'Latest exact-policy approval must come from a current independent team reviewer.')
+    current=governance.current(db,policy['service_id'])
+    frozen=body.get('governance_requirements') or governance.LEGACY
+    legacy=not body.get('governance_id') and current and current['legacy_compatibility']
+    gate('governance_version',legacy or (current and current['integrity_valid'] and current['id']==body.get('governance_id') and current['content_sha256']==body.get('governance_sha256')),
+         'The policy must bind the current immutable governance revision; changing requirements requires a newly reviewed policy.')
+    decision_votes=[dict(r) for r in db.execute('SELECT * FROM approvals WHERE decision_id=? ORDER BY rowid',(decision['id'],))]
+    decision_quorum=governance.approvals(db,decision_votes,policy['team_id'],decision['owner'],frozen['decision_approvals'])
+    policy_quorum=governance.approvals(db,policy['reviews'],policy['team_id'],policy['owner'],frozen['policy_approvals'],policy['content_sha256'])
+    gate('decision_independent_approval',decision_quorum['valid'],
+         'Decision approval quorum: '+str(decision_quorum['approved_count'])+'/'+str(decision_quorum['required'])+' current independent people, with no active objections.')
+    gate('policy_independent_approval',policy_quorum['valid'],
+         'Policy approval quorum: '+str(policy_quorum['approved_count'])+'/'+str(policy_quorum['required'])+' current independent people, with no active objections.')
+    audit=store.audit_integrity(db,policy['team_id'])
+    gate('audit_integrity',audit['valid'],'The complete scoped audit chain must verify before publication.')
     problems=pin_binding_issues(body,decision,run)
     gate('evidence_binding',not problems,'Each model pin matches both the decision and the run evidence.' if not problems else '; '.join(problems))
     result=json.loads(run['body']);cases=result.get('cases') or [];mids={p['model_id'] for p in body['model_pins']}
@@ -163,17 +191,25 @@ def policy_gates(db,policy):
     gate('human_review_version',content_hash(human)==body.get('human_review_sha256'),'Human grade revisions must match the evidence frozen with this policy; new ratings require a policy revision.')
     graded={(r['case_index'],r['model_id']) for r in human}
     completed=bool(cases) and result.get('run_status') in ('completed','awaiting_review')
+    exact_identity=True
     for case_index,case in enumerate(cases):
         rows={r.get('requested_model'):r for r in case.get('results',[]) if isinstance(r,dict)}
         for mid in mids:
             r=rows.get(mid) or {}
+            effective=r.get('model')
+            exact_identity=exact_identity and isinstance(effective,str) and effective.removesuffix(':free')==mid.removesuffix(':free')
             has_grade=((case_index,mid) in graded) if case.get('grading')=='human' else r.get('evaluation_status')=='completed' and isinstance(r.get('quality_score'),(float,int)) and not isinstance(r.get('quality_score'),bool)
             completed=completed and r.get('success') is True and not r.get('truncated') and has_grade
     gate('complete_benchmark',completed,'All pinned models need successful, non-truncated, graded responses for every case. Human runs must have frozen ratings for every response.')
+    gate('effective_model_identity',exact_identity,'Every successful response must report the exact pinned model identity; only the documented free endpoint suffix is equivalent.')
     gate('fixed_model_ids','openrouter/free' not in mids,'Router aliases cannot serve as a fixed model version.')
-    pins=registry.check_pins(body['model_pins'])
+    assessment=governance.evidence_gates(frozen,result,run,human,mids,legacy=bool(legacy or current and current['legacy_compatibility']))
+    gates.extend(assessment['checks'])
+    pins=registry.check_pins(body['model_pins'],frozen.get('maximum_catalog_age_seconds',86400))
     gate('current_model_pins',pins['valid'],'Current model versions/hashes must match, remain listed, not expired, and have catalog observations no older than one day.')
-    return {'valid':all(g['passed'] for g in gates),'checks':gates,'pin_checks':pins,'checked_at':now()}
+    return {'valid':all(g['passed'] for g in gates),'checks':gates,'pin_checks':pins,'checked_at':now(),
+            'decision_quorum':decision_quorum,'policy_quorum':policy_quorum,'evidence_assessment':assessment,
+            'governance':current,'audit_integrity':audit}
 
 
 def review_policy(service_id,policy_id,status,note):

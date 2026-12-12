@@ -17,6 +17,7 @@ from judge import evaluate_all_responses, rank_evaluated_models, validate_judge_
 from benchmark import run_benchmark
 from streaming import stream_many
 from recommendations import recommend, ai_brief
+from release_security import benchmark_call_limit,assert_run_capacity
 from schemas import CompareRequest, BenchmarkRequest, RecommendationRequest
 
 SCHEMAS = {'compare': CompareRequest, 'evaluate': CompareRequest,
@@ -39,15 +40,16 @@ def prepare(kind, payload, require_key=True):
         total = sum(1 if case.get('grading') in ('exact','human') else 1+judge_count for case in dataset['cases']) * len(request.model_ids)
         if request.team_id:
             with review_store.connect() as db:review_store.team_role(db,request.team_id,{'owner','editor'})
-        if total > 24:
-            raise ServiceError('benchmark_too_large', 'This benchmark would exceed 24 generation and judge calls.',
-                               'Use fewer models or questions. Two models with six cases use at most 24 calls.', http_status=400)
+        if total > benchmark_call_limit():
+            raise ServiceError('benchmark_too_large', f'This benchmark would exceed the configured {benchmark_call_limit()} generation and judge calls.',
+                               'Use fewer models or questions, or ask the operator to review the bounded benchmark limit. No calls have started.', http_status=400)
     elif kind == 'recommend':
         total = int(request.use_ai)
     else:
         total = len(request.model_ids) * ((1+(len(request.judge_model_ids) if request.judge_model_ids else 1)) if kind == 'evaluate' else 1)
     if total and require_key:
         ensure_ready()
+        assert_run_capacity(total)
     if kind in ('evaluate', 'benchmark') or (kind == 'recommend' and request.use_ai):
         if (kind != 'benchmark' or any(case.get('grading') == 'judge' for case in dataset['cases'])) and not getattr(request,'judge_model_ids',None):
             validate_judge_model()

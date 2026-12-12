@@ -113,3 +113,84 @@ New requests reject old promises with `AbortError`; running superseded workers a
 Diagnostics include three sensitivity series, objective ablations, supplied-interval comparisons, a labeled knee heuristic and gaps. Sensitivity/ablation rank lists contain the top 20 plus `totalRanked`/`truncated`; use `fullDiagnostics: true` for full lists. The core result retains all candidates and the exact full frontier. Optional `latencyInterval: {modelId, profileId, statistic, repetitions, seed, confidence}` requests worker resampling.
 
 See `PERFORMANCE.md` and machine-readable reports. Node computation time is not browser input-to-paint latency. The actual-browser fixture measures messaging, animation frames and input callbacks when Chromium is available; it cannot substantiate responsiveness without a successful run.
+
+## V14 evidence assurance (deterministic)
+
+`engine/evidence.js` and the frontend re-export `assets/evidence-policy.js` expose:
+
+- `DEFAULT_EVIDENCE_POLICY`
+- `normalizeEvidencePolicy(policy)`
+- `validateEvidencePolicy(policy)`
+- `evaluateEvidenceReadiness(model, constraints, workload, policy, asOf?)`
+
+Attach `constraints.evidencePolicy` to opt into the checklist. Omission preserves older exploration behavior; V14's UI supplies an explicit policy. A concrete policy is:
+
+```json
+{
+  "mode": "strict",
+  "asOf": "2026-12-12T12:00:00Z",
+  "quality": {
+    "minSamples": 30,
+    "maxAgeDays": 180,
+    "requireInterval": true,
+    "minConfidence": 0.95,
+    "requireEndpoint": true,
+    "requireReview": false
+  },
+  "latency": {
+    "minSamples": 100,
+    "maxAgeDays": 30,
+    "requireInterval": false,
+    "minConfidence": 0.95,
+    "requireEndpoint": true,
+    "requireLoad": true,
+    "requireReview": false
+  },
+  "pricing": {"maxAgeDays": 7, "requireSource": true},
+  "useConservativeBounds": false
+}
+```
+
+`asOf` is mandatory and frozen. No qualification path reads the current wall clock. Ordinary edits retain the review time; refreshing that time is an explicit user action. Missing observation dates, impossible calendar dates, future observations and over-age measurements have separate actionable reasons. Publication/import/check dates never substitute for measurement dates.
+
+The sample/age thresholds are configurable policy choices. They do not establish dataset representativeness or enough statistical power, and do not constitute a service-level agreement. Per-metric intervals do not provide simultaneous coverage across all dimensions, endpoints or serial fallback paths; adding upper bounds is a planning check, not a calibrated joint confidence interval.
+
+### Result and effect on ranking
+
+Each evaluated row includes `evidenceReadiness` with `ready`, `level`, `mode`, `asOf`, `origin`, `reasons`, `metrics`, `conservative`, the expanded `policy` and interpretation limits. Each reason includes a stable `code`, `metric`, optional quality `dimension`, `detail`, and `action`.
+
+- `explore` retains numerical qualification and attaches the gaps.
+- `strict` excludes unmet evidence requirements before scoring and Pareto analysis. It adds `Evidence` to `failedConstraints` and `nonRelaxableConstraints`, and `evidence_policy` to `unknownFields`. Changing budget or soft weights cannot remove that block.
+- `useConservativeBounds: true` uses the compatible lower quality interval bound and the matching upper latency interval bound for hard constraints and scores. Extra hard quality dimensions use their own lower bounds. Missing bounds make those metrics unknown; no point-estimate fallback occurs. Original points remain in `pointEstimates`, and `estimateBasis` is `confidence_bounds`.
+
+Every selected quality axis and additional hard quality dimension needs its own matching named scale, source, method, original measurement date, actual sample count and exact requested model ID (`model_id`, `endpoint`, or `requested_model`). A checkpoint name alone is not a route-specific evaluation. Interval completeness requires numeric ordered bounds containing the estimate, a named method, actual sample count and an explicit probability in `confidence_level` (or numeric `confidence`). Legacy descriptive confidence text is retained but cannot satisfy an interval requirement.
+
+A numeric score, `kind: reviewed`, `source_verified: true`, or a typed reviewer name cannot authenticate itself. Levels describe supplied metadata (`illustrative`, `sourced`, `measured`, `unknown`), and `review.verified` remains false offline. `requireReview: true` deliberately remains blocked in this engine: independent organizational review is verified against authenticated server records by service governance. It is not inferred from local JSON.
+
+### Latency intervals and identity
+
+Measured profiles retain `method`, `model_id`, source/date, exact workload scope, load conditions and actual samples. Strict load evidence asks for nonzero target and actual QPS, concurrency cap and observed maximum, prompt percentiles and recorded network inclusion. A target/cap is not achieved capacity. Samples requested from different endpoint IDs are rejected as mixed evidence. Reported effective model IDs remain visible separately; the requested ID does not prove immutable vendor weights.
+
+Optional intervals are keyed by the statistic they describe:
+
+```json
+{
+  "intervals": {
+    "p95": {
+      "low": 1.2,
+      "high": 1.6,
+      "confidence": 0.95,
+      "method": "Percentile bootstrap within one accepted empirical load stratum",
+      "n": 100,
+      "seed": 1729,
+      "repetitions": 500
+    }
+  }
+}
+```
+
+These numbers illustrate the schema only. Attach intervals calculated from actual stored samples, not this example. The validator checks exact successful sample count and that the recorded statistic lies inside its bounds. An empirical P95 is not itself a confidence bound; P90/P99 cannot supply a P95 interval. The deterministic bootstrap helper is available, but it does not silently attach results or establish IID/representativeness assumptions.
+
+### Artifact compatibility
+
+Current artifacts use engine `14.0.0` and retain the expanded evidence policy, original source metadata, response interval maps, readiness results and conservative-vs-point components. Verification recomputes them. V12 and V13 envelopes use bundled frozen implementations under `engine/v12` and `engine/v13`, with their original engine versions and hashes. A prior locked decision is not silently upgraded to the current scoring rules.

@@ -1,5 +1,6 @@
 /* Constraint-first arithmetic. Unknown measurements never become zeroes. */
 import { empiricalLatencyStatus, latencyProfilesErrors, queueScenarioErrors } from './latency.js';
+import { validateEvidencePolicy, evaluateEvidenceReadiness } from './evidence.js';
 export const DEFAULT_WEIGHTS = Object.freeze({ quality: 0.4, cost: 0.3, latency: 0.3 });
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const nonnegative = value => finite(value) && value >= 0;
@@ -32,6 +33,7 @@ export function validateConstraints(constraints) {
     }
   }
   if (typeof constraints.requiresOpenWeights !== 'boolean') errors.push('Open-weights preference must be true or false.');
+  if (constraints.evidencePolicy !== undefined) errors.push(...validateEvidencePolicy(constraints.evidencePolicy));
   return errors;
 }
 
@@ -91,10 +93,12 @@ export function validateModel(model, { allowUnknown = false } = {}) {
   const evidence=(value,label)=>{
     if(value==null)return;
     if(!ownObject(value)){errors.push(label+' must be an object, not an array or scalar.');return;}
-    for(const key of ['scale','source','source_url','method','date','kind','ci_method','throughput_kind','conditions'])if(value[key]!=null&&(typeof value[key]!=='string'||value[key].length>6000))errors.push(label+'.'+key+' must be text.');
+    for(const key of ['scale','source','source_url','method','date','kind','ci_method','throughput_kind','conditions','model_id','endpoint','requested_model','reviewed_by','review_id','review_status'])if(value[key]!=null&&(typeof value[key]!=='string'||value[key].length>6000))errors.push(label+'.'+key+' must be text.');
     for(const key of ['ci_low','ci_high','response_ci_low','response_ci_high'])if(value[key]!=null&&!nonnegative(value[key]))errors.push(label+'.'+key+' must be finite and non-negative.');
     for(const pair of [['ci_low','ci_high'],['response_ci_low','response_ci_high']])if(value[pair[0]]!=null&&value[pair[1]]!=null&&value[pair[0]]>value[pair[1]])errors.push(label+' interval bounds must be ordered.');
     if(value.n!=null&&(!Number.isSafeInteger(value.n)||value.n<=0))errors.push(label+' sample size must be a positive integer.');
+    if(value.confidence_level!=null&&(!positive(value.confidence_level)||value.confidence_level>=1))errors.push(label+' confidence level must be greater than zero and below one.');
+    if(value.confidence!=null&&typeof value.confidence!=='string'&&(!positive(value.confidence)||value.confidence>=1))errors.push(label+' confidence must be descriptive text or a probability strictly between zero and one.');
   };
   for(const key of ['quality_evidence','latency_evidence','cost_evidence'])evidence(model[key],key);
   if(model.latency_mode!=null&&!['parametric','observed_workload','empirical_distribution'].includes(model.latency_mode))errors.push('Latency mode must be parametric, observed_workload, or empirical_distribution.');
@@ -272,18 +276,27 @@ export function calculateWeightedScore(row, constraints, weights = DEFAULT_WEIGH
 export function evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens, assumptions={}) {
   const breakdown = costBreakdown(model,{...assumptions,inputTokens,outputTokens});
   const monthlyCost = nonnegative(model.input_price_per_million) && nonnegative(model.output_price_per_million) ? breakdown.total : null;
-  const estimatedLatency = calculateLatency(model, avgResponseTokens, assumptions);
   const observedMode=model.latency_mode==='observed_workload';
   const empiricalMode=model.latency_mode==='empirical_distribution';
   const latencyObservation=observedMode?observedLatencyStatus(model,avgResponseTokens,assumptions):null;
   const latencyDistribution=empiricalMode?empiricalLatencyStatus(model,avgResponseTokens,assumptions):null;
+  let estimatedLatency = empiricalMode?latencyDistribution.value:observedMode?latencyObservation.value:calculateLatency(model, avgResponseTokens, assumptions);
   const qualityInfo = modelQuality(model,constraints);
-  const effectiveQuality = qualityInfo.score;
+  let effectiveQuality = qualityInfo.score;
   const qualityEvidence = qualityInfo.evidence;
+  const evidenceReadiness=constraints.evidencePolicy?evaluateEvidenceReadiness(model,constraints,{...assumptions,inputTokens,outputTokens,avgResponseTokens},constraints.evidencePolicy,undefined,{latencyStatus:latencyDistribution}):null;
+  const conservative=constraints.evidencePolicy?.useConservativeBounds===true;
+  const pointEstimates={quality:effectiveQuality,latency:estimatedLatency};
+  if(conservative){effectiveQuality=evidenceReadiness?.conservative.quality??null;estimatedLatency=evidenceReadiness?.conservative.latency??null;}
   const unknownFields = [];
   const failedConstraints = [];
   const explanations = [];
   const nonRelaxableConstraints=[];
+  if(evidenceReadiness&&constraints.evidencePolicy.mode==='strict'&&!evidenceReadiness.ready){
+    failedConstraints.push('Evidence');unknownFields.push('evidence_policy');nonRelaxableConstraints.push('Evidence');
+    explanations.push('Strict evidence requirements are not met. '+evidenceReadiness.reasons.map(r=>r.detail).join(' '));
+  }
+  if(conservative)explanations.push('Conservative evidence bounds are active: quality uses the recorded lower confidence bound and response latency the matching upper bound. Missing or incompatible bounds prevent ranking. These are evidence intervals, not an SLA.');
   if(['expired','retired','withdrawn'].includes(model.lifecycle_status)){failedConstraints.push('Availability');nonRelaxableConstraints.push('Availability');explanations.push('The supplied catalog snapshot marks this endpoint '+model.lifecycle_status+'. Refresh or replace the endpoint; changing budget or quality does not restore availability.');}
   else if(['expiration_announced','announced_deprecation'].includes(model.lifecycle_status))explanations.push('This catalog snapshot announces a future endpoint expiration'+(model.expiration_date?' ('+model.expiration_date+')':'')+'. Verify your rollout horizon.');
   if (!nonnegative(model.input_price_per_million)) unknownFields.push('input_price_per_million');
@@ -296,7 +309,12 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   if (constraints.requiresOpenWeights && typeof model.open_weights !== 'boolean') unknownFields.push('open_weights');
   if (monthlyCost === null && nonnegative(model.input_price_per_million) && nonnegative(model.output_price_per_million)) unknownFields.push('monthlyCost');
   if (estimatedLatency === null && (observedMode || empiricalMode || (nonnegative(model.ttft_ms) && positive(model.output_tokens_per_second)))) unknownFields.push('estimatedLatency');
-  const qualityChecks=qualityMinimumChecks(model,constraints);
+  const qualityChecks=qualityMinimumChecks(model,constraints).map(check=>{
+    if(!conservative)return check;
+    const bound=evidenceReadiness?.conservative.dimensions[check.dimension]??null;
+    if(!quality(bound))return {...check,pointScore:check.score,score:null,status:'missing',gap:null};
+    return {...check,pointScore:check.score,score:bound,status:check.status==='scale_mismatch'?'scale_mismatch':bound<check.required?'fail':'pass',gap:check.status==='scale_mismatch'?null:Math.max(0,check.required-bound)};
+  });
   for(const check of qualityChecks){
     if(check.status==='missing'){unknownFields.push('quality_dimensions.'+check.dimension);explanations.push(check.dimension+' quality is missing; its hard minimum of '+check.required+' requires evidence on '+check.scale+'.');}
     else if(check.status==='scale_mismatch'){unknownFields.push('quality_dimensions.'+check.dimension+'.scale');explanations.push(check.dimension+' quality evidence does not match required evaluation scale '+check.scale+'.');}
@@ -343,6 +361,7 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   return {
     model, monthlyCost, estimatedLatency, costBreakdown:breakdown, latencyMode:empiricalMode?latencyDistribution.mode||'empirical_distribution':observedMode?'observed_workload':'parametric', latencyObservation, effectiveQuality, qualityEvidence, qualityDimension:qualityInfo.dimension,
     ...(empiricalMode?{latencyDistribution}:{}),...(qualityChecks.length?{qualityChecks}:{}),
+    ...(evidenceReadiness?{evidenceReadiness}:{}),...(conservative?{pointEstimates,estimateBasis:'confidence_bounds'}:{}),
     qualified: failedConstraints.length === 0 && unknownFields.length === 0,
     failedConstraints, unknownFields, nonRelaxableConstraints, explanations, weightedScore: null,
     relaxations: {

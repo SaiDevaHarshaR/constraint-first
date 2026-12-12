@@ -37,7 +37,7 @@ async def lifespan(app):
         await manager.shutdown()
 
 
-app = FastAPI(title='Constraint First API', version='13.0', lifespan=lifespan)
+app = FastAPI(title='Constraint First API', version='14.0', lifespan=lifespan)
 app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
@@ -70,11 +70,13 @@ async def sqlite_error(request: Request, error: sqlite3.Error):
 
 @app.get('/health')
 async def health(request: Request):
+    from release_security import benchmark_call_limit
+    execution_limits={'benchmark_max_calls':benchmark_call_limit(),'max_benchmark_config':240}
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','version':'13.0','account_mode':'multi','guest':True,'key_configured':False,
-                'guest_live_enabled':guest_access.enabled(),'guest_live_limits':guest_access.limits(),
+        return {'status':'running','version':'14.0','account_mode':'multi','guest':True,'key_configured':False,
+                'execution_limits':execution_limits,'guest_live_enabled':guest_access.enabled(),'guest_live_limits':guest_access.limits(),
                 'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}
-    return {'status': 'running', 'version': '13.0', 'free_only': True,
+    return {'status': 'running', 'version': '14.0', 'free_only': True,'execution_limits':execution_limits,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy(),
             'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}

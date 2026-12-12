@@ -35,6 +35,11 @@ def connect():
         CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,model_id TEXT,source TEXT,observed_at TEXT,quality REAL,quality_scale TEXT,latency_seconds REAL,cost_usd REAL,external_id TEXT);
         CREATE INDEX IF NOT EXISTS observation_scope ON observations(owner,team_id,model_id,observed_at);
         ''')
+        # Application-level append-only enforcement. A database administrator can
+        # drop triggers; retain exported checkpoints outside this database.
+        for table in ('decisions','comments','approvals','audit','runs','reviews'):
+            for operation in ('UPDATE','DELETE'):
+                db.execute(f"CREATE TRIGGER IF NOT EXISTS immutable_{table}_{operation.lower()} BEFORE {operation} ON {table} BEGIN SELECT RAISE(ABORT, 'immutable record; append a revision'); END")
         yield db
         db.commit()
     except BaseException:
@@ -229,6 +234,43 @@ def audit(team_id=None):
         rows=[dict(r) for r in db.execute('SELECT * FROM audit WHERE scope=? ORDER BY id DESC LIMIT 1000',(scope_for(team_id),))]
     for row in rows: row['detail']=json.loads(row['detail'])
     return {'events':rows,'note':'Hash-linked append-only application events. An administrator can alter the database; retain external signed archives for regulated approval workflows.'}
+
+
+
+def audit_integrity(db,team_id=None,expected_head=None,expected_count=None):
+    rows=db.execute('SELECT * FROM audit WHERE scope=? ORDER BY id',(scope_for(team_id),)).fetchall()
+    previous=None;issues=[];heads=[]
+    for row in rows:
+        try:
+            payload={key:row[key] for key in ('scope','actor','created_at','action','previous_sha256')}
+            payload['detail']=json.loads(row['detail'])
+            if row['previous_sha256']!=previous:issues.append({'event_id':row['id'],'code':'broken_link'})
+            if content_hash(payload)!=row['sha256']:issues.append({'event_id':row['id'],'code':'content_changed'})
+        except (TypeError,ValueError):issues.append({'event_id':row['id'],'code':'invalid_event'})
+        previous=row['sha256'];heads.append(previous)
+    checkpoint_valid=None
+    if expected_head is not None:
+        checkpoint_valid=(expected_count is not None and 1<=expected_count<=len(heads) and heads[expected_count-1]==expected_head)
+        if not checkpoint_valid:issues.append({'code':'external_checkpoint_mismatch'})
+    return {'valid':not issues,'event_count':len(rows),'head_sha256':previous,'last_event_id':rows[-1]['id'] if rows else None,
+            'checked_at':now(),'issues':issues[:100],'issue_count':len(issues),'checkpoint_valid':checkpoint_valid,
+            'note':'Hash linkage and append-only SQL triggers detect application edits. This is not a signature. A database administrator can rewrite the chain; retain an external checkpoint to detect deletion or replacement.'}
+
+
+def verify_audit(team_id=None,expected_head=None,expected_count=None):
+    with connect() as db:
+        if team_id:team_role(db,team_id)
+        return audit_integrity(db,team_id,expected_head,expected_count)
+
+
+def export_audit(team_id=None):
+    with connect() as db:
+        if team_id:team_role(db,team_id)
+        integrity=audit_integrity(db,team_id)
+        rows=[dict(r) for r in db.execute('SELECT * FROM audit WHERE scope=? ORDER BY id',(scope_for(team_id),))]
+    for row in rows:row['detail']=json.loads(row['detail'])
+    artifact={'schema':'constraint-audit-archive/v1','scope':scope_for(team_id),'exported_at':now(),'integrity':integrity,'events':rows}
+    return {**artifact,'archive_sha256':content_hash(artifact),'checkpoint':{'event_count':integrity['event_count'],'head_sha256':integrity['head_sha256']}}
 
 
 def validate_result(result):

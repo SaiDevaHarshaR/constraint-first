@@ -72,7 +72,41 @@ export function mountWorkbench({getState,getApiBase,navigate,toast,download,patc
       if(!observation.endpoints?.length)endpoint.body.append(el('p','No usable route observations were returned. Keep the source and retry later.'));for(const warning of observation.warnings||[])endpoint.body.append(el('p',warning,'field-hint'));
     }evidenceBody.append(endpoint.root);
     const measured=details('Measured response distribution',{open:true});const profiles=m.latency_profiles||[];if(profiles.length)measured.body.append(table(['Profile','Observed','Successful samples','Apply'],profiles.map(p=>[p.id,p.date||'Unknown',p.response_samples?.filter(x=>x.success).length||0,action('Use measured P95',()=>{if(patchModel({...m,latency_mode:'empirical_distribution'})){const {queueScenario,...base}=getState().workload;applyInputs(getState().constraints,{...base,...p.workload_scope,additionalQueueMs:0,additionalNetworkMs:0,latencyStatistic:'p95',latencyProfileId:p.id});message(evidenceStatus,'P95 selected for this exact measured workload.');}},'text-button')])));
-    if(profiles.length){const choice=select('Profile for interval calculation','latency-bootstrap-profile',profiles.map(p=>[p.id,p.id]));const intervalOutput=el('p',undefined,'field-hint');intervalOutput.setAttribute('role','status');measured.body.append(choice.wrap,action('Estimate P95 bootstrap interval',async()=>{const client=new EngineClient();intervalOutput.textContent='Resampling the recorded successful response times…';try{const result=await client.analyze({models:[m],constraints:s.constraints,workload:s.workload,weights:s.weights,diagnostics:false,latencyInterval:{modelId:m.id,profileId:choice.control.value,statistic:'p95',repetitions:500,seed:1729,confidence:.95}});intervalOutput.textContent=JSON.stringify(result.latencyInterval)+' · Descriptive IID bootstrap; small samples, correlated load and drift limit coverage. This is not a population or SLA guarantee.';}catch(e){intervalOutput.textContent=e.message;}finally{client.dispose();}}),intervalOutput);}
+    if(profiles.length){
+      const choice=select('Profile for interval calculation','latency-bootstrap-profile',profiles.map(p=>[p.id,p.id]));
+      const intervalOutput=el('p',undefined,'field-hint');intervalOutput.id='latency-bootstrap-result';intervalOutput.setAttribute('role','status');
+      let pending=null,revision=0;
+      const attach=action('Attach this interval',()=>{
+        try{
+          if(getState().sharedLocked)throw Error('Unlock this snapshot before attaching evidence.');
+          const latest=currentModel(),profile=latest?.latency_profiles?.find(p=>p.id===pending?.profileId);
+          if(!pending||latest?.id!==pending.modelId||choice.control.value!==pending.profileId||JSON.stringify(profile)!==pending.signature)throw Error('This profile changed. Recalculate the interval from its current samples.');
+          const next={...latest,latency_profiles:latest.latency_profiles.map(p=>p.id===pending.profileId?{...p,intervals:{...p.intervals,p95:clone(pending.interval)}}:p)};
+          const errors=validateModel(next,{allowUnknown:true});if(errors.length)throw Error(errors.join(' '));
+          if(patchModel(next)){message(evidenceStatus,'P95 interval attached to the unchanged measured profile. Source, measurement date and recorded samples are preserved. This is not an SLA guarantee.');drawEvidence();}
+        }catch(e){message(evidenceStatus,e.message,true);}
+      },'button secondary compact');attach.id='latency-bootstrap-attach';attach.hidden=true;
+      choice.control.onchange=()=>{revision++;pending=null;attach.hidden=true;intervalOutput.textContent='';};
+      const calculate=action('Estimate P95 bootstrap interval',async()=>{
+        const latest=currentModel(),selected=latest?.latency_profiles?.find(p=>p.id===choice.control.value);
+        if(!selected)return message(evidenceStatus,'Choose a current measured profile.',true);
+        const ticket=++revision,profileId=selected.id,signature=JSON.stringify(selected),modelId=latest.id,client=new EngineClient(),state=getState();
+        pending=null;attach.hidden=true;calculate.disabled=true;intervalOutput.textContent='Resampling the recorded successful response times…';intervalOutput.setAttribute('aria-busy','true');
+        try{
+          const result=await client.analyze({models:[clone(latest)],constraints:state.constraints,workload:state.workload,weights:state.weights,diagnostics:false,latencyInterval:{modelId,profileId,statistic:'p95',repetitions:500,seed:1729,confidence:.95}});
+          if(ticket!==revision)return;
+          const value=result.latencyInterval;
+          if(!value?.available)throw Error(value?.reason||'The current inputs do not support an interval.');
+          if(value.statistic!=='p95'||![value.low,value.high,value.confidence].every(finite)||value.low<0||value.high<value.low||value.confidence<=0||value.confidence>=1||!Number.isInteger(value.n)||value.n<2||!Number.isInteger(value.seed)||!Number.isInteger(value.repetitions)||typeof value.method!=='string'||!value.method.trim())throw Error('The resampling result is incomplete. Nothing was attached.');
+          const interval={low:value.low,high:value.high,confidence:value.confidence,method:value.method,n:value.n,seed:value.seed,repetitions:value.repetitions};
+          pending={modelId,profileId,signature,interval};
+          intervalOutput.textContent=`P95 ${f(value.estimate)} s · ${f(value.confidence*100)}% interval ${f(value.low)}–${f(value.high)} s · n=${value.n} successful observations · ${value.repetitions} resamples · seed ${value.seed}. ${value.method}. ${value.limitations?.join(' ')||'Assumes IID successful responses; small samples and drift limit coverage. This is not an SLA guarantee.'}`;
+          attach.hidden=false;attach.disabled=getState().sharedLocked;
+        }catch(e){if(ticket===revision)intervalOutput.textContent=e.message;}
+        finally{client.dispose();calculate.disabled=false;intervalOutput.removeAttribute('aria-busy');}
+      });calculate.id='latency-bootstrap-calculate';
+      measured.body.append(choice.wrap,calculate,intervalOutput,attach);
+    }
     measured.body.append(action('Measure response times',()=>{dialog.close();onMeasure(m);}),el('p','Load probes preserve timings, output length, endpoint IDs, concurrency and failures. A small probe does not establish a production SLA.','field-hint'));
     const raw=details('Import a measured profile');const text=el('textarea');text.rows=5;text.setAttribute('aria-label','Measured latency profile JSON');text.placeholder='Paste one profile exported from a load probe. No fabricated timings.';raw.body.append(text,action('Review and attach profile',()=>{try{const p=JSON.parse(text.value);p.source='User-imported, unverified: '+String(p.source||'Source not supplied');const next={...m,latency_mode:'empirical_distribution',latency_profiles:[...profiles.filter(x=>x.id!==p.id),p]};const errors=validateModel(next,{allowUnknown:true});if(errors.length)throw Error(errors.join(' '));if(patchModel(next)){message(evidenceStatus,'Measured profile attached; select its scope before using it to rank.');drawEvidence();}}catch(e){message(evidenceStatus,e.message,true);}}));measured.body.append(raw.root);evidenceBody.append(measured.root);
   }

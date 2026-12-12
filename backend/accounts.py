@@ -123,6 +123,12 @@ def seed_invite():
 
 
 def call_cap(ident):
+    configured=os.getenv('ACCOUNT_DAILY_CALL_LIMIT')
+    if configured is not None:
+        try:value=int(configured)
+        except ValueError:value=0
+        if not 1<=value<=1000:raise ServiceError('invalid_account_call_limit','Set ACCOUNT_DAILY_CALL_LIMIT to 1–1000, or omit it to retain the default account allowance.',http_status=503)
+        return value
     with db() as conn:
         row=conn.execute('SELECT plan FROM users WHERE id=?',(ident,)).fetchone()
     return 24 if row and row['plan']=='pro' else 12

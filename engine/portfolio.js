@@ -11,7 +11,7 @@ const EPS=1e-10;
 const zeroFixed=w=>({...w,...Object.fromEntries(fixedKeys.map(k=>[k,0]))});
 const lexical=(a,b)=>a<b?-1:a>b?1:0;
 const compare=(a,b)=>a.monthlyCost-b.monthlyCost||(a.expectedSerialLatency??Number.MAX_VALUE)-(b.expectedSerialLatency??Number.MAX_VALUE)||lexical(a.key,b.key);
-const responseMean=row=>row.latencyMode==='empirical_distribution'?row.latencyDistribution?.summary?.mean??null:row.estimatedLatency;
+const responseMean=row=>row.estimateBasis==='confidence_bounds'&&row.latencyDistribution?.statistic==='mean'?row.estimatedLatency:row.latencyMode==='empirical_distribution'?row.latencyDistribution?.summary?.mean??null:row.estimatedLatency;
 
 function validateOptions(options){
   const errors=[];

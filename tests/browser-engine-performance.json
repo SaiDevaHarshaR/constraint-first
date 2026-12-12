@@ -1,9 +1,9 @@
 {
-  "version": "13.0",
+  "version": "14.0",
   "measuredOn": "2026-12-12",
   "verified": false,
   "status": "blocked_missing_browser",
-  "reason": "Playwright Chromium absent; /usr/bin/chromium wrapper points to missing executable. No replacement download attempted.",
+  "reason": "V14 native browser launch attempted with the installed /usr/bin/chromium on 2026-12-12. The launcher exited 127: /usr/lib/chromium/chromium: not found. No replacement download attempted. V14 layout and browser responsiveness remain unverified.",
   "fixture": "tests/benchmark-browser-engine.py",
   "records": [],
   "guarantee": "No browser input-to-paint or responsiveness claim. Node computation is reported separately."

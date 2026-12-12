@@ -5,10 +5,10 @@ import vm from 'node:vm';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {webcrypto} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
-export async function createRootHarness({guestMode=true,fetchOverride=null,initialStorage=[]}={}){
+export async function createRootHarness({guestMode=true,accountId='',fetchOverride=null,initialStorage=[]}={}){
 const rootDir=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const helper=fs.readFileSync(new URL('./lab-v12-dom.mjs',import.meta.url),'utf8');
-const context=vm.createContext({console,URL,Blob,TextEncoder,TextDecoder,AbortController,crypto:webcrypto,performance,CompressionStream,DecompressionStream,atob,btoa});
+const context=vm.createContext({console,URL,Blob,TextEncoder,TextDecoder,AbortController,crypto:webcrypto,performance,CompressionStream,DecompressionStream,atob,btoa,queueMicrotask});
 vm.runInContext(helper.slice(helper.indexOf('const decode ='),helper.indexOf("const root=new Element('body')")),context);
 vm.runInContext(`
 const matchSimple=function(el,s){
@@ -53,8 +53,10 @@ const html=container.querySelector('html'),body=container.querySelector('body');
 const setup=e=>{e.checked??=false;return e;};
 const visit=e=>{setup(e);e.children.forEach(visit);};visit(container);
 const createElement=tag=>setup(vm.runInContext('new Element('+JSON.stringify(tag)+')',context));
-const document={documentElement:html,body,activeElement:null,getElementById:id=>container.querySelector('#'+id),querySelector:s=>container.querySelector(s),querySelectorAll:s=>container.querySelectorAll(s),createElement,createElementNS:(_,tag)=>createElement(tag),createTextNode:text=>{const e=createElement('#text');e._text=String(text);return e;},addEventListener(){}};
+const documentListeners={};
+const document={documentElement:html,body,activeElement:null,getElementById:id=>container.querySelector('#'+id),querySelector:s=>container.querySelector(s),querySelectorAll:s=>container.querySelectorAll(s),createElement,createElementNS:(_,tag)=>createElement(tag),createTextNode:text=>{const e=createElement('#text');e._text=String(text);return e;},addEventListener(name,fn){(documentListeners[name]||=[]).push(fn);},dispatchEvent(event){for(const fn of documentListeners[event.type]||[])fn(event);return true;}};
 if(guestMode){const guestMeta=createElement('meta');guestMeta.setAttribute('name','workspace-mode');guestMeta.content='guest';container.querySelector('head').append(guestMeta);}
+if(accountId){const accountMeta=createElement('meta');accountMeta.setAttribute('name','workspace-id');accountMeta.content=accountId;container.querySelector('head').append(accountMeta);}
 const window={innerHeight:1000,innerWidth:1440,listeners:{},scrollTo(){},open(){},print(){},prompt(){return null;},addEventListener(n,fn){(this.listeners[n]||=[]).push(fn);},dispatchEvent(e){for(const fn of this.listeners[e.type]||[])fn(e);}};
 const storage=new Map(initialStorage),sessions=new Map(),blobs=[],chartUpdates=[],requests=[],clipboard=[];
 const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},sessionStorage={getItem:k=>sessions.get(k)??null,setItem:(k,v)=>sessions.set(k,String(v)),removeItem:k=>sessions.delete(k)};
@@ -74,9 +76,11 @@ function loadModule(file){
   const name=path.relative(rootDir,file).replaceAll(path.sep,'/');if(moduleCache.has(name))return name;
   let code=fs.readFileSync(file,'utf8').replace(/import\.meta\.url/g,JSON.stringify(pathToFileURL(file).href));moduleCache.set(name,true);
   code=code.replace(/^import\s+(\{[\s\S]*?\})\s+from\s+['"]([^'"]+)['"];?\s*$/gm,(_,bindings,relative)=>{const dep=loadModule(path.resolve(path.dirname(file),relative.split('?')[0]));return `const ${bindings.replace(/\b([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)/g,'$1: $2')}=__modules[${JSON.stringify(dep)}];`;});
+  const forwarded=[];
+  code=code.replace(/^export\s+\{([^}]+)\}\s+from\s+['"]([^'"]+)['"];?\s*$/gm,(_,bindings,relative)=>{const dep=loadModule(path.resolve(path.dirname(file),relative.split('?')[0]));for(const binding of bindings.split(',').map(x=>x.trim()).filter(Boolean)){const parts=binding.split(/\s+as\s+/);forwarded.push(`${parts[1]||parts[0]}:__modules[${JSON.stringify(dep)}][${JSON.stringify(parts[0])}]`);}return '';});
   const exports=[...code.matchAll(/^export (?:async )?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm)].map(m=>m[1]);code=code.replace(/^export /gm,'');
   if(name==='charts.js'){exports.splice(exports.indexOf('TradeoffChart'),1);code+='\nclass ChartStub{constructor(host,options){this.host=host;this.options=options;}update(data){__chartUpdates.push({...__chartUpdates.at(-1),...data});}}\nconst TradeoffChartStub=ChartStub;';}
-  const members=exports.join(',')+(name==='charts.js'?',TradeoffChart:TradeoffChartStub':'');
+  const members=[...exports,...forwarded].join(',')+(name==='charts.js'?',TradeoffChart:TradeoffChartStub':'');
   vm.runInContext(`__modules[${JSON.stringify(name)}]=(()=>{\n${code}\nreturn {${members}};})();`,context,{filename:name});return name;
 }
 context.__chartUpdates=chartUpdates;

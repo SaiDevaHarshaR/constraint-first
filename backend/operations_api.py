@@ -1,5 +1,6 @@
 """V13 evidence, operational review, monitoring and scoped integration routes."""
 from typing import Literal
+from datetime import datetime,timezone,timedelta
 from fastapi import APIRouter,Query,Request
 from fastapi.responses import PlainTextResponse
 from pydantic import Field,model_validator
@@ -11,6 +12,9 @@ import operations_store as ops
 import monitor_store
 import scheduler
 import integrations
+import governance as governance_rules
+import operations_status
+import review_store
 
 
 class Pin(StrictModel):
@@ -28,6 +32,7 @@ class ServiceCreate(StrictModel):
     name:str=Field(min_length=1,max_length=120)
     team_id:str=Field(min_length=1,max_length=100)
     owner_user_id:str|None=Field(default=None,min_length=1,max_length=100)
+    governance:governance_rules.Governance|None=None
 
 
 class ServiceOwner(StrictModel):
@@ -82,7 +87,8 @@ class RuleCreate(StrictModel):
     model_id:str|None=Field(default=None,min_length=1,max_length=200)
     source:str|None=Field(default=None,min_length=1,max_length=300)
     quality_scale:str|None=Field(default=None,min_length=1,max_length=160)
-    metric:Literal['quality','latency_seconds','cost_usd']
+    metric:Literal['quality','latency_seconds','cost_usd','cumulative_cost_usd']
+    period:Literal['calendar_month','rolling_24h']='calendar_month'
     direction:Literal['increase_percent','decrease_points','above','below']
     threshold:float=Field(ge=0,le=1e12)
     minimum_samples:int=Field(default=4,ge=4,le=100)
@@ -91,6 +97,7 @@ class RuleCreate(StrictModel):
 
     @model_validator(mode='after')
     def named_scale(self):
+        if self.metric=='cumulative_cost_usd' and self.direction!='above':raise ValueError('Cumulative spend rules use an above threshold.')
         if self.metric=='quality' and not self.quality_scale:raise ValueError('Quality monitoring needs an exact named evaluation scale.')
         if self.direction=='decrease_points' and self.metric!='quality':raise ValueError('Point-drop rules apply only to quality scores.')
         return self
@@ -131,6 +138,19 @@ def catalog_envelope(rows):
 def build_router(manager):
     router=APIRouter()
 
+    @router.get('/operations/status')
+    def operational_status(team_id:str|None=Query(default=None,max_length=100)):return operations_status.report(team_id)
+
+    @router.get('/monitor/status')
+    def monitoring_status(team_id:str|None=Query(default=None,max_length=100)):return monitor_store.status(team_id)
+
+    @router.get('/audit/verify')
+    def verify_audit(team_id:str|None=Query(default=None,max_length=100),checkpoint_sha256:str|None=Query(default=None,pattern=r'^[0-9a-f]{64}$'),checkpoint_count:int|None=Query(default=None,ge=1)):
+        return review_store.verify_audit(team_id,checkpoint_sha256,checkpoint_count)
+
+    @router.get('/audit/export')
+    def export_audit(team_id:str|None=Query(default=None,max_length=100)):return review_store.export_audit(team_id)
+
     @router.get('/models/evidence')
     async def evidence(model_id:str=Query(min_length=3,max_length=200),refresh:bool=False):return await endpoint_evidence.get_evidence(model_id,refresh)
 
@@ -153,6 +173,9 @@ def build_router(manager):
 
     @router.get('/services/{identifier}')
     def service(identifier:str):return ops.get_service(identifier)
+
+    @router.post('/services/{identifier}/governance',status_code=201)
+    def revise_governance(identifier:str,body:governance_rules.GovernanceChange):return governance_rules.change(identifier,body.model_dump())
 
     @router.post('/services/{identifier}/owner')
     def service_owner(identifier:str,body:ServiceOwner):return ops.transfer_service(identifier,body.owner_user_id)
@@ -183,7 +206,7 @@ def build_router(manager):
     def enable_rule(identifier:str,body:Enabled):return monitor_store.set_enabled(identifier,body.enabled)
 
     @router.get('/monitor/alerts')
-    def alerts(team_id:str|None=Query(default=None,max_length=100),include_acknowledged:bool=False):return {'alerts':monitor_store.alerts(team_id,include_acknowledged)}
+    def alerts(team_id:str|None=Query(default=None,max_length=100),include_acknowledged:bool=False,include_resolved:bool=False):return {'alerts':monitor_store.alerts(team_id,include_acknowledged,include_resolved)}
 
     @router.post('/monitor/alerts/{identifier}/ack')
     def acknowledge(identifier:str,body:Note):return monitor_store.acknowledge(identifier,body.note)
@@ -216,7 +239,8 @@ def build_router(manager):
     async def published(request:Request):
         token=integrations.require_scope(request,'policies:read')
         await registry.get_cached_models()
-        return {'policies':ops.active_policies(token['team_id']),'policy_semantics':'Consume only policies with gates.valid=true. No external traffic was switched by publishing this document.'}
+        issued=datetime.now(timezone.utc)
+        return {'issued_at':issued.isoformat(),'expires_at':(issued+timedelta(seconds=60)).isoformat(),'policies':ops.active_policies(token['team_id']),'policy_semantics':'Consume only policies with gates.valid=true. No external traffic was switched by publishing this document.'}
 
     @router.get('/integration/metrics',response_class=PlainTextResponse)
     def metrics(request:Request):

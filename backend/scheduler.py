@@ -8,6 +8,8 @@ import asyncio
 import json
 import os
 import uuid
+import logging
+import time
 from datetime import datetime, timezone, timedelta
 
 import accounts
@@ -23,6 +25,9 @@ from jobs import prepare
 
 LEASE_SECONDS=1800
 _tasks=set()
+last_tick_at=None
+last_error=None
+_last_rule_tick=0.0
 
 
 def runtime_enabled():return os.getenv('SCHEDULER_ENABLED','0')=='1'
@@ -196,10 +201,20 @@ def history(identifier):
 
 
 async def loop(manager):
+    global last_tick_at,last_error,_last_rule_tick
     while True:
         if runtime_enabled():
-            claimed=claim()
-            if claimed:await execute_claimed(claimed,manager)
+            try:
+                if time.monotonic()-_last_rule_tick>=60:
+                    await asyncio.to_thread(monitor_store.tick_all_scopes)
+                    _last_rule_tick=time.monotonic()
+                claimed=claim()
+                if claimed:await execute_claimed(claimed,manager)
+                last_tick_at=now();last_error=None
+            except asyncio.CancelledError:raise
+            except Exception as exc:
+                last_error='The scheduler could not complete this tick. Check storage and worker configuration.'
+                logging.getLogger(__name__).warning('Scheduler tick failed: %s',type(exc).__name__)
         await asyncio.sleep(10)
 
 
