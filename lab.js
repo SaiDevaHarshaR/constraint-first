@@ -1,3 +1,4 @@
+import { initResearchLab } from './assets/lab-research.js';
 /* Constraint AI Lab. Explicit model calls, observable jobs, and safe text rendering. */
 const node = (tag, text, cls) => {
   const element = document.createElement(tag);
@@ -104,8 +105,14 @@ function progressMarkup(scope) {
 export function initLab({ guestMode = false, getApiBase = () => 'http://localhost:8000', getEvidence = () => null, getComparisonModels = () => [], onCatalog = () => {}, onToast = () => {}, onBenchmarkEvidence = () => {} } = {}) {
   const $ = id => document.getElementById(id);
   let catalog = [], datasets = [], selected = new Set(), connection = null;
+  const guestLiveEnabled=()=>guestMode&&connection?.guest_live_enabled===true;
+  const guestLimits=()=>({max_models:2,max_tokens:512,max_prompt_chars:1500,...connection?.guest_live_limits});
   let activeJob = null, timer = null, catalogBusy = false, saving = false, lastRun = null, lastBenchmark = null, lastDecision = null;
-  let responseSignature = '', pollVersion = 0;
+  let responseSignature = '', pollVersion = 0, research = null, datasetEditingId = null;
+  const localDatasetKey='constraint.v12.local-datasets';
+  function localSets(){try{const value=JSON.parse(localStorage.getItem(localDatasetKey)||'[]');return Array.isArray(value)?value.filter(d=>d&&typeof d.id==='string'&&Array.isArray(d.cases)).slice(-24):[];}catch{return [];}}
+  const datasetCalls=dataset=>(dataset?.cases||[]).reduce((n,c)=>n+((c.grading==='exact'||c.grading==='human')?1:1+(research?.judgeCount()||1)),0);
+  function researchDataset(){const draft=readDataset(),current=currentDataset();return current&&JSON.stringify(draft.cases)===JSON.stringify(current.cases)&&draft.name===current.name?{...current,...draft}:draft;}
   let catalogAttempted = false, catalogLoaded = false, catalogFailed = false, catalogRequest = null, catalogEpoch = 0;
 
   $('playground-view').innerHTML = `
@@ -117,9 +124,9 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     </div>`;
 
   $('evaluations-view').innerHTML = `
-    <header class="lab-page-heading"><div><p class="eyebrow">EVALUATE / YOUR WORKLOAD</p><h1>A benchmark that matters to you.</h1><p class="muted">Bring questions and reference answers. Compare results on your own golden set.</p></div><span class="lab-count">Local datasets · Optional AI judging</span></header>
+    <header class="lab-page-heading"><div><p class="eyebrow">EVALUATE / YOUR WORKLOAD</p><h1>A benchmark that matters to you.</h1><p class="muted">Bring questions and reference answers. Compare results on your own golden set.</p></div><span class="lab-count">Versioned sets · Measured outputs · Human review</span></header>
     <div class="lab-evaluation-grid"><section class="panel lab-dataset-editor"><div class="lab-section-heading"><div><span class="eyebrow">01 / GOLDEN SET</span><h2>Build an evaluation set</h2></div><button type="button" id="eval-example" class="lab-text-button">Load example ↗</button></div><label for="eval-name">Dataset name</label><input class="field" id="eval-name" maxlength="100" placeholder="e.g. Support assistant essentials"><div id="eval-cases" class="lab-cases"></div><div class="lab-inline-actions"><button type="button" class="button secondary" id="eval-add-case">+ Add case</button><span class="lab-count" id="eval-case-count">1 / 10 cases</span></div><details class="lab-import"><summary>Import JSON instead</summary><p class="lab-help">Use a JSON array with <code>prompt</code> and <code>reference</code> for each case. Ordinary questions belong in the fields above.</p><label class="lab-sr" for="eval-json">Dataset JSON</label><textarea id="eval-json" class="field" rows="4" placeholder='[{"prompt":"What is DNS?","reference":"DNS resolves names to IP addresses."}]'></textarea><button type="button" class="button secondary lab-small" id="eval-import">Import into editor</button><p class="lab-status" id="eval-import-status" aria-live="polite"></p></details><div class="lab-inline-actions lab-save-actions"><button type="button" class="button primary" id="eval-save">Save dataset →</button><button type="button" class="lab-text-button" id="eval-download">Download JSON</button></div><p class="lab-status" id="eval-status" aria-live="polite"></p></section>
-    <section class="panel lab-benchmark-launch"><span class="eyebrow">02 / BENCHMARK</span><h2>Put models to the test</h2><p class="muted lab-help">Uses the real models selected in Playground. One generation and one judge call per model and question.</p><div class="lab-field-heading"><label for="eval-dataset">Saved evaluation set</label><button type="button" class="lab-text-button" id="eval-refresh">Refresh ↻</button></div><select id="eval-dataset" class="field" disabled><option value="">Connect the backend to load datasets</option></select><div id="eval-preview" class="lab-dataset-preview"></div><button type="button" class="lab-text-button" id="eval-edit-selected" disabled>Load a copy into the editor ↗</button><div class="lab-benchmark-models"><span class="lab-label">Selected models</span><div id="eval-model-names" class="lab-chips"></div><button type="button" id="eval-use-comparison" class="lab-text-button">Use comparison selection ↗</button></div><div class="lab-benchmark-plan" id="eval-plan">Save an evaluation set to start.</div><button type="button" class="button primary lab-full" id="eval-run" disabled>Run benchmark →</button><p class="lab-help">Up to 24 provider calls per run. Judge scores are subjective evaluations, not measured accuracy.</p>${progressMarkup('bench')}<p class="lab-status" id="bench-status" aria-live="polite"></p></section></div>
+    <section class="panel lab-benchmark-launch"><span class="eyebrow">02 / BENCHMARK</span><h2>Put models to the test</h2><p class="muted lab-help">Uses the real models selected in Playground. Exact and human cases use one generation. Semantic cases add the selected judge calls.</p><div class="lab-field-heading"><label for="eval-dataset">Saved evaluation set</label><button type="button" class="lab-text-button" id="eval-refresh">Refresh ↻</button></div><select id="eval-dataset" class="field" disabled><option value="">Connect the backend to load datasets</option></select><div id="eval-preview" class="lab-dataset-preview"></div><button type="button" class="lab-text-button" id="eval-edit-selected" disabled>Load a copy into the editor ↗</button><div class="lab-benchmark-models"><span class="lab-label">Selected models</span><div id="eval-model-names" class="lab-chips"></div><button type="button" id="eval-use-comparison" class="lab-text-button">Use comparison selection ↗</button></div><div class="lab-benchmark-plan" id="eval-plan">Save an evaluation set to start.</div><button type="button" class="button primary lab-full" id="eval-run" disabled>Run benchmark →</button><p class="lab-help">Up to 24 provider calls per run. Judge scores are subjective evaluations, not measured accuracy.</p>${progressMarkup('bench')}<p class="lab-status" id="bench-status" aria-live="polite"></p></section></div>
     <section class="lab-benchmark-output"><div class="lab-results-heading"><div><h2>Benchmark results</h2><p class="muted" id="bench-caption">Only fully evaluated models enter the final ranking.</p></div><button type="button" class="button secondary lab-small" id="bench-export" disabled>Export results ↓</button></div><div id="bench-results" class="lab-benchmark-grid"></div></section>
     <section class="panel lab-intelligence"><div class="lab-section-heading"><div><span class="eyebrow">03 / DECISION BRIEF</span><h2>Turn evidence into a decision.</h2></div><span class="lab-count">Calculator estimates</span></div><p class="muted lab-help">Use your current model constraints to build a shortlist. An optional AI interpretation describes the calculated result.</p><div class="lab-decision-actions"><div class="lab-inline-actions"><button type="button" class="button primary" id="decision-local">Build shortlist →</button><button type="button" class="button secondary" id="decision-ai">Generate AI brief</button></div><div class="lab-route-controls"><label for="decision-share">Easy workload <output id="decision-share-value">70%</output></label><input type="range" id="decision-share" min="0" max="100" step="5" value="70"><button type="button" class="button secondary" id="decision-route">Simulate routing</button></div></div><p id="decision-evidence-caption" class="lab-help"></p>${progressMarkup('decision')}<p class="lab-status" id="decision-status" aria-live="polite"></p><div id="decision-results"></div></section>`;
 
@@ -151,9 +158,14 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     try {
       connection = await api('/health', undefined, { timeout: 5000 });
       if (guestMode) {
-        $('lab-connection').textContent = 'Guest mode';
+        $('lab-connection').textContent = guestLiveEnabled()?'Guest live trial ready':'Guest mode';
         $('lab-connection').className = 'lab-connection warning';
-        $('lab-notice').textContent = 'Browse free endpoints here. Sign in to run live models or save private datasets.';
+        $('lab-notice').textContent = guestLiveEnabled()?`Guest trial: up to ${guestLimits().max_models} listed free models, ${guestLimits().max_prompt_chars} prompt characters and ${guestLimits().max_tokens} output tokens. ${guestLimits().per_network_daily_calls||3} provider calls per network per day, subject to the shared daily pool. No judges or cloud saves.`:'Guest mode: browse real endpoint listings and grade supplied answers locally. This host has not enabled live guest calls; sign in for hosted inference.';
+        const limit=guestLiveEnabled()?guestLimits().max_prompt_chars:4000;$('lab-prompt').maxLength=limit;
+        for(const option of $('lab-max-tokens').options)option.disabled=guestLiveEnabled()&&Number(option.value)>guestLimits().max_tokens;
+        if(guestLiveEnabled()&&Number($('lab-max-tokens').value)>guestLimits().max_tokens)$('lab-max-tokens').value='300';
+        const boundary=$('guest-mode-boundary');if(boundary)boundary.textContent=guestLiveEnabled()?'Guest live trial enabled. Choose one or two listed free endpoints and run your prompt. Local grading and dataset downloads also work without an account. Sign in for private history and judge-assisted benchmarks.':'Guest mode: local calculations, model discovery, versioned datasets and supplied-answer review work now. This host requires sign-in for live inference and private cloud saves.';
+        await refreshDatasets(false);
         return;
       }
       $('lab-connection').textContent = connection.key_configured ? 'Backend connected' : 'Connected · key needed';
@@ -163,8 +175,8 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     } catch (error) {
       connection = null; $('lab-connection').textContent = 'Backend offline'; $('lab-connection').className = 'lab-connection warning';
       $('lab-notice').textContent = error.message;
-      $('eval-dataset').replaceChildren(new Option('Backend offline — check connection in Playground', '')); $('eval-dataset').disabled = true;
-    } finally { $('lab-check').disabled = false; updateControls(); }
+      if(guestMode)await refreshDatasets(false);else{$('eval-dataset').replaceChildren(new Option('Backend offline — use local review or check connection', '')); $('eval-dataset').disabled = true;}
+    } finally { $('lab-check').disabled = false; updateSelection();$('lab-prompt-count').textContent=`${$('lab-prompt').value.length.toLocaleString()} / ${(guestLiveEnabled()?guestLimits().max_prompt_chars:4000).toLocaleString()}`; }
   }
   function enterPlayground() {
     if (!catalogAttempted) return refreshCatalog();
@@ -183,10 +195,10 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
         if (epoch !== catalogEpoch) return null;
         if (!Array.isArray(data.models)) throw Error('The catalog did not return a model list.');
         catalog = data.models.filter(model => typeof model.id === 'string'); catalogLoaded = true;
-        onCatalog(catalog, {fetched_at:data.fetched_at,stale:data.stale,count:data.count});
+        onCatalog(catalog, {fetched_at:data.fetched_at,stale:data.stale,count:data.count,source_url:data.source_url,catalog_sha256:data.catalog_sha256}); research?.updateCatalog();
         const runnable = catalog.filter(executable), allowed = new Set(runnable.map(model => model.id));
         for (const id of selected) if (!allowed.has(id)) selected.delete(id);
-        $('lab-catalog-meta').textContent = `${runnable.length} free text endpoints${data.stale ? ' · stale cached listing' : ' · catalog listing'}`;
+        $('lab-catalog-meta').textContent = `${runnable.length} free text endpoints${data.stale ? ' · stale cached listing' : ' · public catalog'} · observed ${data.fetched_at||'date not supplied'}`;
         notify('lab-status', runnable.length ? 'Catalog ready. Choose one model to test or several to compare.' : 'No executable free endpoints are listed right now. Try refreshing later.');
         updateSelection(); return catalog;
       } catch (error) {
@@ -230,7 +242,8 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     $('lab-selection-count').textContent = `${selected.size} / 6`;
     $('lab-run').textContent = selected.size > 1 ? 'Compare answers →' : 'Run prompt →';
     $('lab-evaluate').textContent = selected.size > 1 ? 'Compare + judge' : 'Run + judge';
-    $('lab-call-plan').textContent = selected.size ? `${selected.size} generation ${selected.size === 1 ? 'call' : 'calls'} · up to ${selected.size * 2} calls with judging · Free endpoints only` : 'Select at least one model to run.';
+    $('lab-call-plan').textContent = selected.size ? `${selected.size} generation ${selected.size === 1 ? 'call' : 'calls'} · up to ${selected.size * (1+(research?.judgeCount()||1))} calls with judging · Free endpoints only` : 'Select at least one model to run.';
+    if(guestLiveEnabled())$('lab-call-plan').textContent=`Guest live trial · ${selected.size} of ${guestLimits().max_models} models selected · up to ${guestLimits().max_tokens} output tokens per model · no judge calls`;
     if(selected.size){const input=Math.ceil($('lab-prompt').value.length/4),output=Number($('lab-max-tokens').value||600);const rows=catalog.filter(m=>selected.has(m.id));const complete=rows.every(m=>Number.isFinite(m.input_price_per_million)&&Number.isFinite(m.output_price_per_million));const cost=rows.reduce((sum,m)=>sum+input/1e6*(m.input_price_per_million||0)+output/1e6*(m.output_price_per_million||0)+(m.request_price_usd||0),0);$('lab-call-plan').textContent+=` · ${complete?'Listed generation estimate $'+cost.toFixed(6):'Generation cost unknown'} (rough ${input} input tokens, up to ${output} output per model; excludes judge, tools and retries).`; }
     const chips = $('lab-selected-chips'), benchChips = $('eval-model-names'); chips.replaceChildren(); benchChips.replaceChildren();
     for (const id of selected) {
@@ -262,10 +275,10 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     selected.add(real.id); paintCatalog(); updateSelection(); $('lab-prompt').focus(); return true;
   }
   function updateControls() {
-    const busy = Boolean(activeJob), canRun = !guestMode && selected.size > 0 && selected.size <= 6 && !busy;
-    $('lab-run').disabled = !canRun; $('lab-evaluate').disabled = !canRun; $('lab-prompt').disabled = busy; $('lab-max-tokens').disabled = busy;
+    const busy = Boolean(activeJob), canRun = (!guestMode||guestLiveEnabled()) && selected.size > 0 && selected.size <= (guestLiveEnabled()?guestLimits().max_models:6) && !busy;
+    $('lab-run').disabled = !canRun; $('lab-evaluate').disabled = guestMode || !canRun; $('lab-prompt').disabled = busy; $('lab-max-tokens').disabled = busy;
     for (const id of ['lab-import-selection', 'lab-clear-selection', 'eval-use-comparison', 'decision-local', 'decision-ai', 'decision-route']) $(id).disabled = busy;
-    if (guestMode) { $('decision-ai').disabled = true; $('eval-save').disabled = true; $('eval-refresh').disabled = true; }
+    if (guestMode) { $('decision-ai').disabled = true; $('eval-save').disabled = saving; $('eval-save').textContent=saving?'Saving…':'Save in this browser →'; $('eval-refresh').disabled = false; }
     $('lab-export').disabled = !lastRun; $('bench-export').disabled = !lastBenchmark;
     updateBenchmarkPlan();
   }
@@ -302,6 +315,7 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
         }
         if (row.evaluation?.reasoning) evaluation.append(node('p', row.evaluation.reasoning));
         evaluation.append(node('small', 'Subjective score · Judge: ' + (row.evaluation?.judge_model || 'Unknown')));
+        const judges=row.evaluation?.judge_evaluations;if(judges?.length){const detail=node('details',undefined,'lab-judge-detail');detail.append(node('summary',`${judges.length} judge readings · inspect disagreement`));for(const reading of judges)detail.append(node('p',`${reading.judge_model||reading.judge_requested_model}: ${number(reading.quality_score)}/100 · ${reading.reasoning||''}`));if(row.evaluation.judge_score_range)detail.append(node('small',`Observed judge range ${number(row.evaluation.judge_score_range.low)}–${number(row.evaluation.judge_score_range.high)}. This is disagreement, not a confidence interval.`));evaluation.append(detail);}
       } else {
         const error = errorDetails(row.evaluation_error_details || row.evaluation_error);
         evaluation.append(node('p', running ? 'The answer is ready. Waiting for evaluation.' : row.evaluation_status === 'skipped' ? 'Evaluation was skipped.' : error.message));
@@ -356,6 +370,7 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
             if (job.status === 'failed') showError(current.scope + '-status', job.error);
             else if (job.status === 'cancelled') notify(current.scope + '-status', 'Run stopped. Finished responses are retained.');
             else if (job.result?.run_status === 'failed') notify(current.scope + '-status', 'Run finished, but no complete results succeeded. Review the model errors below.', 'error');
+            else if (job.result?.run_status === 'awaiting_review') notify(current.scope + '-status', 'Generation finished. Human-review cases are ready below; unreviewed answers are not assigned a score.');
             else if (job.result?.run_status === 'partial') notify(current.scope + '-status', 'Finished with partial results. Missing evaluations are not scored as zero.');
             else notify(current.scope + '-status', 'Finished in ' + elapsed(current.started) + '.', 'success');
             clearRun(current); return;
@@ -393,10 +408,12 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     const ids = [...selected], prompt = $('lab-prompt').value.trim();
     if (!ids.length) { notify('lab-status', 'Choose at least one model.', 'error'); return; }
     if (!prompt) { notify('lab-status', 'Write a prompt first.', 'error'); $('lab-prompt').focus(); return; }
+    let judgeIds=[];try{if(judge)judgeIds=research?.judgeIds()||[];}catch(e){showError('lab-status',e);return;}
+    if(guestMode){if(judge){notify('lab-status','Live judging requires sign-in. Human and exact review work locally.','error');return;}await runGuestPrompt(ids,prompt);return;}
     const kind = judge ? 'evaluate' : 'compare'; lastRun = { kind, ids, prompt, results: [] }; responseSignature = '';
     $('lab-results-caption').textContent = ids.length === 1 ? 'Single-model test · waiting for one response' : `${ids.length} selected endpoints · the same prompt sent to each`;
     renderResponses([], ids, kind, true);
-    await runJob(kind, { model_ids: ids, prompt, max_tokens: Number($('lab-max-tokens').value), stream: true }, 'lab', job => {
+    await runJob(kind, { model_ids: ids, prompt, max_tokens: Number($('lab-max-tokens').value), stream: true, ...(judgeIds.length?{judge_model_ids:judgeIds}:{}) }, 'lab', job => {
       lastRun.results = job.results || []; renderResponses(lastRun.results, ids, kind, !terminal(job.status));
     }, (data, job) => {
       lastRun = { ...lastRun, ...data }; renderResponses(data.results || [], ids, kind, false);
@@ -406,6 +423,19 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
       if (data.winner) $('lab-results-caption').textContent += ' · Highest judged score: ' + nameFor(data.winner.requested_model || data.winner.model);
       if (job.status === 'failed' && data.error) notify('lab-status', data.error, 'error');
     });
+  }
+
+  async function runGuestPrompt(ids,prompt){
+    if(!guestLiveEnabled()){notify('lab-status','This host has not enabled live guest calls. Use local review or sign in for hosted inference.','error');return;}
+    const limits=guestLimits(),maxTokens=Number($('lab-max-tokens').value);
+    if(activeJob)return;
+    if(ids.length>limits.max_models||prompt.length>limits.max_prompt_chars||maxTokens>limits.max_tokens){notify('lab-status',`Guest trial limits: ${limits.max_models} models, ${limits.max_prompt_chars} prompt characters and ${limits.max_tokens} output tokens. Reduce the request first.`,'error');return;}
+    const current={id:null,scope:'lab',kind:'guest_compare',started:Date.now(),base:apiBase()};activeJob=current;updateControls();paintCatalog();lastRun={kind:'guest_compare',ids,prompt,results:[],source:'guest_live_trial'};responseSignature='';renderResponses([],ids,'compare',true);
+    $('lab-results-caption').textContent='Live guest trial · no streaming or judging · responses appear when the bounded request completes';
+    notify('lab-status','');showProgress('lab',{status:'running',phase:'Calling selected free endpoints…',completed_calls:0,total_calls:ids.length});$('lab-elapsed').textContent='0s';timer=setInterval(()=>$('lab-elapsed').textContent=elapsed(current.started),1000);
+    try{const data=await api('/guest/compare',{model_ids:ids,prompt,max_tokens:maxTokens},{timeout:90000});lastRun={...lastRun,...data};renderResponses(data.results||[],ids,'compare',false);const complete=(data.results||[]).filter(r=>r.success).length;$('lab-results-caption').textContent=`${complete} of ${ids.length} live guest responses completed. Actual provider usage is shown; this run is not saved to an account.`;notify('lab-status',complete?`Guest trial completed in ${elapsed(current.started)}.`:'No endpoint completed this request. Review individual errors; unavailable responses are not fabricated.',complete?'success':'error');}
+    catch(error){showError('lab-status',error);renderResponses([],ids,'compare',false);$('lab-results-caption').textContent='Guest trial unavailable. The local calculator and supplied-answer review still work.';}
+    finally{clearRun(current);}
   }
 
   function renumberCases() {
@@ -421,7 +451,7 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     for (const [key, labelText, value, placeholder] of [['prompt', 'Question', prompt, 'What should the model answer?'], ['reference', 'Reference answer', reference, 'What must a correct answer include?']]) {
       const label = node('label', labelText), field = node('textarea'); field.className = 'field'; field.rows = 2; field.maxLength = 4000; field.value = value; field.dataset.caseField = key; field.placeholder = placeholder; label.append(field); row.append(label);
     }
-    const gradeLabel=node('label','Grading method'), grade=node('select'); grade.className='field'; grade.dataset.caseField='grading'; grade.append(new Option('AI judge — semantic response','judge'),new Option('Exact text match — deterministic','exact')); grade.value=grading==='exact'?'exact':'judge'; gradeLabel.append(grade); row.append(gradeLabel);
+    const gradeLabel=node('label','Grading method'), grade=node('select'); grade.className='field'; grade.dataset.caseField='grading'; grade.append(new Option('AI judge — semantic response','judge'),new Option('Exact text match — deterministic','exact'),new Option('Human review — no judge calls','human')); grade.value=['exact','human','judge'].includes(grading)?grading:'judge'; gradeLabel.append(grade); row.append(gradeLabel);
     $('eval-cases').append(row); renumberCases();
   }
   function readDataset() {
@@ -437,17 +467,16 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     try { value = JSON.parse(raw); } catch { notify('eval-import-status', 'That is not valid dataset JSON. Put plain questions in the Question fields above, or paste an array of {"prompt":"…","reference":"…"} objects.', 'error'); return; }
     const cases = Array.isArray(value) ? value : value?.cases;
     if (!Array.isArray(cases) || !cases.length || cases.length > 10 || cases.some(row => !row || typeof row.prompt !== 'string' || typeof row.reference !== 'string' || !row.prompt.trim() || !row.reference.trim() || row.prompt.length > 4000 || row.reference.length > 4000)) { notify('eval-import-status', 'Use 1–10 cases. Every case needs non-empty prompt and reference strings of up to 4,000 characters.', 'error'); return; }
-    fillCases(cases); if (typeof value.name === 'string') $('eval-name').value = value.name.slice(0, 100);
+    fillCases(cases); if (typeof value.name === 'string') $('eval-name').value = value.name.slice(0, 100);datasetEditingId=null;
     notify('eval-import-status', 'Imported into the editor. Review the cases, then save.', 'success');
   }
   async function refreshDatasets(show = true, selectId) {
-    if (guestMode) return;
     try {
-      const data = await api('/datasets'); datasets = Array.isArray(data) ? data : data.datasets;
+      const data = guestMode ? localSets() : await api('/datasets'); datasets = Array.isArray(data) ? data : data.datasets;
       if (!Array.isArray(datasets)) throw Error('The API did not return a dataset list.');
       const select = $('eval-dataset'), current = selectId || select.value; select.replaceChildren();
       if (!datasets.length) { select.append(new Option('No saved datasets — save your first set', '')); select.disabled = true; }
-      else { select.append(new Option('Choose a saved dataset', '')); datasets.forEach(dataset => select.append(new Option(`${dataset.name} · ${dataset.cases.length} cases`, dataset.id))); select.disabled = false; if (datasets.some(item => item.id === current)) select.value = current; else if (datasets.length === 1) select.value = datasets[0].id; }
+      else { select.append(new Option('Choose a saved dataset', '')); datasets.forEach(dataset => select.append(new Option(`${dataset.name} · v${dataset.version||1} · ${dataset.cases.length} cases${dataset.local?' · browser':''}`, dataset.id))); select.disabled = false; if (datasets.some(item => item.id === current)) select.value = current; else if (datasets.length === 1) select.value = datasets[0].id; }
       renderDatasetPreview(); if (show) notify('eval-status', datasets.length ? `${datasets.length} saved ${datasets.length === 1 ? 'dataset' : 'datasets'} loaded.` : 'No datasets saved yet.');
     } catch (error) {
       if (show) showError('eval-status', error);
@@ -458,53 +487,77 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   function currentDataset() { return datasets.find(dataset => dataset.id === $('eval-dataset').value); }
   function renderDatasetPreview() {
     const dataset = currentDataset(), host = $('eval-preview'); host.replaceChildren(); $('eval-edit-selected').disabled = !dataset;
-    if (dataset) { const list = node('ol'); dataset.cases.slice(0, 3).forEach(row => list.append(node('li', row.prompt))); host.append(list); if (dataset.cases.length > 3) host.append(node('small', `+ ${dataset.cases.length - 3} more cases`)); }
+    if (dataset) { host.append(node('p',`Version ${dataset.version||1} · ${dataset.created_at||'date not supplied'}${dataset.parent_id?' · child of '+dataset.parent_id:''}`,'lab-help'));const provenance=node('details');provenance.append(node('summary','Dataset fingerprint & lineage'),node('p','Dataset: '+dataset.id),node('p','Lineage: '+(dataset.lineage_id||dataset.id)),node('p','SHA-256: '+(dataset.content_sha256||'Not available in this browser context')));host.append(provenance); const list = node('ol'); dataset.cases.slice(0, 3).forEach(row => list.append(node('li', row.prompt))); host.append(list); if (dataset.cases.length > 3) host.append(node('small', `+ ${dataset.cases.length - 3} more cases`)); }
     updateBenchmarkPlan();
   }
   function updateBenchmarkPlan() {
-    const dataset = currentDataset(), count = selected.size, cases = dataset?.cases.length || 0, calls = (dataset?.cases || []).reduce((sum,c)=>sum+(c.grading==='exact'?1:2),0)*count;
-    $('eval-plan').textContent = guestMode ? 'Sign in to save and run benchmarks. You can still draft and download datasets.' : !dataset ? 'Save and select an evaluation set.' : !count ? 'Choose real models in Playground to continue.' : calls > 24 ? `${cases} cases × ${count} models = up to ${calls} calls. Use fewer cases or models to stay within 24.` : `${cases} cases × ${count} models = up to ${calls} provider calls`;
+    const dataset = currentDataset(), count = selected.size, cases = dataset?.cases.length || 0, calls = datasetCalls(dataset)*count;
+    $('eval-plan').textContent = guestMode ? 'Guest mode: save versioned sets in this browser and grade supplied answers below. Sign in for hosted inference and private run history.' : !dataset ? 'Save and select an evaluation set.' : !count ? 'Choose real models in Playground to continue.' : calls > 24 ? `${cases} cases × ${count} models = up to ${calls} calls. Use fewer cases or models to stay within 24.` : `${cases} cases × ${count} models = up to ${calls} provider calls`;
     $('eval-run').disabled = guestMode || !dataset || !count || calls > 24 || Boolean(activeJob);
   }
   async function saveDataset() {
-    if (guestMode) return;
     if (saving) return;
     try {
       const data = readDataset(); saving = true; $('eval-save').disabled = true; $('eval-save').textContent = 'Saving…';
-      const saved = await api('/datasets', data); await refreshDatasets(false, saved.id);
-      notify('eval-status', `Saved “${saved.name}”. It is selected for your next benchmark.`, 'success');
+      let saved;
+      if(guestMode){
+        const rows=localSets(),parent=rows.find(d=>d.id===datasetEditingId),now=new Date().toISOString();
+        if(rows.length>=24)throw Error('This browser already holds 24 dataset versions. Export them and use Clear local datasets to free space.');
+        const id='local-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+        const bytes=new TextEncoder().encode(JSON.stringify(data));
+        const digest=globalThis.crypto?.subtle?await crypto.subtle.digest('SHA-256',bytes):null;
+        saved={...data,id,local:true,created_at:now,parent_id:parent?.id||null,lineage_id:parent?.lineage_id||parent?.id||id,version:parent?parent.version+1:1,content_sha256:digest?[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join(''):null};
+        localStorage.setItem(localDatasetKey,JSON.stringify([...rows,saved]));
+      }else saved = await api(datasetEditingId?'/datasets/'+encodeURIComponent(datasetEditingId)+'/versions':'/datasets',data);
+      datasetEditingId=saved.id;await refreshDatasets(false, saved.id);
+      notify('eval-status', `Saved “${saved.name}” v${saved.version||1}${guestMode?' in this browser; no provider call or cloud upload':''}. It is selected for your next benchmark.`, 'success');
     } catch (error) { showError('eval-status', error); }
-    finally { saving = false; $('eval-save').disabled = false; $('eval-save').textContent = 'Save dataset →'; }
+    finally { saving = false; $('eval-save').disabled = false; $('eval-save').textContent = guestMode?'Save in this browser →':'Save new version →'; }
   }
   function renderBenchmark(data) {
-    lastBenchmark = data; $('bench-export').disabled = false;
+    lastBenchmark = data; $('bench-export').disabled = false; if(!data.partial)research?.setRun(data);
     const host = $('bench-results'); host.replaceChildren();
     if (!data.summary?.length) { host.append(node('div', 'No complete benchmark summary yet. Finished case responses will appear while the run progresses.', 'lab-empty compact')); return; }
     for (const row of data.summary) {
       const card = node('article', undefined, 'lab-benchmark-card'), top = node('div', undefined, 'lab-section-heading');
-      top.append(node('h3', nameFor(row.model)), node('span', `${row.completed} / ${row.total} judged`, 'lab-count')); card.append(top);
+      top.append(node('h3', nameFor(row.model)), node('span', `${row.completed} / ${row.total} graded`, 'lab-count')); card.append(top);
+      if(row.latency_measurements){const m=row.latency_measurements,d=node('details',undefined,'lab-measurement-detail');d.append(node('summary','Observed latency conditions'),node('p',`${m.n||0} response samples · mean ${seconds(m.mean_seconds)} · median ${seconds(m.p50_seconds)} · observed P95 ${seconds(m.p95_seconds)}`),node('p',`Measured ${m.observed_at||data.created_at||'date not supplied'} · dataset v${m.dataset_version||data.dataset_version||'unknown'}`),node('p',`Observed input tokens: ${number(m.mean_input_tokens)} mean; output: ${number(m.mean_output_tokens)} mean. Includes client network time. Parallel candidate calls are capped, not a production load test.`),node('p','Small-sample percentiles do not establish a production tail-latency SLA. These response timings must not be converted to generation speed by dividing output tokens by total time.'));card.append(d);}
       const value = node('div', undefined, 'lab-benchmark-score'); value.append(node('strong', number(row.mean_quality)), node('span', '/ 100 mean grade')); card.append(value);
-      const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Mean response', seconds(row.mean_latency)), metric('Generation', money(row.generation_cost)), metric('Judge', money(row.judge_cost))); if (finite(row.mean_ttft_ms)) metrics.append(metric('Mean first text', number(row.mean_ttft_ms)+' ms')); if (row.exact_cases) metrics.append(metric('Exact matches', row.exact_correct+'/'+row.exact_cases),metric('Cost / exact correct',money(row.cost_per_correct))); card.append(metrics); if (!data.partial && row.eligible_for_ranking && row.model!=='openrouter/free') card.append(button('Review evidence in calculator',()=>onBenchmarkEvidence(row,data),'button secondary lab-small'));
-      if (!row.eligible_for_ranking) card.append(node('p', 'Incomplete evaluation — excluded from the final ranking.', 'lab-result-notice'));
+      const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Mean response', seconds(row.mean_latency)), metric('Generation', money(row.generation_cost)), metric('Judge', money(row.judge_cost))); if (finite(row.mean_ttft_ms)) metrics.append(metric('Mean first text', number(row.mean_ttft_ms)+' ms')); if (row.exact_cases) metrics.append(metric('Exact matches', row.exact_correct+'/'+row.exact_cases),metric('Cost / exact correct',money(row.cost_per_correct))); card.append(metrics); if (!data.partial && !data.fixture && row.eligible_for_ranking && row.model!=='openrouter/free') card.append(button('Review evidence in calculator',()=>onBenchmarkEvidence(row,data),'button secondary lab-small'));
+      if (!row.eligible_for_ranking) card.append(node('p', 'Incomplete evaluation or human review pending — excluded from the final ranking.', 'lab-result-notice'));
       const detail = node('details', undefined, 'lab-case-results'); detail.append(node('summary', 'Inspect case results'));
       for (const [index, sample] of (data.cases || []).entries()) {
         const result = sample.results?.find(item => item.requested_model === row.model); if (!result) continue;
         const item = node('article'); item.append(node('h4', `Case ${index + 1} · ${sample.prompt}`));
         if (!result.success) { const error = errorDetails(result.error_details || result.error); item.append(node('p', [error.message, error.hint].filter(Boolean).join(' '))); }
-        else { item.append(node('p', 'Grade: ' + number(result.quality_score) + ' · ' + (result.evaluation_status || 'Not judged'))); if (result.evaluation_error) item.append(node('p', errorDetails(result.evaluation_error).message)); item.append(renderAnswer(result.answer)); }
+        else { item.append(node('p', 'Grade: ' + number(result.quality_score) + ' · ' + (result.evaluation_status || 'Not judged'))); if (result.evaluation_error) item.append(node('p', errorDetails(result.evaluation_error).message)); item.append(renderAnswer(result.answer));if(result.evaluation?.judge_evaluations?.length){const jd=node('details',undefined,'lab-judge-detail');jd.append(node('summary','Individual judge scores and reasons'));for(const j of result.evaluation.judge_evaluations)jd.append(node('p',`${j.judge_model||j.judge_requested_model}: ${number(j.quality_score)}/100 · ${j.reasoning||''}`));jd.append(node('small','Judge disagreement is not a confidence interval.'));item.append(jd);} }
         detail.append(item);
       }
       card.append(detail); host.append(card);
     }
-    const winner = data.rankings?.[0]; $('bench-caption').textContent = winner ? `Highest complete judge score: ${nameFor(winner.model)}. Mixed grades are not accuracy; exact-match results are shown separately.` : data.partial ? 'Run in progress or incomplete. Only fully evaluated models enter the final ranking.' : 'No model completed every evaluation. Review the case results.';
+    const winner = data.rankings?.[0]; $('bench-caption').textContent = winner ? `Highest complete grade: ${nameFor(winner.model)}. ${data.fixture?'Fictional fixture. ':''}${data.source?'Supplied evidence. ':''}Mixed grades are not accuracy; intervals and paired comparisons appear below.` : data.partial ? 'Run in progress or incomplete. Only fully evaluated models enter the final ranking.' : 'No model completed every evaluation. Review the case results.';
   }
   function partialBenchmark(rows, dataset, ids) {
     const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
     return { partial: true, dataset_name: dataset.name, rankings: [], summary: ids.map(id => { const values = rows.filter(row => row.requested_model === id), judged = values.filter(row => row.evaluation_status === 'completed'); return { model: id, completed: judged.length, total: dataset.cases.length, mean_quality: mean(judged.map(row => row.quality_score).filter(finite)), mean_latency: mean(values.filter(row => row.success).map(row => row.latency_seconds).filter(finite)), generation_cost: null, judge_cost: null, eligible_for_ranking: false }; }), cases: dataset.cases.map((sample, index) => ({ ...sample, results: rows.filter(row => row.case_index === index) })) };
   }
   async function runBenchmark() {
-    const dataset = currentDataset(), ids = [...selected]; if (!dataset || !ids.length || dataset.cases.reduce((sum,c)=>sum+(c.grading==='exact'?1:2),0) * ids.length > 24) return;
-    await runJob('benchmark', { dataset_id: dataset.id, model_ids: ids, max_tokens: Number($('lab-max-tokens').value), stream: true }, 'bench', job => renderBenchmark(partialBenchmark(job.results || [], dataset, ids)), (data, job) => renderBenchmark(data.summary ? data : partialBenchmark(job.results || [], dataset, ids)));
+    const dataset = currentDataset(), ids = [...selected]; if (!dataset || !ids.length || datasetCalls(dataset) * ids.length > 24) return;
+    let judgeIds=[];try{judgeIds=research?.judgeIds()||[];}catch(e){showError('bench-status',e);return;}
+    await runJob('benchmark', { dataset_id: dataset.id, model_ids: ids, max_tokens: Number($('lab-max-tokens').value), stream: true, ...(judgeIds.length?{judge_model_ids:judgeIds}:{}) }, 'bench', job => renderBenchmark(partialBenchmark(job.results || [], dataset, ids)), (data, job) => renderBenchmark(data.summary ? data : partialBenchmark(job.results || [], dataset, ids)));
+  }
+  async function prepareBenchmark(model,{datasetId,autoRun=false}={}) {
+    if(activeJob){toast('Finish or stop the active run before preparing another benchmark.');return false;}
+    if(!model || model.demo || String(model.id).startsWith('demo/')){notify('bench-status','Fictional candidates cannot run a live benchmark. Use the local scoring exercise below, or import a real endpoint.');research?.showLocal();return false;}
+    if(!catalog.some(m=>m.id===model.id))await refreshCatalog();
+    const candidate=catalog.find(m=>m.id===model.id);
+    if(!candidate||!executable(candidate)){notify('bench-status','This exact endpoint is not a currently listed free text endpoint. No model was substituted. Import its actual outputs in local review, or use an external harness.','error');research?.showLocal();return false;}
+    selected=new Set([model.id]);paintCatalog();updateSelection();
+    try{await refreshDatasets(false,datasetId);}catch{}
+    const selectedDataset=currentDataset();
+    if(selectedDataset){$('eval-name').value=selectedDataset.name;fillCases(selectedDataset.cases);datasetEditingId=selectedDataset.id;}
+    notify('bench-status',`${nameFor(model.id)} is selected for validation. ${guestMode?'Hosted calls require sign-in. You can grade its existing outputs locally now.':selectedDataset?'Review the dataset and call estimate, then run the benchmark.':'Create or select your golden set, then run the benchmark.'}`);
+    $('eval-dataset').focus();if(autoRun&&!guestMode&&selectedDataset)await runBenchmark();return true;
   }
 
   function evidence() {
@@ -562,10 +615,10 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   }
   function renderRoutes(value) {
     const share = Number($('decision-share').value) / 100, rows = simulateRouting(value, share), host = $('decision-results'); host.replaceChildren();
-    const intro = node('div', undefined, 'lab-decision-intro'); intro.append(node('h3', 'A workload split, simulated.'), node('p', 'No live traffic is routed. Both branches assume the same token mix; classifier overhead is excluded. Hard limits apply to every active branch. Average quality is descriptive, not measured by task difficulty.')); host.append(intro);
+    const intro = node('div', undefined, 'lab-decision-intro'); intro.append(node('h3', 'A workload split, simulated.'), node('p', 'No live traffic is routed. Both branches assume the same token mix; classifier overhead is excluded. Hard limits apply to every active branch. Routed quality is unknown until the policy is tested on labeled tasks.')); host.append(intro);
     if (!rows.length) { host.append(node('p', 'Add two distinct complete candidates to explore a routing pair.', 'lab-empty compact')); return; }
     const grid = node('div', undefined, 'lab-shortlist-grid');
-    rows.slice(0, 8).forEach(row => { const card = node('article', undefined, 'lab-shortlist-row'); card.append(node('span', row.qualified ? 'Passes simulated limits' : 'Outside simulated limits', 'lab-result-tag ' + (row.qualified ? 'good' : 'error')), node('h4', `${row.easy.name || row.easy.id}${row.easy.demo ? ' (demo)' : ''} → ${row.hard.name || row.hard.id}${row.hard.demo ? ' (demo)' : ''}`), node('p', `${Math.round(share * 100)}% easy / ${Math.round((1 - share) * 100)}% hard workload`)); const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Monthly estimate', money(row.cost)), metric('Mean quality', number(row.quality)), metric('Worst response', seconds(row.latency))); card.append(metrics); if (row.reasons.length) card.append(node('p', row.reasons.join(' '))); grid.append(card); }); host.append(grid);
+    rows.slice(0, 8).forEach(row => { const card = node('article', undefined, 'lab-shortlist-row'); card.append(node('span', row.qualified ? 'Passes simulated limits' : 'Outside simulated limits', 'lab-result-tag ' + (row.qualified ? 'good' : 'error')), node('h4', `${row.easy.name || row.easy.id}${row.easy.demo ? ' (demo)' : ''} → ${row.hard.name || row.hard.id}${row.hard.demo ? ' (demo)' : ''}`), node('p', `${Math.round(share * 100)}% easy / ${Math.round((1 - share) * 100)}% hard workload`)); const metrics = node('div', undefined, 'lab-response-metrics'); metrics.append(metric('Monthly estimate', money(row.cost)), metric('Routed quality', 'Not measured'), metric('Worst response', seconds(row.latency))); card.append(metrics); if (row.reasons.length) card.append(node('p', row.reasons.join(' '))); grid.append(card); }); host.append(grid);
   }
   async function decide(mode) {
     if (activeJob) return;
@@ -585,7 +638,7 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   $('lab-check').onclick = checkConnection; $('lab-load').onclick = refreshCatalog; $('lab-search').oninput = paintCatalog;
   $('lab-clear-selection').onclick = () => { selected.clear(); paintCatalog(); updateSelection(); };
   $('lab-import-selection').onclick = importSelection; $('eval-use-comparison').onclick = importSelection;
-  $('lab-prompt').oninput = () => { $('lab-prompt-count').textContent = `${$('lab-prompt').value.length.toLocaleString()} / 4,000`; updateSelection(); }; $('lab-max-tokens').onchange=updateSelection;
+  $('lab-prompt').oninput = () => { $('lab-prompt-count').textContent = `${$('lab-prompt').value.length.toLocaleString()} / ${(guestLiveEnabled()?guestLimits().max_prompt_chars:4000).toLocaleString()}`; updateSelection(); }; $('lab-max-tokens').onchange=updateSelection;
   document.querySelectorAll('[data-lab-example]').forEach(control => control.onclick = () => { if (activeJob) return; $('lab-prompt').value = examples[control.dataset.labExample]; $('lab-prompt').dispatchEvent(new Event('input')); $('lab-prompt').focus(); });
   $('lab-run').onclick = () => runPrompt(false); $('lab-evaluate').onclick = () => runPrompt(true);
   $('lab-export').onclick = () => lastRun && downloadJSON('constraint-playground-results.json', { ...lastRun, exported_at: new Date().toISOString() });
@@ -594,8 +647,8 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     $(scope + '-resume').onclick = async () => { if (activeJob?.scope !== scope || !activeJob.id) return; const current = activeJob; try { await monitorJob(current, await api('/jobs/' + encodeURIComponent(current.id), undefined, { base: current.base })); } catch (error) { showError(scope + '-status', error); } };
   }
   $('eval-add-case').onclick = () => addCase(); $('eval-import').onclick = importJSON;
-  $('eval-example').onclick = () => { $('eval-name').value = 'Networking basics'; fillCases([{ prompt: 'What is DNS?', reference: 'DNS resolves domain names to IP addresses.' }, { prompt: 'Compare TCP and UDP in two sentences.', reference: 'TCP provides reliable, ordered delivery with retransmission. UDP sends datagrams without guaranteeing delivery or order.' }]); notify('eval-status', 'Example loaded. Review it, then save to the backend.'); };
-  $('eval-edit-selected').onclick = async () => { const saved = currentDataset(); if (!saved) return; try { const data = await api('/datasets/' + encodeURIComponent(saved.id)); $('eval-name').value = data.name; fillCases(data.cases); notify('eval-status', 'Loaded into the editor. Saving creates a new dataset and keeps the original.'); } catch (error) { showError('eval-status', error); } };
+  $('eval-example').onclick = () => { datasetEditingId=null; $('eval-name').value = 'Networking basics'; fillCases([{ prompt: 'What is DNS?', reference: 'DNS resolves domain names to IP addresses.' }, { prompt: 'Compare TCP and UDP in two sentences.', reference: 'TCP provides reliable, ordered delivery with retransmission. UDP sends datagrams without guaranteeing delivery or order.' }]); notify('eval-status', guestMode?'Example loaded. Save a version in this browser or paste supplied answers for local review.':'Example loaded. Review it, then save a private version.'); };
+  $('eval-edit-selected').onclick = async () => { const saved = currentDataset(); if (!saved) return; try { const data = saved.local?saved:await api('/datasets/' + encodeURIComponent(saved.id)); datasetEditingId=data.id;$('eval-name').value = data.name; fillCases(data.cases); notify('eval-status', 'Loaded into the editor. Saving creates a child version and keeps the original unchanged.'); } catch (error) { showError('eval-status', error); } };
   $('eval-save').onclick = saveDataset; $('eval-refresh').onclick = () => refreshDatasets().catch(() => {}); $('eval-dataset').onchange = renderDatasetPreview;
   $('eval-download').onclick = () => { try { downloadJSON('constraint-golden-set.json', readDataset()); } catch (error) { showError('eval-status', error); } };
   $('eval-download').after(button('Export harness JSONL',()=>{try{const data=readDataset();const blob=new Blob([data.cases.map(c=>JSON.stringify({input:c.prompt,expected_output:c.reference,grading:c.grading})).join('\n')+'\n'],{type:'application/x-ndjson'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='constraint-eval.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){showError('eval-status',e);}},'button secondary compact'));
@@ -606,21 +659,23 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   window.addEventListener('constraint:statechange', updateEvidenceCaption);
   const initialResults = node('div',undefined,'lab-empty lab-start-state'); initialResults.append(node('strong','Your first experiment'),node('p','1. Choose a real model. 2. Write a prompt or load an example. 3. Run it to compare answers, measured response time and reported cost.'));
   initialResults.append(button('Try an example prompt',()=>{$('lab-prompt').value=examples.code;$('lab-prompt').dispatchEvent(new Event('input'));$('lab-prompt').focus();},'button secondary compact'));
-  if(guestMode){const signIn=node('a','Sign in to run live prompts','guest-lab-link');signIn.href='/signin';initialResults.append(signIn);}
+  if(guestMode){const signIn=node('a','Sign in for private history and judged runs','guest-lab-link');signIn.href='/signin';initialResults.append(signIn);}
   $('lab-results').append(initialResults);
   $('bench-results').append(node('div', 'Your benchmark evidence will appear here after the first run.', 'lab-empty compact'));
   if (guestMode) {
     for (const id of ['lab-notice','eval-plan','decision-evidence-caption']) {
-      const el=$(id);const link=node('a','Sign in to unlock live AI and cloud saves','guest-lab-link');link.href='/signin';el.after(link);
+      const el=$(id);const link=node('a','Sign in for hosted inference and private cloud saves','guest-lab-link');link.href='/signin';el.after(link);
     }
-    $('eval-dataset').replaceChildren(new Option('Sign in to access saved datasets',''));
+    $('eval-dataset').replaceChildren(new Option('Save your first local dataset',''));
     $('eval-dataset').disabled=true;
   }
-  for(const [id,copy] of [['lab-notice','Privacy: live prompts and generated answers go to OpenRouter and its upstream providers. Do not send passwords, secrets, personal or confidential data.'],['eval-plan','Privacy: questions, references and answers used in hosted evaluation are sent to providers. Saved datasets and benchmark results may be stored in your account. Guest drafts can be exported locally.']]) {const el=node('p',copy,'lab-help research-privacy');$(id).after(el);}
-  if(guestMode){$('lab-notice').before(node('p','Guest mode: browse and select models, draft prompts and export datasets for free. Sign in to run hosted inference within quota, save private workspaces and reuse benchmark history. Free listings are not a guarantee of availability.','lab-notice'));}
+  for(const [id,copy] of [['lab-notice','Privacy: live prompts and generated answers go to OpenRouter and its upstream providers. Do not send passwords, secrets, personal or confidential data.'],['eval-plan','Privacy: questions, references and answers used in hosted evaluation are sent to providers. Saved datasets and benchmark results may be stored in your account. Local drafts and supplied-answer reviews stay in this browser; a click to save privately uploads them to your server.']]) {const el=node('p',copy,'lab-help research-privacy');$(id).after(el);}
+  if(guestMode){const boundary=node('p','Guest mode: local calculations, model discovery and supplied-answer review work without sign-in. Checking whether this host enables a bounded live trial…','lab-notice');boundary.id='guest-mode-boundary';$('lab-notice').before(boundary);}
+  research=initResearchLab({api,guestMode,getDataset:researchDataset,getCatalog:()=>catalog,getSelected:()=>[...selected],onImportedRun:renderBenchmark,onChange:updateSelection,onToast:toast});
+  if(guestMode){$('eval-save').after(button('Clear local datasets',()=>{if(!confirm('Delete the local dataset versions saved by this app in this browser? Export first if needed.'))return;localStorage.removeItem(localDatasetKey);datasetEditingId=null;refreshDatasets(false);},'lab-text-button'));}
   addCase(); paintCatalog(); updateSelection(); updateEvidenceCaption(); checkConnection();
   return {
-    refreshCatalog, enterPlayground, openWithModel, useComparisonSelection: importSelection,
+    refreshCatalog, enterPlayground, openWithModel, prepareBenchmark, useComparisonSelection: importSelection,
     hasActiveJob: () => Boolean(activeJob),
     connectionChanged: (autoLoad = false) => { if (activeJob) { toast('Stop the active run before changing the backend connection.'); return; } ++catalogEpoch; catalogRequest=null; catalogBusy=false; catalogAttempted=false; catalogLoaded=false; catalogFailed=false; catalog = []; selected.clear(); datasets = []; onCatalog([]); $('lab-catalog-meta').textContent = 'No catalog loaded'; $('lab-load').disabled=false; $('lab-load').textContent='Load free model catalog ↗'; $('lab-load').classList.add('primary'); $('lab-load').classList.remove('secondary'); paintCatalog(); updateSelection(); checkConnection(); if(autoLoad)enterPlayground(); },
     getSelectedModels: () => catalog.filter(model => selected.has(model.id)),

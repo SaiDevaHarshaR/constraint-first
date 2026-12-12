@@ -16,11 +16,14 @@ const formatNumber = value => {
   if (Math.abs(value) >= 1e3) return (value / 1e3).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k';
   return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 };
+const qualityValue = row => row.effectiveQuality === undefined ? row.model.quality_score : row.effectiveQuality;
+const MAX_PLOT_POINTS = 800;
 const money = value => finite(value) ? '$' + value.toLocaleString('en-US', { maximumFractionDigits: 4 }) : 'Unknown';
 
 export function constraintIssues(row) {
   const r = row.relaxations || {};
   const known = {
+    Availability: 'Endpoint is marked expired, retired or withdrawn in this catalog snapshot; refresh or replace it',
     Budget: `Budget: ${money(r.budget)} over`,
     minQuality: `Quality: ${formatNumber(r.quality)} points below minimum`,
     maxLatency: `Latency: ${formatNumber(r.latency)}s over limit`,
@@ -35,9 +38,19 @@ export function constraintIssues(row) {
 
 const STYLES = `
 .tradeoff-chart{position:relative;min-width:0;isolation:isolate;}
-.tradeoff-chart .chart-svg{display:block;width:100%;height:100%;overflow:visible;font-family:inherit;touch-action:pan-y;}
+.tradeoff-chart .chart-svg{display:block;width:100%;height:calc(100% - 32px);overflow:visible;font-family:inherit;touch-action:pan-y;}
 .tradeoff-chart.is-3d .chart-svg{touch-action:none;cursor:grab;}
 .tradeoff-chart.is-dragging .chart-svg{cursor:grabbing;}
+.tradeoff-chart .chart-tools{height:32px;display:flex;align-items:center;gap:5px;min-width:0;}
+.tradeoff-chart .chart-tools button{padding:3px 8px;font:inherit;font-size:11px;line-height:1.5;border:1px solid var(--line,#36454e);border-radius:5px;background:var(--panel,#172027);color:var(--ink,#eef8ff);cursor:pointer;}
+.tradeoff-chart .chart-tools button[aria-pressed=true]{border-color:var(--cyan,#45d4e6);background:var(--field,#22313b);}
+.tradeoff-chart .chart-tools button:focus-visible{outline:2px solid var(--cyan,#45d4e6);outline-offset:2px;}
+.tradeoff-chart .chart-summary{font-size:10px;color:var(--muted,#a2b0b8);margin-left:auto;text-align:right;}
+.tradeoff-chart .chart-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.tradeoff-chart .chart-ci{stroke:var(--cyan,#45d4e6);stroke-width:1.1;opacity:.55;vector-effect:non-scaling-stroke;pointer-events:none;}
+.tradeoff-chart .chart-brush{stroke:var(--cyan,#45d4e6);stroke-width:1;fill:var(--cyan,#45d4e6);fill-opacity:.1;pointer-events:none;}
+.tradeoff-chart.is-brush .chart-svg{cursor:crosshair;touch-action:none;}
+.tradeoff-chart .chart-point.is-dimmed{opacity:.25;}
 .tradeoff-chart .chart-grid{stroke:var(--plot-grid,var(--line,#333d45));stroke-width:1;vector-effect:non-scaling-stroke;}
 .tradeoff-chart .chart-axis{stroke:var(--muted,#8b9da8);stroke-width:1;vector-effect:non-scaling-stroke;}
 .tradeoff-chart .chart-tick{fill:var(--muted,#9baab2);font-size:10.5px;font-variant-numeric:tabular-nums;}
@@ -92,15 +105,21 @@ function scaleDomain(values, limit, { quality = false } = {}) {
 }
 
 const MODES = {
-  'cost-quality': { x: row => row.monthlyCost, y: row => row.model.quality_score, xLabel: 'Monthly cost', yLabel: 'Quality', xLimit: 'budget', yLimit: 'minQuality', quality: true, moneyX: true },
-  'latency-quality': { x: row => row.estimatedLatency, y: row => row.model.quality_score, xLabel: 'Response time (s)', yLabel: 'Quality', xLimit: 'maxLatency', yLimit: 'minQuality', quality: true },
+  'cost-quality': { x: row => row.monthlyCost, y: row => qualityValue(row), xLabel: 'Monthly cost', yLabel: 'Quality', xLimit: 'budget', yLimit: 'minQuality', quality: true, moneyX: true },
+  'latency-quality': { x: row => row.estimatedLatency, y: row => qualityValue(row), xLabel: 'Response time (s)', yLabel: 'Quality', xLimit: 'maxLatency', yLimit: 'minQuality', quality: true },
   'cost-latency': { x: row => row.monthlyCost, y: row => row.estimatedLatency, xLabel: 'Monthly cost', yLabel: 'Response time (s)', xLimit: 'budget', yLimit: 'maxLatency', quality: false, moneyX: true }
 };
 
 export class TradeoffChart {
-  constructor(container, { onSelect = () => {} } = {}) {
+  constructor(container, { onSelect = () => {}, onBrush = () => {} } = {}) {
     this.container = container;
     this.onSelect = onSelect;
+    this.onBrush = onBrush;
+    this.brushMode = false;
+    this.brush = null;
+    this.brushedIds = new Set();
+    this.allPositions = [];
+    this.focusId = null;
     this.state = { evaluatedModels: [], paretoFrontier: [], constraints: {}, selectedId: null, mode: 'cost-quality' };
     this.points = new Map();
     this.yaw = -.58;
@@ -121,7 +140,12 @@ export class TradeoffChart {
     this.tooltip = document.createElement('div');
     this.tooltip.className = 'chart-tooltip'; this.tooltip.hidden = true;
     this.tooltip.setAttribute('role', 'status');
-    container.replaceChildren(this.svg, this.tooltip);
+    this.tools=document.createElement('div');this.tools.className='chart-tools';
+    this.summary=document.createElement('span');this.summary.className='chart-summary';
+    this.live=document.createElement('div');this.live.className='chart-live';this.live.setAttribute('aria-live','polite');
+    this.live.setAttribute('role','status');
+    container.replaceChildren(this.tools, this.svg, this.tooltip, this.live);
+    this.renderTools();
     this.observer = new ResizeObserver(() => this.schedule());
     this.observer.observe(container);
     this.themeObserver = new MutationObserver(() => this.schedule());
@@ -135,7 +159,10 @@ export class TradeoffChart {
   }
 
   update(state) {
+    const oldMode=this.state.mode;
+    const rowsChanged=state.evaluatedModels&&state.evaluatedModels!==this.state.evaluatedModels;
     this.state = { ...this.state, ...state };
+    if(oldMode!==this.state.mode||rowsChanged){this.clearBrush(false);this.brushMode=false;this.renderTools();}
     if (!MODES[this.state.mode] && this.state.mode !== '3d') this.state.mode = 'cost-quality';
     this.container.classList.toggle('is-3d', this.state.mode === '3d');
     this.hideTooltip();
@@ -152,11 +179,11 @@ export class TradeoffChart {
     const rect = this.container.getBoundingClientRect();
     if (!rect.width) return;
     this.width = Math.max(240, rect.width);
-    this.height = Math.max(220, rect.height || 280);
+    this.height = Math.max(200, (rect.height || 280)-32);
     this.svg.setAttribute('viewBox', `0 0 ${this.width} ${this.height}`);
     this.svg.setAttribute('aria-label', this.state.mode === '3d'
       ? 'Three-dimensional cost, quality and response time. Drag to rotate, or use arrow keys. Press R to reset.'
-      : `${MODES[this.state.mode].xLabel} against ${MODES[this.state.mode].yLabel}. Select a point to inspect its model.`);
+      : `${MODES[this.state.mode].xLabel} against ${MODES[this.state.mode].yLabel}. Arrow keys move among visible points; Enter selects. Select area enables rectangle brushing. The candidates table provides all values and filters.`);
     this.background.replaceChildren(); this.labels.replaceChildren();
     this.state.mode === '3d' ? this.draw3D() : this.draw2D();
   }
@@ -166,8 +193,9 @@ export class TradeoffChart {
     const rows = this.state.evaluatedModels.filter(row => finite(config.x(row)) && config.x(row) >= 0 && finite(config.y(row)) && config.y(row) >= 0 && (!config.quality || config.y(row) <= 100));
     const box = { left: 49, top: 23, right: this.width - 22, bottom: this.height - 47 };
     if (this.width < 370) { box.left = 42; box.right = this.width - 12; }
+    const qualityIntervals=rows.flatMap(r=>{const e=r.qualityEvidence||r.model.quality_evidence||{};return finite(e.ci_low)&&finite(e.ci_high)?[e.ci_low,e.ci_high]:[];});
     const xDomain = scaleDomain(rows.map(config.x), this.state.constraints[config.xLimit]);
-    const yDomain = scaleDomain(rows.map(config.y), this.state.constraints[config.yLimit], { quality: config.quality });
+    const yDomain = scaleDomain([...rows.map(config.y),...(config.quality?qualityIntervals:[])], this.state.constraints[config.yLimit], { quality: config.quality });
     const x = value => box.left + (value - xDomain.min) / (xDomain.max - xDomain.min) * (box.right - box.left);
     const y = value => box.bottom - (value - yDomain.min) / (yDomain.max - yDomain.min) * (box.bottom - box.top);
     const xLimit = this.state.constraints[config.xLimit];
@@ -209,7 +237,9 @@ export class TradeoffChart {
       this.background.append(svgNode('line', { x1: box.left, y1: y(yLimit), x2: box.right, y2: y(yLimit), class: 'chart-boundary', 'data-limit': config.yLimit, 'data-value': yLimit }));
     }
     const positions = rows.map(row => ({ row, x: x(config.x(row)), y: y(config.y(row)), depth: 0 }));
+    this.plotBox=box;this.plotScales={x,y,config};
     this.drawPoints(positions, box);
+    if(this.brush)this.drawBrush();
     if (!rows.length) this.empty('Add estimates to see models on this chart.', box);
     const omitted = this.state.evaluatedModels.length - rows.length;
     if (rows.length && omitted) this.labels.append(textNode(`${omitted} missing ${omitted === 1 ? 'estimate' : 'estimates'} · not plotted`, box.left + 4, box.top + 13, { class: 'chart-tick' }));
@@ -225,7 +255,7 @@ export class TradeoffChart {
   }
 
   draw3D() {
-    const rows = this.state.evaluatedModels.filter(row => finite(row.monthlyCost) && row.monthlyCost >= 0 && finite(row.estimatedLatency) && row.estimatedLatency >= 0 && finite(row.model.quality_score) && row.model.quality_score >= 0 && row.model.quality_score <= 100);
+    const rows = this.state.evaluatedModels.filter(row => finite(row.monthlyCost) && row.monthlyCost >= 0 && finite(row.estimatedLatency) && row.estimatedLatency >= 0 && finite(qualityValue(row)) && qualityValue(row) >= 0 && qualityValue(row) <= 100);
     const costDomain = scaleDomain(rows.map(row => row.monthlyCost), this.state.constraints.budget);
     const latencyDomain = scaleDomain(rows.map(row => row.estimatedLatency), this.state.constraints.maxLatency);
     const size = Math.min(this.width * .56, this.height * .62);
@@ -259,14 +289,20 @@ export class TradeoffChart {
     this.labels.append(textNode('Drag or use arrow keys to rotate · R resets', this.width / 2, this.height - 9, { class: 'chart-3d-note', 'text-anchor': 'middle' }));
     this.labels.append(textNode('Three objectives · rings mark Pareto options', this.width / 2, 13, { class: 'chart-3d-note', 'text-anchor': 'middle' }));
     const positions = rows.map(row => ({
-      row, ...project([row.monthlyCost / costDomain.max - .5, row.model.quality_score / 100 - .5, row.estimatedLatency / latencyDomain.max - .5])
+      row, ...project([row.monthlyCost / costDomain.max - .5, qualityValue(row) / 100 - .5, row.estimatedLatency / latencyDomain.max - .5])
     })).sort((a, b) => a.depth - b.depth);
     this.drawPoints(positions, { left: 10, right: this.width - 10, top: 22, bottom: this.height - 40 });
     if (!rows.length) this.empty('Add cost, quality and latency estimates to explore 3D.', { left: 0, right: this.width, top: 0, bottom: this.height });
   }
 
-  drawPoints(positions, box) {
+  drawPoints(allPositions, box) {
+    this.allPositions=allPositions;
+    const positions=this.plottedSubset(allPositions);
+    this.renderedPositions=positions;
+    this.summary.textContent=allPositions.length>positions.length?`${positions.length} / ${allPositions.length} plotted · full table below`:`${positions.length} plotted` ;
+    this.summary.title=allPositions.length>positions.length?'Deterministic overview sample; the selected candidate and a representative Pareto sample are retained. Brush queries all valid candidates. Use the table for every model.':'All candidates with known axes are plotted.';
     const ids = new Set(positions.map(point => point.row.model.id));
+    if(this.focusId&&!ids.has(this.focusId))this.focusId=null;
     for (const [id, node] of this.points) if (!ids.has(id)) { node.remove(); this.points.delete(id); }
     const pareto = new Set(this.state.paretoFrontier.map(row => row.model.id));
     for (const position of positions) {
@@ -274,7 +310,7 @@ export class TradeoffChart {
       const id = row.model.id;
       let node = this.points.get(id);
       if (!node) {
-        node = svgNode('g', { tabindex: '0', role: 'button' });
+        node = svgNode('g', { tabindex: '-1', role: 'button' });
         node.append(svgNode('title'));
         node.append(svgNode('circle', { r: 14, fill: 'transparent' }),
           svgNode('circle', { r: 9, class: 'point-pareto' }),
@@ -288,23 +324,31 @@ export class TradeoffChart {
         node.addEventListener('keydown', event => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.onSelect(id); }
           if (event.key === 'Escape') this.hideTooltip();
+          if(this.state.mode!=='3d'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){event.stopPropagation();this.moveFocus(event,id);}
         });
         node.addEventListener('pointerenter', event => this.showTooltip(node.row, event, node.position));
         node.addEventListener('pointermove', event => { if (!this.rotation) this.showTooltip(node.row, event, node.position); });
         node.addEventListener('pointerleave', () => this.hideTooltip());
-        node.addEventListener('focus', () => this.showTooltip(node.row, null, node.position));
+        node.addEventListener('focus', () => {this.focusId=id;this.showTooltip(node.row, null, node.position);});
         node.addEventListener('blur', () => this.hideTooltip());
         this.points.set(id, node); this.pointLayer.append(node);
       }
       node.row = row; node.position = position;
       const isSelected = id === this.state.selectedId;
-      node.setAttribute('class', `chart-point ${row.qualified ? 'is-qualified' : row.unknownFields?.length ? 'is-unknown' : 'is-rejected'}${isSelected ? ' is-selected' : ''}`);
-      node.setAttribute('aria-label', `${row.model.name}${row.model.demo ? ' (fictional demo)' : ''}, ${money(row.monthlyCost)} per month, quality ${formatNumber(row.model.quality_score)}, response ${formatNumber(row.estimatedLatency)} seconds${pareto.has(id) ? ', Pareto option' : ''}. ${constraintIssues(row).join('. ')}`);
+      node.setAttribute('class', `chart-point ${row.qualified ? 'is-qualified' : row.unknownFields?.length ? 'is-unknown' : 'is-rejected'}${isSelected ? ' is-selected' : ''}${this.brushedIds.size&&!this.brushedIds.has(id)?' is-dimmed':''}`);
+      node.setAttribute('tabindex',id===(this.focusId||this.state.selectedId||positions[0]?.row.model.id)?'0':'-1');
+      node.setAttribute('aria-label', `${row.model.name}${row.model.demo ? ' (fictional demo)' : ''}, ${money(row.monthlyCost)} per month, quality ${formatNumber(qualityValue(row))}, response ${formatNumber(row.estimatedLatency)} seconds${pareto.has(id) ? ', Pareto option' : ''}. ${constraintIssues(row).join('. ')}`);
       node.querySelector('title').textContent = `${row.model.name}: ${constraintIssues(row).join(' · ') || 'Meets all limits'}`;
       node.setAttribute('aria-pressed', String(isSelected));
       node.style.transform = `translate(${x}px,${y}px)`;
       node.querySelector('.point-pareto').style.display = pareto.has(id) ? '' : 'none';
       this.pointLayer.append(node);
+      const evidence=row.qualityEvidence||row.model.quality_evidence||{};
+      if(this.state.mode!=='3d'&&this.plotScales?.config.quality&&finite(evidence.ci_low)&&finite(evidence.ci_high)&&evidence.ci_low>=0&&evidence.ci_low<=qualityValue(row)&&evidence.ci_high>=qualityValue(row)&&evidence.ci_high<=100){
+        const low=clamp(this.plotScales.y(evidence.ci_low),box.top,box.bottom),high=clamp(this.plotScales.y(evidence.ci_high),box.top,box.bottom);
+        const line=svgNode('path',{d:`M${x} ${high}V${low} M${x-3} ${high}H${x+3} M${x-3} ${low}H${x+3}`,class:'chart-ci'});
+        line.append(svgNode('title',{},`Supplied quality interval ${formatNumber(evidence.ci_low)}–${formatNumber(evidence.ci_high)}; ${evidence.ci_method||'method unspecified'}`));this.background.append(line);
+      }
       if (isSelected) {
         const label = (row.model.name || id) + (row.model.demo ? ' · demo' : '');
         const name = label.length > 24 ? label.slice(0, 22) + '…' : label;
@@ -329,13 +373,15 @@ export class TradeoffChart {
     this.tooltip.replaceChildren();
     const name = document.createElement('strong'); name.textContent = (row.model.name || row.model.id) + (row.model.demo ? ' · DEMO' : '');
     const list = document.createElement('dl');
-    const entries = [['Monthly cost', money(row.monthlyCost)], ['Quality', finite(row.model.quality_score) ? formatNumber(row.model.quality_score) + ' / 100' : 'Unknown'], ['Response', finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
+    const entries = [['Monthly cost', money(row.monthlyCost)], ['Quality', finite(qualityValue(row)) ? formatNumber(qualityValue(row)) + ' / 100' : 'Unknown'], ['Response', finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
     for (const [key, value] of entries) { const term = document.createElement('dt'), detail = document.createElement('dd'); term.textContent = key; detail.textContent = value; list.append(term, detail); }
     const note = document.createElement('p');
     note.textContent = (row.model.demo ? 'Fictional demo. ' : '') + (row.qualified ? 'Meets all configured constraints.' : row.unknownFields?.length ? 'Incomplete evidence.' : 'Outside limits.');
     this.tooltip.append(name);
     const issues = constraintIssues(row);
     if (issues.length) { const failures = document.createElement('ul'); failures.className='chart-violations'; for (const issue of issues) { const item=document.createElement('li'); item.textContent=issue; failures.append(item); } this.tooltip.append(failures); }
+    const e=row.qualityEvidence||row.model.quality_evidence||{};
+    if(finite(e.ci_low)&&finite(e.ci_high)){const ci=document.createElement('p');ci.textContent=`Supplied quality interval: ${formatNumber(e.ci_low)}–${formatNumber(e.ci_high)}. ${e.ci_method||'Confidence method not supplied.'}`;this.tooltip.append(ci);}
     this.tooltip.append(list, note);
     this.tooltip.hidden = false;
     const bounds = this.container.getBoundingClientRect();
@@ -351,6 +397,9 @@ export class TradeoffChart {
   hideTooltip() { this.tooltip.hidden = true; }
 
   startDrag(event) {
+    if(this.state.mode!=='3d'&&this.brushMode&&event.button===0){
+      const p=this.pointerPosition(event);this.brush={start:p,end:p};this.dragMoved=false;this.svg.setPointerCapture(event.pointerId);this.hideTooltip();this.schedule();return;
+    }
     if (this.state.mode !== '3d' || event.button !== 0 || event.target.closest('.chart-point')) return;
     this.rotation = { x: event.clientX, y: event.clientY, yaw: this.yaw, pitch: this.pitch };
     this.dragMoved = false;
@@ -359,6 +408,7 @@ export class TradeoffChart {
   }
 
   drag(event) {
+    if(this.brush&&this.svg.hasPointerCapture?.(event.pointerId)){this.brush.end=this.pointerPosition(event);this.dragMoved=true;this.schedule();return;}
     if (!this.rotation) return;
     const dx = event.clientX - this.rotation.x, dy = event.clientY - this.rotation.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) this.dragMoved = true;
@@ -368,6 +418,12 @@ export class TradeoffChart {
   }
 
   endDrag(event) {
+    if(this.brush&&this.svg.hasPointerCapture?.(event.pointerId)){
+      this.svg.releasePointerCapture(event.pointerId);const {start,end}=this.brush;
+      this.brushedIds=new Set(this.allPositions.filter(p=>p.x>=Math.min(start.x,end.x)&&p.x<=Math.max(start.x,end.x)&&p.y>=Math.min(start.y,end.y)&&p.y<=Math.max(start.y,end.y)).map(p=>p.row.model.id));
+      this.live.textContent=`${this.brushedIds.size} candidates selected in area. Selection does not change hard limits or ranking.`;
+      const ids=[...this.brushedIds];this.onBrush(ids,{active:true});this.container.dispatchEvent(new CustomEvent('constraint:chartbrush',{detail:{ids,active:true},bubbles:true}));this.renderTools();this.schedule();return;
+    }
     if (!this.rotation) return;
     this.rotation = null;
     if (this.svg.hasPointerCapture(event.pointerId)) this.svg.releasePointerCapture(event.pointerId);
@@ -376,6 +432,8 @@ export class TradeoffChart {
   }
 
   key(event) {
+    if(event.key==='Escape'){this.clearBrush();return;}
+    if(this.state.mode!=='3d'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){this.moveFocus(event,this.focusId||this.state.selectedId);return;}
     if (this.state.mode !== '3d' || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'r', 'R'].includes(event.key)) return;
     event.preventDefault();
     if (event.key === 'ArrowLeft') this.yaw -= .12;
@@ -384,6 +442,41 @@ export class TradeoffChart {
     if (event.key === 'ArrowDown') this.pitch = clamp(this.pitch + .1, -1.1, 1.1);
     if (event.key.toLowerCase() === 'r') { this.yaw = -.58; this.pitch = .34; }
     this.schedule();
+  }
+
+  renderTools(){
+    this.tools.replaceChildren();
+    const button=(text,label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-label',label);b.addEventListener('click',action);this.tools.append(b);return b;};
+    if(this.state.mode==='3d'){
+      for(const [text,key,label] of [['←','ArrowLeft','Rotate 3D view left'],['→','ArrowRight','Rotate 3D view right'],['↑','ArrowUp','Rotate 3D view up'],['↓','ArrowDown','Rotate 3D view down'],['Reset','r','Reset 3D view']])button(text,label,()=>this.key({key,preventDefault(){}}));
+    }else{
+      const b=button('Select area','Toggle area selection; drag a rectangle to select models',()=>{this.brushMode=!this.brushMode;this.container.classList.toggle('is-brush',this.brushMode);this.renderTools();});b.setAttribute('aria-pressed',String(this.brushMode));
+      if(this.brush||this.brushedIds.size)button('Clear','Clear area selection',()=>this.clearBrush());
+    }
+    this.tools.append(this.summary);
+  }
+  pointerPosition(event){const rect=this.svg.getBoundingClientRect(),box=this.plotBox;return {x:clamp((event.clientX-rect.left)*this.width/rect.width,box.left,box.right),y:clamp((event.clientY-rect.top)*this.height/rect.height,box.top,box.bottom)};}
+  drawBrush(){if(!this.brush)return;const {start,end}=this.brush;this.background.append(svgNode('rect',{x:Math.min(start.x,end.x),y:Math.min(start.y,end.y),width:Math.abs(start.x-end.x),height:Math.abs(start.y-end.y),class:'chart-brush'}));}
+  clearBrush(announce=true){this.brushMode=false;this.brush=null;this.brushedIds.clear();this.container.classList.remove('is-brush');if(announce){this.onBrush([],{active:false});this.container.dispatchEvent(new CustomEvent('constraint:chartbrush',{detail:{ids:[],active:false},bubbles:true}));this.live.textContent='Area selection cleared.';}this.renderTools();this.schedule();}
+  plottedSubset(positions){
+    if(positions.length<=MAX_PLOT_POINTS)return positions;
+    const kept=new Map();const add=p=>{if(p)kept.set(p.row.model.id,p);};
+    add(positions.find(p=>p.row.model.id===this.state.selectedId));add(positions.find(p=>p.row.model.id===this.focusId));
+    const frontier=new Set(this.state.paretoFrontier.map(r=>r.model.id));const pareto=positions.filter(p=>frontier.has(p.row.model.id));
+    const sample=(values,n)=>{if(!values.length)return;for(let i=0;i<n;i++)add(values[Math.min(values.length-1,Math.floor(i*values.length/n))]);};
+    sample(pareto,Math.min(250,pareto.length));sample(positions,MAX_PLOT_POINTS-kept.size);
+    for(const p of positions){if(kept.size>=MAX_PLOT_POINTS)break;add(p);}
+    return positions.filter(p=>kept.has(p.row.model.id));
+  }
+  moveFocus(event,id){
+    event.preventDefault();const points=this.renderedPositions||[];if(!points.length)return;
+    const source=points.find(p=>p.row.model.id===id)||points[0];let target;
+    if(event.key==='Home')target=points[0];else if(event.key==='End')target=points.at(-1);else{
+      const horizontal=event.key==='ArrowLeft'||event.key==='ArrowRight',direction=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1;
+      const next=points.filter(p=>p!==source&&(horizontal?p.x-source.x:p.y-source.y)*direction>0).map(p=>({p,d:Math.hypot(p.x-source.x,p.y-source.y)+Math.abs(horizontal?p.y-source.y:p.x-source.x)*2})).sort((a,b)=>a.d-b.d);
+      target=next[0]?.p||source;
+    }
+    this.focusId=target.row.model.id;for(const [key,node]of this.points)node.setAttribute('tabindex',key===this.focusId?'0':'-1');this.points.get(this.focusId)?.focus();
   }
 
   destroy() {

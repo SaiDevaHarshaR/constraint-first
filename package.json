@@ -1,9 +1,14 @@
 {
   "name": "constraint-first-workspace",
-  "version": "11.7.0",
+  "version": "12.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:engine-performance": "node tests/benchmark-engine.mjs tests/engine-performance.json",
+    "test:ui": "node tests/ui-v12-root-dom.mjs && node tests/lab-v12-dom.mjs && node tests/chart-dom.mjs"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

@@ -1,0 +1,49 @@
+# Changelog
+
+## 12.0.0 — Auditable decisions beta
+
+Release date: 12 December 2026. Upgrades the V11.7 evidence-first release. This release was verified with offline fixtures and regression tests; it does not imply a hosted deployment or successful live inference.
+
+### Evidence and calculation
+
+- Real catalog names and prices retain source URLs, observation timestamps, response/card hashes, observed versions, raw pricing and upstream benchmark metadata. Unknown quality, region, license and provider conditions remain unknown.
+- Fictional examples stay opt-in and labeled. Real quality can use supplied estimates, public evidence, exact tests, subjective judges or human ratings with an explicit comparable scale.
+- Weighted fit now exposes its exact components: quality/100 and cost/latency headroom against the user's limits. It is **not candidate-pool normalization**. Hard constraints filter before weights rank eligible models.
+- Added weight sensitivity, objective ablation, dominance explanations, supplied uncertainty intervals, a labeled knee heuristic and selectable quality dimensions.
+- Added ownership costs, volume scaling, discounts and explicit prompt/output/load assumptions alongside caching, batch, retries and tool overhead. Conditional provider tiers require explicit handling instead of an unsupported complete-price claim.
+- Observed benchmark latency is kept separate from decoding speed. A measured mean can be applied only through explicit acceptance of its workload scope; changes invalidate that scope instead of silently extrapolating.
+- Replaced the quadratic frontier scan with an efficient Pareto implementation and added reproducible performance fixtures for larger candidate sets. Timing results are environment-specific, not a hosted latency guarantee.
+
+### Decision workflow and interface
+
+- Decision JSON includes a versioned snapshot of inputs, model evidence, timestamps, score breakdowns and results with an integrity checksum. Portable locked links preserve evidence when within their size limit; larger decisions use file export/import.
+- Added a dedicated review workspace, side-by-side scenario comparison, decision history, model discussion and version-specific approvals.
+- Added more direct recommendation-to-golden-set handoff, visible evidence controls, improved empty states, quieter secondary actions and more discoverable assumptions.
+- Charts support keyboard selection, brush filtering, labeled 3D orbit controls, supplied interval display and an accessible tabular alternative. Motion preferences and responsive layouts remain supported.
+- Added a versioned methodology page describing formulas, assumptions, sources, statistical interpretation and limits.
+
+### Evaluations and collaboration
+
+- Golden sets are immutable revisions with lineage and content hashes. Completed live benchmarks retain private per-case responses and their dataset/model evidence references.
+- Added human grading with per-rater revision history, conflict checks, Cohen's kappa where defined and judge-versus-human calibration summaries.
+- Added optional ensembles of 1–3 fixed free judges. Individual identities and rationales are preserved; incomplete ensembles do not receive a composite score.
+- Added seeded paired bootstrap intervals, Wilson intervals, paired win-rate summaries and exact McNemar/binomial comparisons with Holm correction. Missing measurements are excluded and counted, never silently scored zero.
+- Guests can use meaningful local dataset/import/grading workflows. An optional, separately bounded live guest generation endpoint is available when explicitly enabled by the operator.
+- Added authenticated team roles, immediate membership revocation, immutable decision revisions, independent reviewer approvals and hash-linked audit events.
+- Added generic evaluation exports, a configurable harness export, routing-policy exports and explicit portfolio simulation. Simulated routing is not automatically deployed traffic management.
+
+### Operations
+
+- Optional per-account OpenRouter keys use Fernet encryption with a separately configured server secret. Raw keys are not returned in workspace or decision exports.
+- Observed spend reports expose unknown costs and threshold alerts. Free-only inference, price guards and existing call caps remain in place.
+- Added measurement ingestion, descriptive change alerts and an explicit monitoring CLI suitable for an operator-controlled scheduler. No background inference is installed automatically.
+- Backups include catalog, research and encrypted-key stores. The application remains a single-instance SQLite beta requiring durable storage for retained team data.
+- Python dependencies are pinned to the tested runtime. Backend release verification: **73 tests passed**, including permission boundaries, guest quotas, encrypted-key isolation, statistical edge cases and provenance.
+
+### Deliberate limits
+
+Catalog availability is checked by a real run, not inferred from a name. Confidence intervals require assumptions about the supplied cases and do not certify general model quality. Audit hashes are not regulated digital signatures. Provider metadata, live deployment behavior, storage recovery, external harness configuration and independent security/accessibility review require verification in the target environment. See [DEPLOYMENT.md](DEPLOYMENT.md) and [backend/RESEARCH-API.md](backend/RESEARCH-API.md).
+
+## 11.7 — Evidence-first research beta
+
+Introduced empty/real-catalog-first startup, explicit examples, quality provenance fields, compatible-scale checks, advanced cost assumptions, volume sensitivity, candidate filters, local scenarios and decision export primitives. V12 replaces the older input-only sharing and extends these foundations with complete evidence snapshots, measured validation and team review.
