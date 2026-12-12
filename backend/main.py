@@ -1,4 +1,4 @@
-"""Constraint First V7 local development API."""
+"""Constraint First V13: evidence, bounded inference and reviewed operations."""
 from contextlib import asynccontextmanager
 import sqlite3
 from fastapi import FastAPI, Request
@@ -11,6 +11,8 @@ import accounts
 import billing
 import datasets
 import guest_access
+import scheduler
+import integrations
 from errors import ServiceError
 from gateway import key_configured
 from judge import judge_model
@@ -24,11 +26,18 @@ manager = JobManager()
 @asynccontextmanager
 async def lifespan(app):
     if accounts.enabled(): accounts.seed_invite()
-    yield
-    await manager.shutdown()
+    worker=asyncio.create_task(scheduler.loop(manager)) if scheduler.runtime_enabled() else None
+    try:
+        yield
+    finally:
+        if worker:
+            worker.cancel()
+            await asyncio.gather(worker,return_exceptions=True)
+        await scheduler.shutdown()
+        await manager.shutdown()
 
 
-app = FastAPI(title='Constraint First API', version='12.0', lifespan=lifespan)
+app = FastAPI(title='Constraint First API', version='13.0', lifespan=lifespan)
 app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
@@ -56,17 +65,19 @@ async def model_validation_error(request: Request, error: ValidationError):
 
 @app.exception_handler(sqlite3.Error)
 async def sqlite_error(request: Request, error: sqlite3.Error):
-    return JSONResponse(status_code=503, content={'detail': {'code': 'dataset_storage_error', 'message': 'The local dataset database could not be accessed.', 'hint': 'Check backend folder write permissions and retry. Existing datasets were not intentionally removed.'}})
+    return JSONResponse(status_code=503, content={'detail': {'code': 'workspace_storage_error', 'message': 'Workspace storage could not be accessed.', 'hint': 'Check the configured durable storage path, free space and write permissions. Existing records were not intentionally removed.'}})
 
 
 @app.get('/health')
 async def health(request: Request):
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','version':'12.0','account_mode':'multi','guest':True,'key_configured':False,
-                'guest_live_enabled':guest_access.enabled(),'guest_live_limits':guest_access.limits()}
-    return {'status': 'running', 'version': '12.0', 'free_only': True,
+        return {'status':'running','version':'13.0','account_mode':'multi','guest':True,'key_configured':False,
+                'guest_live_enabled':guest_access.enabled(),'guest_live_limits':guest_access.limits(),
+                'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}
+    return {'status': 'running', 'version': '13.0', 'free_only': True,
             'key_configured': key_configured(), 'judge_model': judge_model(),
-            'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy()}
+            'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy(),
+            'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}
 
 
 @app.get('/models')
@@ -74,7 +85,7 @@ async def models():
     rows = await registry.get_cached_models()
     return {'count': len(rows), 'stale': not registry.is_cache_valid(), 'fetched_at': registry.fetched_at,
             'source_url':registry.MODELS_URL,'snapshot_id':registry.snapshot_id,'raw_response_sha256':registry.raw_sha256,
-            'history_warning':registry.history_warning,'currency':'USD',
+            'history_warning':registry.history_warning,'currency':'USD','freshness':registry.freshness(),
             'models': rows, 'availability_note': 'Names and prices are copied from the public API response, not generated. A catalog listing is not a health check or an independent certification.'}
 
 
@@ -192,9 +203,14 @@ async def workspace_guard(request: Request, call_next):
     protected = not multi and (deployed or bool(os.getenv('WORKSPACE_PASSWORD')))
     path=request.url.path
     user=None
-    if multi:
+    integration=None
+    if path.startswith('/integration/'):
+        try:integration=await run_in_threadpool(integrations.authenticate,request.headers.get('authorization',''))
+        except ServiceError as exc:return JSONResponse({'detail':exc.public()},status_code=exc.http_status,headers={'Cache-Control':'no-store'})
+        request.state.integration=integration
+    if multi and not integration:
         user=await run_in_threadpool(accounts.user_for,request.cookies.get(accounts.COOKIE))
-        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/models/history','/models/snapshots','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register','/guest/compare'))
+        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/models/history','/models/snapshots','/models/evidence','/models/freshness','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register','/guest/compare'))
         if not user and not public:
             return JSONResponse({'detail':{'code':'account_required','message':'Sign in to use live AI or private workspace features.','hint':'The calculator and public model comparison remain available as a guest.'}},status_code=401,headers={'Cache-Control':'no-store'})
         if path in ('/account/login','/account/register'):
@@ -203,7 +219,7 @@ async def workspace_guard(request: Request, call_next):
             if len(AUTH_FAILURES)>=15:return JSONResponse({'detail':{'message':'Too many authentication attempts.'}},status_code=429,headers={'Retry-After':'60'})
             AUTH_FAILURES.append(now)
         request.state.account=user
-    if protected and not authorized(request.headers.get('authorization', '')):
+    if protected and not integration and not authorized(request.headers.get('authorization', '')):
         if request.url.path == '/health':
             return JSONResponse({'status':'running'})
         now=time.monotonic()
@@ -225,12 +241,12 @@ async def workspace_guard(request: Request, call_next):
             return JSONResponse({'detail':{'message':'Cross-origin write blocked.'}},status_code=403)
         try: length=int(request.headers.get('content-length','0'))
         except ValueError: length=-1
-        body_limit = 6500000 if request.url.path == '/account/workspace' else 2000000 if request.url.path in ('/decisions','/runs','/datasets') or request.url.path.startswith('/datasets/') and request.url.path.endswith('/versions') else 262144
+        body_limit = 6500000 if request.url.path in ('/account/workspace','/decisions') else 2000000 if request.url.path in ('/runs','/datasets') or request.url.path.startswith('/datasets/') and request.url.path.endswith('/versions') else 262144
         if request.headers.get('transfer-encoding') or length<0 or length>body_limit:
             return JSONResponse({'detail':{'message':'Request too large.'}},status_code=413)
         if len(await request.body())>body_limit:
             return JSONResponse({'detail':{'message':'Request too large.'}},status_code=413)
-    ident=guest_access.identity(request.client.host if request.client else None) if path=='/guest/compare' else user['id'] if user else 'local'
+    ident=integration['owner'] if integration else guest_access.identity(request.client.host if request.client else None) if path=='/guest/compare' else user['id'] if user else 'local'
     token=accounts.owner.set(ident)
     try: response=await call_next(request)
     finally: accounts.owner.reset(token)
@@ -363,6 +379,10 @@ def frontend(request:Request):
 
 from research_api import router as research_router
 app.include_router(research_router)
+from operations_api import build_router as operations_router
+app.include_router(operations_router(manager))
+from measurement_api import build_router as measurement_router
+app.include_router(measurement_router(manager))
 
 @app.get('/{asset_path:path}', include_in_schema=False)
 def frontend_asset(asset_path: str):

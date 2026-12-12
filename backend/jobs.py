@@ -190,6 +190,10 @@ class JobManager:
             result = await run_benchmark(dataset, request.model_ids, request.max_tokens, bench_generation, bench_evaluation, stream=request.stream,judge_model_ids=request.judge_model_ids)
             result['model_catalog_evidence']=catalog_evidence
             result['measurement_note']='Client-observed TTFT and end-to-end wall time. reported_tokens_per_second divides provider output usage (which may include reasoning) by total wall time; it must not be used as decoding speed.'
+            # Archive the actual terminal status, not a status-less intermediate.
+            complete = len(result['rankings'])
+            result['run_status'] = 'completed' if complete == len(request.model_ids) else 'partial' if complete else 'failed'
+            if any(c.get('grading')=='human' for c in dataset['cases']):result['run_status']='awaiting_review'
             try:
                 saved=review_store.save_run(result,request.team_id,'live_benchmark')
                 result['run_id']=saved['id']
@@ -199,9 +203,6 @@ class JobManager:
             if accounts.enabled():
                 try: accounts.store_history(result)
                 except (OSError, sqlite3.Error, ValueError): result['history_warning']='Run completed; summary could not be saved.'
-            complete = len(result['rankings'])
-            result['run_status'] = 'completed' if complete == len(request.model_ids) else 'partial' if complete else 'failed'
-            if any(c.get('grading')=='human' for c in dataset['cases']):result['run_status']='awaiting_review'
             return result
         result = recommend(request)
         job['phase'] = 'Deterministic recommendation ready'

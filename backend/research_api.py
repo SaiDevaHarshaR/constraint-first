@@ -74,10 +74,10 @@ class Observation(StrictModel):
     model_id: str=Field(min_length=1,max_length=200)
     source: str=Field(min_length=1,max_length=300)
     observed_at: str|None=Field(default=None,max_length=50)
-    quality: float|None=Field(default=None,ge=0,le=100)
+    quality: float|None=Field(default=None,ge=0,le=100,strict=True)
     quality_scale: str|None=Field(default=None,max_length=160)
-    latency_seconds: float|None=Field(default=None,ge=0)
-    cost_usd: float|None=Field(default=None,ge=0)
+    latency_seconds: float|None=Field(default=None,ge=0,strict=True)
+    cost_usd: float|None=Field(default=None,ge=0,strict=True)
     external_id: str|None=Field(default=None,max_length=180)
     team_id: str|None=Field(default=None,max_length=100)
 

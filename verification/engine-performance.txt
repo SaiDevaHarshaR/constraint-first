@@ -1,0 +1,253 @@
+{
+  "version": "13.0",
+  "measuredOn": "2026-12-12",
+  "method": "15 repetitions after one warmup. Full engine includes validation, monetary estimates, explanation strings, eligibility, ranking and Pareto. Weight-only includes exact JSON input signature. Heavy pipeline adds three simultaneous dimension minima, 18 weight scenarios, 3 ablations, interval sweep, knee heuristic, gaps, and exhaustive two-model/10%-grid/10%-fallback search over an explicit 40-model shortlist. New runner each heavy repetition prevents unchanged-cache reuse. No browser DOM, worker-message copies, I/O, API, bootstrap resampling, or inference included.",
+  "runtime": "v24.24.0",
+  "platform": "linux",
+  "architecture": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "logicalCpus": 9,
+  "sourceSHA256": {
+    "engine/index.js": "211631f12e7cf90f89b4e40bdd7ba93ebe45781264d7f6bae7410522ac54e5e1",
+    "engine/insights.js": "7bb220f81e26c80cd8115795f2f2efb731ef04b66607d797ab2379e9834a866a",
+    "engine/latency.js": "3d6f6effb5fcb91aee1d818dde9d0c4d5b5e60d9931b73b9f0addf0fed6c5559",
+    "engine/portfolio.js": "7ace50eb955b3189ec94a75e01bbb8ac7dc59f90685fc5cd921c8eaa383f766f",
+    "engine/job.js": "069d144c2b8e7709a2c627f85ee6442591b426508886aaf849a0484dc3fb95c8",
+    "engine/client.js": "586e814dd425862866771776c2d14a89d63a760d6195a2f391f3fb591660e029",
+    "engine/worker.js": "d7b11f3c3a2627baaa4e98207a8249e08c36b7db5b874a5a2cdd9be51d4d0b31",
+    "tests/benchmark-engine.mjs": "2df141181c0cecb323eafbaab31ec96020c25a6650ef7d9588b3663cb987f1c1"
+  },
+  "records": [
+    {
+      "size": 466,
+      "shape": "mixed",
+      "qualified": 466,
+      "frontier": 21,
+      "full_engine": {
+        "median_ms": 3.027,
+        "p95_ms": 5.995,
+        "min_ms": 2.22,
+        "max_ms": 5.995
+      },
+      "pareto_only": {
+        "median_ms": 0.423,
+        "p95_ms": 0.861,
+        "min_ms": 0.289,
+        "max_ms": 0.861
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 0.878,
+        "p95_ms": 3.484,
+        "min_ms": 0.708,
+        "max_ms": 3.484
+      }
+    },
+    {
+      "size": 466,
+      "shape": "all Pareto",
+      "qualified": 466,
+      "frontier": 466,
+      "full_engine": {
+        "median_ms": 2.551,
+        "p95_ms": 4.617,
+        "min_ms": 1.878,
+        "max_ms": 4.617
+      },
+      "pareto_only": {
+        "median_ms": 0.104,
+        "p95_ms": 0.194,
+        "min_ms": 0.093,
+        "max_ms": 0.194
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 0.916,
+        "p95_ms": 1.459,
+        "min_ms": 0.525,
+        "max_ms": 1.459
+      }
+    },
+    {
+      "size": 1000,
+      "shape": "mixed",
+      "qualified": 1000,
+      "frontier": 34,
+      "full_engine": {
+        "median_ms": 4.578,
+        "p95_ms": 11.024,
+        "min_ms": 3.345,
+        "max_ms": 11.024
+      },
+      "pareto_only": {
+        "median_ms": 0.558,
+        "p95_ms": 1.537,
+        "min_ms": 0.536,
+        "max_ms": 1.537
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 1.731,
+        "p95_ms": 2.287,
+        "min_ms": 1.492,
+        "max_ms": 2.287
+      }
+    },
+    {
+      "size": 1000,
+      "shape": "all Pareto",
+      "qualified": 1000,
+      "frontier": 1000,
+      "full_engine": {
+        "median_ms": 3.935,
+        "p95_ms": 30.855,
+        "min_ms": 2.576,
+        "max_ms": 30.855
+      },
+      "pareto_only": {
+        "median_ms": 0.138,
+        "p95_ms": 0.278,
+        "min_ms": 0.126,
+        "max_ms": 0.278
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 1.939,
+        "p95_ms": 4.223,
+        "min_ms": 1.096,
+        "max_ms": 4.223
+      }
+    },
+    {
+      "size": 5000,
+      "shape": "mixed",
+      "qualified": 5000,
+      "frontier": 56,
+      "full_engine": {
+        "median_ms": 22.323,
+        "p95_ms": 67.257,
+        "min_ms": 17.783,
+        "max_ms": 67.257
+      },
+      "pareto_only": {
+        "median_ms": 4.575,
+        "p95_ms": 7.302,
+        "min_ms": 3.719,
+        "max_ms": 7.302
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 15.174,
+        "p95_ms": 21.981,
+        "min_ms": 7.976,
+        "max_ms": 21.981
+      }
+    },
+    {
+      "size": 5000,
+      "shape": "all Pareto",
+      "qualified": 5000,
+      "frontier": 5000,
+      "full_engine": {
+        "median_ms": 16.456,
+        "p95_ms": 24.041,
+        "min_ms": 12.768,
+        "max_ms": 24.041
+      },
+      "pareto_only": {
+        "median_ms": 0.63,
+        "p95_ms": 0.811,
+        "min_ms": 0.584,
+        "max_ms": 0.811
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 6.259,
+        "p95_ms": 19.073,
+        "min_ms": 5.334,
+        "max_ms": 19.073
+      }
+    }
+  ],
+  "heavyRecords": [
+    {
+      "size": 466,
+      "shape": "all Pareto plus supplied intervals",
+      "qualified": 466,
+      "frontier": 466,
+      "portfolioCandidates": 40,
+      "portfolioAllocations": 188760,
+      "full_engine_diagnostics_optimizer": {
+        "median_ms": 212.006,
+        "p95_ms": 276.003,
+        "min_ms": 185.252,
+        "max_ms": 276.003
+      }
+    },
+    {
+      "size": 466,
+      "shape": "heavy dimensional filtering",
+      "qualified": 47,
+      "frontier": 5,
+      "portfolioCandidates": 40,
+      "portfolioAllocations": 398,
+      "full_engine_diagnostics_optimizer": {
+        "median_ms": 10.886,
+        "p95_ms": 12.501,
+        "min_ms": 7.407,
+        "max_ms": 12.501
+      }
+    },
+    {
+      "size": 1000,
+      "shape": "all Pareto plus supplied intervals",
+      "qualified": 1000,
+      "frontier": 1000,
+      "portfolioCandidates": 40,
+      "portfolioAllocations": 188760,
+      "full_engine_diagnostics_optimizer": {
+        "median_ms": 209.867,
+        "p95_ms": 253.65,
+        "min_ms": 193.562,
+        "max_ms": 253.65
+      }
+    },
+    {
+      "size": 1000,
+      "shape": "heavy dimensional filtering",
+      "qualified": 105,
+      "frontier": 14,
+      "portfolioCandidates": 40,
+      "portfolioAllocations": 927,
+      "full_engine_diagnostics_optimizer": {
+        "median_ms": 14.7,
+        "p95_ms": 19.409,
+        "min_ms": 12.858,
+        "max_ms": 19.409
+      }
+    },
+    {
+      "size": 5000,
+      "shape": "all Pareto plus supplied intervals",
+      "qualified": 5000,
+      "frontier": 5000,
+      "portfolioCandidates": 40,
+      "portfolioAllocations": 188760,
+      "full_engine_diagnostics_optimizer": {
+        "median_ms": 278.847,
+        "p95_ms": 350.619,
+        "min_ms": 253.923,
+        "max_ms": 350.619
+      }
+    },
+    {
+      "size": 5000,
+      "shape": "heavy dimensional filtering",
+      "qualified": 571,
+      "frontier": 27,
+      "portfolioCandidates": 40,
+      "portfolioAllocations": 1636,
+      "full_engine_diagnostics_optimizer": {
+        "median_ms": 94.089,
+        "p95_ms": 157.558,
+        "min_ms": 81.399,
+        "max_ms": 157.558
+      }
+    }
+  ],
+  "guarantee": "Measurements on this runtime only; no universal sub-100 ms guarantee. Heavy computations should run in the provided worker, not synchronously on the UI thread."
+}

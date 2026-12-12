@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDecision,verifyDecision,canonicalJSON,sha256,encodeDecision,decodeDecision,snapshotModel,decisionMarkdown} from '../assets/decision-artifact.js';
 import {runCalculator} from '../engine/index.js';
+import {createDecision as createV12Decision,verifyDecision as verifyV12Decision} from '../assets/decision-artifact-v12.js';
 import {SAMPLE_MODELS,DEFAULT_CONSTRAINTS as C,DEFAULT_WORKLOAD as W} from '../data/models.js';
 const weights={quality:.4,cost:.3,latency:.3};
 const make=extra=>createDecision({models:SAMPLE_MODELS,constraints:C,workload:W,weights,priorities:{quality:40,cost:30,latency:30},title:'Decision / परीक्षण / 测试 🛰',...extra});
@@ -95,4 +96,46 @@ test('Currency uncertainty and explicit converted USD rates replay identically f
  const foreign={...SAMPLE_MODELS[0],currency:'EUR',pricing_currency:undefined};const unknown=await make({models:[foreign]});assert.equal(unknown.snapshot.result.candidates[0].monthly_cost_usd,null);await verifyDecision(unknown);
  const converted={...foreign,pricing_currency:'USD',pricing_override:true,input_price_per_million:3.85,output_price_per_million:11,pricing_evidence:{id:'eu-contract',currency:'EUR',usd_per_currency:1.1,fx_source:'Supplied contract FX',fx_date:'2026-12-12',input_price_per_million:3.5,output_price_per_million:10}};
  const artifact=await make({models:[converted]});assert.equal(artifact.snapshot.result.candidates[0].monthly_cost_usd,49.5);const restored=await verifyDecision(artifact);assert.equal(restored.analysis.evaluatedModels[0].monthlyCost,49.5);assert.equal(restored.snapshot.models[0].pricing_evidence.currency,'EUR');
+});
+
+const measuredScope={avgResponseTokens:200,promptP50Tokens:300,promptP95Tokens:600,peakQps:2,concurrentUsers:4};
+function measuredProfile(){return {id:'actual-probe-v1',source:'local measured probe / run-13',source_url:'https://example.test/evidence/run-13',date:'2026-12-12T11:00:00Z',measurement_kind:'end_to_end',workload_scope:{...measuredScope},conditions:{target_qps:2,actual_qps:1.7,concurrency_cap:4,observed_max_concurrency:3,network_included:true,note:'Measured fixture, not production evidence'},response_samples:[...Array.from({length:20},(_,i)=>({success:true,latency_seconds:(i+1)/10,input_tokens:300,output_tokens:200,requested_model:'test/model',effective_model:'test/model',started_at:'2026-12-12T10:00:00Z',finished_at:'2026-12-12T10:00:01Z',concurrency:2,target_qps:2})),{success:false,latency_seconds:60,input_tokens:null,output_tokens:null,requested_model:'test/model',effective_model:null}]};}
+function empiricalModel(){return {...SAMPLE_MODELS[0],ttft_ms:null,output_tokens_per_second:null,latency_mode:'empirical_distribution',latency_profiles:[measuredProfile()],quality_dimensions:{coding:{score:85,evidence:{scale:'coding:v1',source:'golden-set-coding',date:'2026-12-12',method:'Exact grading',n:20}},safety:{score:96,evidence:{scale:'safety:v1',source:'human-reviewed-set',date:'2026-12-10',method:'Human review',n:25}},domain_specific:{score:70,evidence:{scale:'domain:v1',source:'domain set',date:'2026-12-11'}}}};}
+
+test('V13 freezes empirical P95 samples, failure counts, dimension minima and provenance through compression',async()=>{
+ const m=empiricalModel(),constraints={...C,qualityMinimums:{coding:{min:80,scale:'coding:v1'},safety:{min:95,scale:'safety:v1'},domain_specific:{min:60,scale:'domain:v1'}}},workload={...W,...measuredScope,latencyStatistic:'p95',latencyProfileId:'actual-probe-v1'};
+ Object.assign(m.latency_profiles[0].conditions,{prompt_sha256:'a'.repeat(64),prompt_characters:1200,max_output_tokens:300,same_prompt_repeated:true,sampling_note:'Repeated prompt, limited workload coverage'});
+ Object.assign(m.latency_profiles[0].response_samples[0],{attempted:true,truncated:false,provider_wall_seconds:.09,provider:'Fixture route',system_fingerprint:'fixture-runtime-version'});m.latency_profiles[0].response_samples.at(-1).error_code='upstream_timeout';m.latency_profiles[0].response_samples.push({attempted:false,success:false,latency_seconds:null,error_code:'budget_exhausted'});
+ const artifact=await make({models:[m],constraints,workload});assert.equal(artifact.snapshot.engine_version,'13.0.0');
+ assert.deepEqual(artifact.snapshot.models[0].latency_profiles,m.latency_profiles);assert.deepEqual(artifact.snapshot.inputs.constraints.qualityMinimums,constraints.qualityMinimums);
+ const row=artifact.snapshot.result.candidates[0];assert.equal(row.latency_seconds,1.9);assert.equal(row.latency_distribution.summary.n,20);assert.equal(row.latency_distribution.summary.failed,1);assert.equal(row.latency_distribution.summary.attempts,21);assert.equal(row.latency_distribution.summary.notAttempted,1);assert.equal(row.quality_checks.length,3);assert.equal(row.quality_checks.find(c=>c.dimension==='domain_specific').score,70);assert.equal(artifact.snapshot.models[0].latency_profiles[0].response_samples.at(-1).error_code,'budget_exhausted');
+ const portable=await decodeDecision(await encodeDecision(artifact));assert.deepEqual(portable,artifact);const verified=await verifyDecision(portable);assert.equal(verified.analysis.rankedModels[0].estimatedLatency,1.9);assert.equal(verified.analysis.rankedModels[0].latencyDistribution.summary.date,m.latency_profiles[0].date);
+ assert.match(decisionMarkdown(portable),/quality_checks/);assert.match(decisionMarkdown(portable),/latency_distribution/);
+ m.latency_profiles[0].response_samples[0].latency_seconds=999;constraints.qualityMinimums.coding.min=100;assert.equal(artifact.snapshot.models[0].latency_profiles[0].response_samples[0].latency_seconds,.1);assert.equal(artifact.snapshot.inputs.constraints.qualityMinimums.coding.min,80);
+});
+test('V13 queue assumptions and service-only evidence reproduce without invented percentiles',async()=>{
+ const m=empiricalModel(),p=m.latency_profiles[0];p.id='service-v1';p.measurement_kind='service_only';p.workload_scope={...measuredScope,peakQps:0,concurrentUsers:1};p.conditions={target_qps:0,concurrency_cap:1,network_included:false,queue_excluded:true};p.response_samples=[{success:true,latency_seconds:2},{success:true,latency_seconds:2}];
+ const workload={...W,...measuredScope,peakQps:.2,concurrentUsers:1,latencyStatistic:'mean',queueScenario:{enabled:true,accepted:true,profileId:p.id,arrivalQps:.2,servers:1,additionalNetworkMs:100}};
+ const a=await make({models:[m],workload});assert.deepEqual(a.snapshot.inputs.workload.queueScenario,workload.queueScenario);const saved=a.snapshot.result.candidates[0].latency_distribution;assert.equal(saved.mode,'queue_scenario');assert.equal(saved.p95,null);assert.ok(Math.abs(saved.value-(1/(.5-.2)+.1))<1e-9);
+ const v=await verifyDecision(a);assert.equal(v.analysis.rankedModels[0].latencyMode,'queue_scenario');assert.equal(v.snapshot.models[0].latency_profiles[0].conditions.queue_excluded,true);
+ const changed=structuredClone(a);changed.snapshot.inputs.workload.queueScenario.arrivalQps=.3;await assert.rejects(verifyDecision(await resign(changed)),/reproduce/);
+});
+test('V13 rejects malformed profiles and re-signed changed empirical summaries or dimensional checks',async()=>{
+ for(const mutate of [m=>{m.latency_profiles[0].response_samples=[];},m=>{m.latency_profiles[0].response_samples[0].success='true';},m=>{m.latency_profiles[0].source='';},m=>{m.latency_profiles[0].conditions.target_qps=3;},m=>{delete m.latency_profiles[0].workload_scope.promptP95Tokens;}]){
+  const m=empiricalModel();mutate(m);await assert.rejects(make({models:[m],workload:{...W,...measuredScope}}),/Invalid model evidence|profile|scope|sample/i);
+ }
+ const artifact=await make({models:[empiricalModel()],constraints:{...C,qualityMinimums:{coding:{min:80,scale:'coding:v1'}}},workload:{...W,...measuredScope,latencyStatistic:'p95'}});
+ for(const mutate of [a=>{a.snapshot.result.candidates[0].quality_checks[0].score=99;},a=>{a.snapshot.result.candidates[0].latency_distribution.summary.failed=0;},a=>{a.snapshot.result.candidates[0].latency_distribution.summary.p95=1;},a=>{a.snapshot.models[0].latency_profiles[0].date='2026-12-11';}]){const changed=structuredClone(artifact);mutate(changed);await assert.rejects(verifyDecision(await resign(changed)),/reproduce/);}
+});
+test('New nested profile, dimension and queue fields do not leak unknown credentials',async()=>{
+ const secret='NEW-PROFILE-SECRET',m=empiricalModel(),p=m.latency_profiles[0];p.api_key=secret;p.conditions.authorization=secret;p.response_samples[0].access_token=secret;p.workload_scope.password=secret;
+ const a=await make({models:[m],constraints:{...C,qualityMinimums:{coding:{min:80,scale:'coding:v1',api_key:secret}}},workload:{...W,...measuredScope,queueScenario:{enabled:false,password:secret}}});
+ assert.equal(JSON.stringify(a).includes(secret),false);await verifyDecision(a);assert.equal(a.snapshot.models[0].latency_profiles[0].response_samples[0].effective_model,'test/model');
+});
+test('Frozen V12 envelopes verify and share with their original engine, without silent version migration',async()=>{
+ const original=await createV12Decision({models:SAMPLE_MODELS,constraints:C,workload:W,weights,priorities:{quality:40,cost:30,latency:30},title:'Frozen V12 decision'});
+ const direct=await verifyV12Decision(original),throughV13=await verifyDecision(original);assert.equal(throughV13.snapshot.engine_version,'12.0.0');assert.equal(throughV13.sha256,original.sha256);assert.deepEqual(throughV13.analysis,direct.analysis);
+ const portable=await decodeDecision(await encodeDecision(original));assert.deepEqual(portable,original);
+ const changed=structuredClone(original);changed.snapshot.inputs.workload.latencyStatistic='p95';await assert.rejects(verifyDecision(await resign(changed)),/unsupported evidence|input fields/);
+ const tampered=structuredClone(original);tampered.snapshot.result.candidates[0].monthly_cost_usd=0;await assert.rejects(verifyDecision(await resign(tampered)),/reproduce/);
 });

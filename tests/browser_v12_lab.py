@@ -6,14 +6,14 @@ ROOT=Path(__file__).resolve().parents[1]
 css='\n'.join((ROOT/f).read_text() for f in ['style.css','lab.css'])
 research=(ROOT/'assets/lab-research.js').read_text();exports=re.findall(r'^export (?:async )?(?:const|function|class) (\w+)',research,re.M)
 research='window.LabResearch=(()=>{'+re.sub(r'^export ','',research,flags=re.M)+'\nreturn {'+','.join(exports)+'};})();'
-lab=(ROOT/'lab.js').read_text().replace("import { initResearchLab } from './assets/lab-research.js';","const {initResearchLab}=window.LabResearch;")
+lab=(ROOT/'lab.js').read_text().replace("import { initResearchLab, normalizeImportedRun, latencyProfileFromProbe } from './assets/lab-research.js';","const {initResearchLab,normalizeImportedRun,latencyProfileFromProbe}=window.LabResearch;")
 lab=re.sub(r'^export ','',lab,flags=re.M)
 fixture=r'''
 const memory=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,String(v)),removeItem:k=>memory.delete(k)}});
 window.reviewPosts=[];window.keyPosts=[];window.reviewRevision=0;window.reviewRows=[];
-window.fixtureModel={id:'fixture/free-endpoint:free',name:'Endpoint fixture (test only)',provider:'Fixture',demo:false,executable:true,free_to_run:true,is_router:false,input_price_per_million:0,output_price_per_million:0};
+window.fixtureModel={id:'fixture/free-endpoint:free',name:'Endpoint fixture (test only)',provider:'Fixture',demo:false,executable:true,free_to_run:true,is_router:false,input_price_per_million:0,output_price_per_million:0,request_price_usd:0};
 window.fetch=async(url,options={})=>{const path=new URL(url).pathname;const body=options.body?JSON.parse(options.body):null;let data;
-if(path==='/health')data={key_configured:false,version:'12.0'};
+if(path==='/health')data={key_configured:false,version:'13.0'};
 else if(path==='/models')data={models:[window.fixtureModel],count:1,fetched_at:'2026-12-12T00:00:00Z'};
 else if(path==='/datasets')data=[];
 else if(path==='/account/provider-key'){if(body)window.keyPosts.push(body);data={configured:window.keyPosts.length>0,storage_available:true,last_four:'test'};}
@@ -44,6 +44,10 @@ with sync_playwright() as p:
     q('#review-human-panel>summary').click();q('#review-score').fill('100');q('#review-label').select_option('pass');q('#review-save-local').click();q('#review-response').select_option('1:0');q('#review-score').fill('0');q('#review-label').select_option('fail');q('#review-save-local').click();q('#review-rater').fill('Reviewer 2');q('#review-response').select_option('0:0');q('#review-score').fill('100');q('#review-label').select_option('pass');q('#review-save-local').click();q('#review-response').select_option('1:0');q('#review-score').fill('0');q('#review-label').select_option('fail');q('#review-save-local').click();expect(q('#review-agreement')).to_contain_text('100%');expect(q('#review-agreement')).to_contain_text('Cohen')
     q('#lab-load').click();expect(q('#lab-catalog-meta')).to_contain_text('2026-12-12')
     assert page.evaluate('lab.prepareBenchmark(window.fixtureModel)') is True;expect(q('#eval-run')).to_be_disabled();expect(q('#eval-model-names')).to_contain_text('Endpoint fixture')
+    staged=page.evaluate('''lab.prepareValidation({model:window.fixtureModel,source:'decision',decisionId:'fixture-decision',decisionSha256:'b'.repeat(64),dataset:{id:'fixture-set',version:3,name:'Explicit real-output fixture',cases:[{prompt:'2+2?',reference:'4',grading:'exact'}]}})''')
+    assert staged['status']=='local_ready';expect(q('#review-model-id')).to_have_value('fixture/free-endpoint:free');expect(q('#validation-origin')).to_contain_text('bbbbbbbb');expect(q('[data-answer-case="0"]')).to_have_value('')
+    q('[data-answer-case="0"]').fill('4');q('#review-grade').click();expect(q('#lab-evidence-panel')).to_be_visible();expect(q('#evidence-completion')).to_contain_text('1');expect(q('#review-statistics')).to_contain_text('Wilson')
+    measured=page.evaluate('lab.prepareMeasurement(window.fixtureModel)');assert measured['status']=='import_ready';expect(q('#measure-run')).to_be_disabled();expect(q('#measure-status')).to_contain_text('no calls were started')
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+2'),page.evaluate('document.documentElement.scrollWidth');assert not errors,errors;page.close()
     page,errors=setup(False);q=page.locator
     q('#lab-key-settings>summary').click();q('#lab-key-refresh').click();expect(q('#lab-spend-status')).to_contain_text('$0.13');expect(q('#lab-spend-status')).to_contain_text('unknown charges: 1');q('#lab-provider-key').fill('fixture-not-a-real-key-test');q('#lab-key-save').click();expect(q('#lab-provider-key')).to_have_value('');expect(q('#lab-key-status')).to_contain_text('Encrypted on the server');assert page.evaluate('keyPosts.length')==1

@@ -15,7 +15,9 @@ export function relaxationOptions(analysis, constraints) {
     const next = {...constraints};
     const changes = [];
     if (row.relaxations.budget > 0) { next.budget = Math.ceil(row.monthlyCost * 100) / 100; changes.push({key:'budget', value:next.budget}); }
-    if (row.relaxations.quality > 0) { next.minQuality = Math.floor(row.model.quality_score); changes.push({key:'minQuality',value:next.minQuality}); }
+    if (row.relaxations.quality > 0) { next.minQuality = Math.floor(row.effectiveQuality??row.model.quality_score); changes.push({key:'minQuality',value:next.minQuality}); }
+    const dimensionFailures=(row.qualityChecks||[]).filter(check=>check.status==='fail');
+    if(dimensionFailures.length){next.qualityMinimums=structuredClone(constraints.qualityMinimums);for(const check of dimensionFailures)next.qualityMinimums[check.dimension].min=check.score;changes.push({key:'qualityMinimums',value:next.qualityMinimums});}
     if (row.relaxations.latency > 0) { next.maxLatency = Math.ceil(row.estimatedLatency * 100) / 100; changes.push({key:'maxLatency',value:next.maxLatency}); }
     if (row.relaxations.context > 0) { next.requiredContext = row.model.context_window; changes.push({key:'requiredContext',value:next.requiredContext}); }
     if (row.relaxations.openWeights) { next.requiresOpenWeights = false; changes.push({key:'requiresOpenWeights',value:false}); }

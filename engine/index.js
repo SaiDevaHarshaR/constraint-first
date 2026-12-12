@@ -1,4 +1,5 @@
 /* Constraint-first arithmetic. Unknown measurements never become zeroes. */
+import { empiricalLatencyStatus, latencyProfilesErrors, queueScenarioErrors } from './latency.js';
 export const DEFAULT_WEIGHTS = Object.freeze({ quality: 0.4, cost: 0.3, latency: 0.3 });
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const nonnegative = value => finite(value) && value >= 0;
@@ -20,6 +21,16 @@ export function validateConstraints(constraints) {
   if (!context(constraints.requiredContext)) errors.push('Required context must be a positive whole number of tokens.');
   if (constraints.qualityScale !== undefined && (typeof constraints.qualityScale !== 'string' || constraints.qualityScale.length > 120)) errors.push('Evaluation scale must be at most 120 characters.');
   if (constraints.qualityDimension !== undefined && (typeof constraints.qualityDimension !== 'string' || !/^[a-zA-Z0-9 _.-]{0,80}$/.test(constraints.qualityDimension))) errors.push('Quality dimension must be a simple name, at most 80 characters.');
+  if(constraints.qualityMinimums!==undefined){
+    if(!ownObject(constraints.qualityMinimums))errors.push('Quality minimums must be a map of dimension requirements.');
+    else{
+      if(Object.keys(constraints.qualityMinimums).length>20)errors.push('Use at most 20 simultaneous quality minimums.');
+      for(const [dimension,requirement]of Object.entries(constraints.qualityMinimums)){
+        if(!/^[a-zA-Z0-9 _.-]{1,80}$/.test(dimension)||['__proto__','constructor','prototype'].includes(dimension))errors.push('Invalid minimum-quality dimension name.');
+        if(!ownObject(requirement)||!quality(requirement.min)||typeof requirement.scale!=='string'||!requirement.scale.trim()||requirement.scale.length>120)errors.push('Every dimension minimum needs a 0–100 minimum and an explicit common evaluation scale.');
+      }
+    }
+  }
   if (typeof constraints.requiresOpenWeights !== 'boolean') errors.push('Open-weights preference must be true or false.');
   return errors;
 }
@@ -44,6 +55,9 @@ export function validateWorkload(workload) {
   if (workload.negotiatedDiscountPct !== undefined && (!nonnegative(workload.negotiatedDiscountPct) || workload.negotiatedDiscountPct > 100)) errors.push('Negotiated usage discount must be 0–100 percent.');
   for (const key of ['p95ResponseTokens','promptP50Tokens','promptP95Tokens']) if (workload[key] != null && (!Number.isSafeInteger(workload[key]) || workload[key] <= 0)) errors.push(key + ' must be a positive whole number when supplied.');
   if (workload.promptP50Tokens != null && workload.promptP95Tokens != null && workload.promptP50Tokens > workload.promptP95Tokens) errors.push('Prompt P95 must not be below prompt P50.');
+  if(workload.latencyStatistic!==undefined&&!['mean','p50','p95'].includes(workload.latencyStatistic))errors.push('Latency statistic must be mean, p50, or p95.');
+  if(workload.latencyProfileId!=null&&(typeof workload.latencyProfileId!=='string'||!workload.latencyProfileId.trim()||workload.latencyProfileId.length>200))errors.push('Latency profile ID must be non-empty text of at most 200 characters.');
+  if(workload.queueScenario!==undefined)errors.push(...queueScenarioErrors(workload.queueScenario));
   return errors;
 }
 
@@ -69,7 +83,7 @@ export function validateModel(model, { allowUnknown = false } = {}) {
     ['open_weights', value => typeof value === 'boolean', 'Open weights must be true or false.']
   ];
   for (const [key, valid, message] of checks) {
-    if(model.latency_mode==='observed_workload'&&['ttft_ms','output_tokens_per_second'].includes(key)&&model[key]==null)continue;
+    if(['observed_workload','empirical_distribution'].includes(model.latency_mode)&&['ttft_ms','output_tokens_per_second'].includes(key)&&model[key]==null)continue;
     if (allowUnknown && (model[key] === null || model[key] === undefined)) continue;
     if (!valid(model[key])) errors.push(message);
   }
@@ -83,8 +97,9 @@ export function validateModel(model, { allowUnknown = false } = {}) {
     if(value.n!=null&&(!Number.isSafeInteger(value.n)||value.n<=0))errors.push(label+' sample size must be a positive integer.');
   };
   for(const key of ['quality_evidence','latency_evidence','cost_evidence'])evidence(model[key],key);
-  if(model.latency_mode!=null&&!['parametric','observed_workload'].includes(model.latency_mode))errors.push('Latency mode must be parametric or observed_workload.');
+  if(model.latency_mode!=null&&!['parametric','observed_workload','empirical_distribution'].includes(model.latency_mode))errors.push('Latency mode must be parametric, observed_workload, or empirical_distribution.');
   if(model.latency_mode==='observed_workload')errors.push(...observedLatencyEvidenceErrors(model.latency_evidence));
+  if(model.latency_profiles!=null||model.latency_mode==='empirical_distribution')errors.push(...latencyProfilesErrors(model.latency_profiles));
   if(model.quality_dimensions!=null){
     if(!ownObject(model.quality_dimensions))errors.push('Quality dimensions must be an object.');
     else{
@@ -173,6 +188,8 @@ export function observedLatencyEvidenceErrors(e){
   return errors;
 }
 export function observedLatencyStatus(model,outputTokens,assumptions={}){
+  if((assumptions.latencyStatistic||'mean')!=='mean')return {valid:false,value:null,reason:'This scoped observation supplies only a mean. A P50/P95 limit needs an empirical response distribution.',mismatchedFields:['latencyStatistic']};
+  if(assumptions.queueScenario?.enabled===true)return {valid:false,value:null,reason:'End-to-end observed means cannot be used as service times in a queue extrapolation. Supply service-only measured samples.',mismatchedFields:['queueScenario']};
   const e=model.latency_evidence,errors=observedLatencyEvidenceErrors(e);
   if(errors.length)return {valid:false,value:null,reason:errors.join(' '),mismatchedFields:[]};
   const current={avgResponseTokens:outputTokens,promptP50Tokens:assumptions.promptP50Tokens??null,promptP95Tokens:assumptions.promptP95Tokens??null,peakQps:assumptions.peakQps??0,concurrentUsers:assumptions.concurrentUsers??0};
@@ -182,7 +199,9 @@ export function observedLatencyStatus(model,outputTokens,assumptions={}){
   return {valid:true,value:e.mean_response_seconds,reason:'Observed end-to-end mean, explicitly accepted for this exact workload scope. It is not a P95, capacity guarantee, or decode-speed estimate.',mismatchedFields:[],scope:{...e.workload_scope}};
 }
 export function calculateLatency(model, outputTokens, assumptions={}) {
+  if(model.latency_mode==='empirical_distribution')return empiricalLatencyStatus(model,outputTokens,assumptions).value;
   if(model.latency_mode==='observed_workload')return observedLatencyStatus(model,outputTokens,assumptions).value;
+  if((assumptions.latencyStatistic||'mean')!=='mean'||assumptions.queueScenario?.enabled===true)return null;
   if(model.latency_mode!=null&&model.latency_mode!=='parametric')return null;
   if (!nonnegative(model.ttft_ms) || !positive(model.output_tokens_per_second) || !nonnegative(outputTokens)) return null;
   // Observed total wall-time throughput is not decode throughput.
@@ -198,6 +217,17 @@ export function modelQuality(model, constraints={}) {
   return {score:ownObject(entry)&&quality(entry.score)?entry.score:null,evidence:ownObject(entry?.evidence)?entry.evidence:{},dimension};
 }
 export const rowQuality = row => row.effectiveQuality === undefined ? row.model.quality_score : row.effectiveQuality;
+
+/** Every hard dimension has its own score and explicitly named evaluation scale.
+ * No averaging across dimensions and no rescue by the selected ranking objective. */
+export function qualityMinimumChecks(model,constraints={}) {
+  if(!ownObject(constraints.qualityMinimums))return [];
+  return Object.entries(constraints.qualityMinimums).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([dimension,requirement])=>{
+    const {score,evidence}=modelQuality(model,{qualityDimension:dimension}),scale=ownObject(requirement)?requirement.scale:null,required=ownObject(requirement)?requirement.min:null;
+    const status=!quality(score)||!quality(required)?'missing':typeof scale!=='string'||!scale.trim()||evidence.scale!==scale?'scale_mismatch':score<required?'fail':'pass';
+    return {dimension,required,score,scale,observedScale:typeof evidence.scale==='string'?evidence.scale:null,status,gap:['pass','fail'].includes(status)?Math.max(0,required-score):null};
+  });
+}
 
 
 export function dominates(a, b) {
@@ -244,7 +274,9 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   const monthlyCost = nonnegative(model.input_price_per_million) && nonnegative(model.output_price_per_million) ? breakdown.total : null;
   const estimatedLatency = calculateLatency(model, avgResponseTokens, assumptions);
   const observedMode=model.latency_mode==='observed_workload';
+  const empiricalMode=model.latency_mode==='empirical_distribution';
   const latencyObservation=observedMode?observedLatencyStatus(model,avgResponseTokens,assumptions):null;
+  const latencyDistribution=empiricalMode?empiricalLatencyStatus(model,avgResponseTokens,assumptions):null;
   const qualityInfo = modelQuality(model,constraints);
   const effectiveQuality = qualityInfo.score;
   const qualityEvidence = qualityInfo.evidence;
@@ -258,12 +290,19 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   if (!nonnegative(model.output_price_per_million)) unknownFields.push('output_price_per_million');
   if (!quality(effectiveQuality)) unknownFields.push('quality_score');
   if (constraints.qualityScale && qualityEvidence.scale !== constraints.qualityScale) unknownFields.push('quality_scale');
-  if (!observedMode&&!nonnegative(model.ttft_ms)) unknownFields.push('ttft_ms');
-  if (!observedMode&&!positive(model.output_tokens_per_second)) unknownFields.push('output_tokens_per_second');
+  if (!observedMode&&!empiricalMode&&!nonnegative(model.ttft_ms)) unknownFields.push('ttft_ms');
+  if (!observedMode&&!empiricalMode&&!positive(model.output_tokens_per_second)) unknownFields.push('output_tokens_per_second');
   if (!context(model.context_window)) unknownFields.push('context_window');
   if (constraints.requiresOpenWeights && typeof model.open_weights !== 'boolean') unknownFields.push('open_weights');
   if (monthlyCost === null && nonnegative(model.input_price_per_million) && nonnegative(model.output_price_per_million)) unknownFields.push('monthlyCost');
-  if (estimatedLatency === null && (observedMode || (nonnegative(model.ttft_ms) && positive(model.output_tokens_per_second)))) unknownFields.push('estimatedLatency');
+  if (estimatedLatency === null && (observedMode || empiricalMode || (nonnegative(model.ttft_ms) && positive(model.output_tokens_per_second)))) unknownFields.push('estimatedLatency');
+  const qualityChecks=qualityMinimumChecks(model,constraints);
+  for(const check of qualityChecks){
+    if(check.status==='missing'){unknownFields.push('quality_dimensions.'+check.dimension);explanations.push(check.dimension+' quality is missing; its hard minimum of '+check.required+' requires evidence on '+check.scale+'.');}
+    else if(check.status==='scale_mismatch'){unknownFields.push('quality_dimensions.'+check.dimension+'.scale');explanations.push(check.dimension+' quality evidence does not match required evaluation scale '+check.scale+'.');}
+    else if(check.status==='fail'){failedConstraints.push('quality:'+check.dimension);explanations.push(check.dimension+' quality is '+number(check.gap)+' points below its hard minimum on '+check.scale+'.');}
+    else explanations.push('Meets '+check.dimension+' quality minimum ('+number(check.score)+' ≥ '+number(check.required)+', '+check.scale+').');
+  }
 
   if (monthlyCost === null) explanations.push('Monthly cost is unknown: ' + (breakdown.missing.length ? breakdown.missing.join(', ') : 'add valid input and output prices') + '.');
   else if (monthlyCost > constraints.budget) {
@@ -280,11 +319,12 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   } else explanations.push('Meets your minimum quality requirement.');
 
   if (observedMode)explanations.push(latencyObservation.reason);
-  if (estimatedLatency === null&&!observedMode) explanations.push('Response latency is unknown: add time to first token and decode speed measured after the first token; total output divided by wall time is not decode speed.');
+  if (empiricalMode)explanations.push(latencyDistribution.reason);
+  if (estimatedLatency === null&&!observedMode&&!empiricalMode) explanations.push((assumptions.latencyStatistic||'mean')!=='mean'?'A parametric mean response estimate cannot satisfy a '+assumptions.latencyStatistic.toUpperCase()+' limit. Add an empirical latency distribution at the matching workload.':assumptions.queueScenario?.enabled===true?'Queue extrapolation requires explicitly measured service-only samples; parametric decode speed is not service-time evidence.':'Response latency is unknown: add time to first token and decode speed measured after the first token; total output divided by wall time is not decode speed.');
   else if (estimatedLatency!==null && estimatedLatency > constraints.maxLatency) {
     failedConstraints.push('maxLatency');
     explanations.push(`Exceeds your response limit by ${number(estimatedLatency - constraints.maxLatency)} seconds.`);
-  } else if(estimatedLatency!==null) explanations.push(observedMode?'Observed mean meets your response-time limit for the accepted workload scope.':'Meets your estimated response-time limit.');
+  } else if(estimatedLatency!==null) explanations.push(empiricalMode?'The selected '+(latencyDistribution.statistic||'mean')+' estimate meets the response-time limit under the stated measurement/scenario assumptions.':observedMode?'Observed mean meets your response-time limit for the accepted workload scope.':'Meets your estimated response-time limit.');
 
   if (!context(model.context_window)) explanations.push('Context window is unknown.');
   else if (model.context_window < constraints.requiredContext) {
@@ -301,7 +341,8 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   } else explanations.push('Open weights are optional for this scenario.');
 
   return {
-    model, monthlyCost, estimatedLatency, costBreakdown:breakdown, latencyMode:observedMode?'observed_workload':'parametric', latencyObservation, effectiveQuality, qualityEvidence, qualityDimension:qualityInfo.dimension,
+    model, monthlyCost, estimatedLatency, costBreakdown:breakdown, latencyMode:empiricalMode?latencyDistribution.mode||'empirical_distribution':observedMode?'observed_workload':'parametric', latencyObservation, effectiveQuality, qualityEvidence, qualityDimension:qualityInfo.dimension,
+    ...(empiricalMode?{latencyDistribution}:{}),...(qualityChecks.length?{qualityChecks}:{}),
     qualified: failedConstraints.length === 0 && unknownFields.length === 0,
     failedConstraints, unknownFields, nonRelaxableConstraints, explanations, weightedScore: null,
     relaxations: {
@@ -309,7 +350,8 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
       quality: quality(effectiveQuality) && !unknownFields.includes('quality_scale') ? Math.max(0, constraints.minQuality - effectiveQuality) : null,
       latency: estimatedLatency === null ? null : Math.max(0, estimatedLatency - constraints.maxLatency),
       context: context(model.context_window) ? Math.max(0, constraints.requiredContext - model.context_window) : null,
-      openWeights: constraints.requiresOpenWeights && model.open_weights === false
+      openWeights: constraints.requiresOpenWeights && model.open_weights === false,
+      ...(qualityChecks.length?{qualityDimensions:Object.fromEntries(qualityChecks.map(check=>[check.dimension,check.gap]))}:{})
     }
   };
 }

@@ -47,8 +47,8 @@ const context=vm.createContext({TextEncoder,crypto:webcrypto,structuredClone,loc
 
 const research=fs.readFileSync(new URL('../assets/lab-research.js',import.meta.url),'utf8').replace(/^export /gm,'');
 const names=[...research.matchAll(/^function (\w+)/gm)].map(m=>m[1]);
-vm.runInContext('window.LabResearch=(()=>{'+research+';return {initResearchLab};})();',context);
-const source=fs.readFileSync(new URL('../lab.js',import.meta.url),'utf8').replace("import { initResearchLab } from './assets/lab-research.js';","const {initResearchLab}=window.LabResearch;").replace(/^export /gm,'');
+vm.runInContext('window.LabResearch=(()=>{'+research+';return {initResearchLab,normalizeImportedRun,latencyProfileFromProbe};})();',context);
+const source=fs.readFileSync(new URL('../lab.js',import.meta.url),'utf8').replace("import { initResearchLab, normalizeImportedRun, latencyProfileFromProbe } from './assets/lab-research.js';","const {initResearchLab,normalizeImportedRun,latencyProfileFromProbe}=window.LabResearch;").replace(/^export /gm,'');
 vm.runInContext(source,context);
 const lab=vm.runInContext('initLab({guestMode:true})',context);
 const tick=()=>new Promise(r=>setTimeout(r,10));await tick();
@@ -80,3 +80,7 @@ custom=(p,b)=>p==='/health'?response({guest_live_enabled:true,guest_live_limits:
 const guestLab=vm.runInContext('initLab({guestMode:true})',context);await tick();await guestLab.refreshCatalog();await guestLab.openWithModel(models[0]);assert.equal($('lab-run').disabled,false);assert.equal($('lab-evaluate').disabled,true);assert.equal($('lab-max-tokens').value,'300');$('lab-prompt').value='2+2?';const call=$('lab-run').click();await tick();assert.equal($('lab-progress').hidden,false);assert.match($('lab-phase').textContent,/Calling selected/);assert.equal($('lab-run').disabled,true);finishGuest();await call;assert.match($('lab-results-caption').textContent,/1 of 1 live guest responses/);assert.equal($('lab-progress').hidden,true);assert.equal(requests.filter(r=>r.path==='/guest/compare').length,1);assert.equal(requests.filter(r=>r.path==='/jobs').length,0);
 $('lab-prompt').value='x'.repeat(1501);await $('lab-run').click();assert.match($('lab-status').textContent,/Guest trial limits/);assert.equal(requests.filter(r=>r.path==='/guest/compare').length,1);
 console.log('PASS DOM double: opt-in guest trial honors health limits, uses bounded /guest/compare only, shows active progress, never enables judges/jobs, rejects overlong prompts locally. Provider response was mocked.');
+const stagedGuest=await guestLab.prepareValidation({model:models[0],source:'decision',decisionId:'guest-fixture-decision',decisionSha256:'a'.repeat(64),dataset:{id:'guest-fixture-set',version:2,name:'Two real-output questions',cases:[{prompt:'2+2?',reference:'4',grading:'exact'},{prompt:'3+3?',reference:'6',grading:'exact'}]}});
+assert.equal(stagedGuest.status,'local_ready');assert.equal($('review-answer-cases').children.length,2);assert.equal($('review-answer-cases').querySelector('textarea').value,'');assert.equal($('validation-guest').hidden,false);
+const guestValidation=$('validation-guest').click();await tick();assert.equal($('lab-progress').hidden,false);finishGuest();await guestValidation;assert.match($('validation-status').textContent,/First case only: 1 of 2/);assert.match($('bench-results').textContent,/1 \/ 1 graded/);assert.equal(requests.filter(r=>r.path==='/guest/compare').length,2);assert.equal(requests.filter(r=>r.path==='/jobs').length,0);
+console.log('PASS DOM double: a decision handoff keeps exact model/set identity; optional guest validation sends one actual first case, explicitly labels its subset, and never fabricates the unrun second answer.');

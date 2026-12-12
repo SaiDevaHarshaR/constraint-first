@@ -16,6 +16,7 @@ async def stream_model(model_id, prompt, max_tokens=600, on_delta=None):
                'stream':True, 'stream_options':{'include_usage':True},
                'provider':{'max_price':{'prompt':0,'completion':0}}}
     text, resolved, finish, first, last = [], model_id, None, None, None
+    provider,system_fingerprint=None,None
     usage = usage_fields({})
     async with semaphore:
         reserve_call()
@@ -38,7 +39,9 @@ async def stream_model(model_id, prompt, max_tokens=600, on_delta=None):
                         except ValueError: raise ServiceError('invalid_stream','Provider sent malformed streaming data.')
                         if not isinstance(data,dict): raise ServiceError('invalid_stream','Unexpected streaming data.')
                         if data.get('error'): raise provider_error(502,data)
-                        if data.get('model'): resolved=data['model']
+                        if isinstance(data.get('model'),str): resolved=data['model']
+                        if isinstance(data.get('provider'),str):provider=data['provider'][:300]
+                        if isinstance(data.get('system_fingerprint'),str):system_fingerprint=data['system_fingerprint'][:300]
                         if data.get('usage'): usage=usage_fields(data)
                         choices=data.get('choices') or []
                         if not choices: continue
@@ -66,6 +69,7 @@ async def stream_model(model_id, prompt, max_tokens=600, on_delta=None):
     # Output usage can contain hidden reasoning tokens; never call it visible-token throughput.
     generation_span = last-first if last is not None and first is not None else None
     return {'requested_model':model_id,'model':resolved,'success':True,'answer':answer,
+            'provider':provider,'system_fingerprint':system_fingerprint,
             'measured_at':observed_time(),'measurement_conditions':{'observer':'backend streaming HTTP client','max_concurrent_requests':2,'streamed':True,'network_included':True,'temperature':'provider default','input_tokens_reported':usage.get('input_tokens')},
             'latency_seconds':time.perf_counter()-started,'ttft_ms':(first-started)*1000,
             'visible_stream_span_seconds':generation_span,'output_tokens_per_second':None,

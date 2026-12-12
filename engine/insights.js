@@ -1,10 +1,11 @@
 /* Auditable decision diagnostics. No provider calls and no invented measurements. */
 import { DEFAULT_WEIGHTS, observedLatencyStatus, calculateWeightedScore, calculateLatency, rowQuality, dominates, getParetoFrontier, runCalculator, costBreakdown, validateWeights, REALISM_DEFAULTS } from './index.js';
+import { empiricalLatencyStatus } from './latency.js';
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const keys=['quality','cost','latency'];
 const rank=(rows,constraints,weights)=>rows.filter(r=>r.qualified).map(r=>({...r,weightedScore:calculateWeightedScore(r,constraints,weights)})).sort((a,b)=>b.weightedScore-a.weightedScore);
 export const SCORE_FORMULA='100 × [w_quality × (quality / 100) + w_cost × (1 − monthly_cost / budget) + w_latency × (1 − response_seconds / response_limit)]';
-export const METHODOLOGY_VERSION='constraint-first/12.0';
+export const METHODOLOGY_VERSION='constraint-first/13.0';
 
 export function scoreBreakdown(row,constraints,weights=DEFAULT_WEIGHTS){
   const eligible=row?.qualified===true;
@@ -35,10 +36,10 @@ export function dominanceExplanation(a,b){
   return {dominates:dominates(a,b),comparable:true,differences,wins,losses,ties,reasons:dominates(a,b)?['No worse in all three objectives and strictly better in '+wins.join(', ')+'.']:losses.length?['Trades off '+wins.join(', ')+' against worse '+losses.join(', ')+'.']:['Identical objective values; neither dominates.']};
 }
 
-const validRange=(low,high,value)=>finite(low)&&finite(high)&&low<=value&&value<=high;
+const validRange=(low,high,value)=>finite(low)&&finite(high)&&finite(value)&&low<=value&&value<=high;
 export function metricIntervals(row){
   const q=row.qualityEvidence||row.model.quality_evidence||{},l=row.model.latency_evidence||{},c=row.model.cost_evidence||{};
-  const quality=validRange(q.ci_low,q.ci_high,rowQuality(row))&&q.ci_low>=0&&q.ci_high<=100?{low:q.ci_low,high:q.ci_high,method:q.ci_method||'Supplied interval; confidence method unspecified',level:q.confidence_level||null}:null;
+  const quality=!row.unknownFields?.includes('quality_scale')&&validRange(q.ci_low,q.ci_high,rowQuality(row))&&q.ci_low>=0&&q.ci_high<=100?{low:q.ci_low,high:q.ci_high,method:q.ci_method||'Supplied interval; confidence method unspecified',level:q.confidence_level||null}:null;
   const latency=validRange(l.response_ci_low,l.response_ci_high,row.estimatedLatency)&&l.response_ci_low>=0?{low:l.response_ci_low,high:l.response_ci_high,method:l.ci_method||'Supplied response interval',level:l.confidence_level||null}:null;
   const cost=validRange(c.ci_low,c.ci_high,row.monthlyCost)&&c.ci_low>=0?{low:c.ci_low,high:c.ci_high,method:c.method||'Supplied cost interval',level:c.confidence_level||null}:null;
   return {quality,latency,cost,complete:!!(quality&&latency&&cost),note:'Intervals are only those explicitly supplied for this scenario. No band is inferred from point estimates.'};
@@ -93,11 +94,16 @@ export function constraintGapAnalysis(analysis,constraints){
     if(r.latency>0)gaps.push({constraint:'maxLatency',current:constraints.maxLatency,required:row.estimatedLatency,delta:r.latency,unit:'seconds'});
     if(r.context>0)gaps.push({constraint:'requiredContext',current:constraints.requiredContext,required:row.model.context_window,delta:-r.context,unit:'tokens'});
     if(r.openWeights)gaps.push({constraint:'requiresOpenWeights',current:true,required:false,delta:null,unit:'policy choice'});
+    for(const check of row.qualityChecks||[])if(check.status==='fail')gaps.push({constraint:'qualityMinimums.'+check.dimension,current:check.required,required:check.score,delta:-check.gap,unit:'quality points on '+check.scale});
     return {id:row.model.id,name:row.model.name,gaps,missingEvidence:[...row.unknownFields],nonRelaxableConstraints:[...(row.nonRelaxableConstraints||[])],changeCount:gaps.length,canQualifyByRelaxing:row.unknownFields.length===0&&!(row.nonRelaxableConstraints||[]).length};
   }).sort((a,b)=>a.missingEvidence.length-b.missingEvidence.length||a.changeCount-b.changeCount||a.name.localeCompare(b.name));
 }
 export function latencyBreakdown(model,workload){
   const w={...REALISM_DEFAULTS,...workload},mean=calculateLatency(model,w.avgResponseTokens,w),high=w.p95ResponseTokens?calculateLatency(model,w.p95ResponseTokens,w):null;
+  if(model.latency_mode==='empirical_distribution'){
+    const status=empiricalLatencyStatus(model,w.avgResponseTokens,w);
+    return {mode:status.mode||'empirical_distribution',mean:status.mode==='queue_scenario'?status.value:status.summary?.mean??null,selectedStatistic:status.statistic||w.latencyStatistic||'mean',selectedValue:status.value,p50:status.mode==='queue_scenario'?null:status.summary?.p50??null,p95:status.mode==='queue_scenario'?null:status.summary?.p95??null,highOutputScenario:null,formula:status.mode==='queue_scenario'?'User-accepted M/M/c scenario mean = measured service mean + Erlang-C mean wait + explicit network offset.':'Empirical nearest-rank successful-response quantiles at an exactly matching accepted workload/load stratum.',components:status.components||{observedMeanSeconds:status.summary?.mean??null},inputs:status.scope||{},scopeMatches:status.valid,source:status.summary?.source||null,date:status.summary?.date||null,n:status.summary?.n||0,failed:status.summary?.failed??null,conditions:status.summary?.conditions||{},utilization:status.utilization??null,limitations:[status.reason,...(status.summary?.tailSampleWarning?[status.summary.tailSampleWarning]:[]),...(status.assumptions||status.summary?.limitations||[])]};
+  }
   if(model.latency_mode==='observed_workload'){
     const status=observedLatencyStatus(model,w.avgResponseTokens,w),e=model.latency_evidence||{};
     return {mode:'observed_workload',mean,highOutputScenario:null,formula:'Recorded end-to-end mean for an explicitly accepted, exactly matching workload scope; no token-based extrapolation.',components:{observedMeanSeconds:mean},inputs:{...e.workload_scope},scopeMatches:status.valid,source:e.source||null,date:e.date||null,n:e.n||null,estimatedInFlight:mean!==null&&w.peakQps>0?w.peakQps*mean:null,limitations:[status.reason,'The recorded mean includes network and queue effects. Additional overhead is not added.','Null prompt percentiles and zero QPS/concurrency are explicit unknowns or unmodeled requirements, not evidence of capacity.','Changing response length, prompt-percentile assumptions, QPS or concurrency invalidates this accepted scope.','A mean is not a P95 or an SLA. Evaluate the workload distribution before making a tail-latency commitment.']};
@@ -107,6 +113,7 @@ export function latencyBreakdown(model,workload){
 
 /** User-supplied task split and fallback probability. No claim that quality is additive or SLA assured. */
 export function portfolioAnalysis(rows,workload,{primaryId,secondaryId,primaryShare=.7,fallbackRate=0}={}){
+  if((workload.latencyStatistic||'mean')!=='mean')return {success:false,error:'Manual serial-fallback simulation requires mean latency. P50/P95 endpoints cannot be averaged or added into a routed mean or percentile; use mean mode or the optimizer without fallback.'};
   if(!finite(primaryShare)||primaryShare<0||primaryShare>1||!finite(fallbackRate)||fallbackRate<0||fallbackRate>1)return {success:false,error:'Traffic shares and fallback probability must be between 0 and 1.'};
   const a=rows.find(r=>r.model.id===primaryId),b=rows.find(r=>r.model.id===secondaryId);
   if(!a||!b||a===b||!a.qualified||!b.qualified)return {success:false,error:'Choose two distinct models that pass all hard limits with comparable evidence.'};

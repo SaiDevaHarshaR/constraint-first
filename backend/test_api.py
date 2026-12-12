@@ -106,6 +106,12 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['model'], 'actual-model')
         self.assertIsNone(result['cost'])
 
+    async def test_reported_provider_identity_is_preserved_not_inferred(self):
+        result=await self.run_response(200,{'model':IDS[0],'provider':'Actual route provider','system_fingerprint':'revision-fingerprint','choices':[{'message':{'content':'Answer'},'finish_reason':'stop'}]})
+        self.assertEqual(result['provider'],'Actual route provider');self.assertEqual(result['system_fingerprint'],'revision-fingerprint')
+        unknown=await self.run_response(200,{'model':IDS[0],'choices':[{'message':{'content':'Answer'},'finish_reason':'stop'}]})
+        self.assertIsNone(unknown['provider']);self.assertIsNone(unknown['system_fingerprint'])
+
     async def test_text_array_is_extracted(self):
         result = await self.run_response(200, {'choices': [{'message': {'content': [{'type': 'text', 'text': 'Answer.'}]}, 'finish_reason': 'stop'}]})
         self.assertEqual(result['answer'], 'Answer.')

@@ -146,7 +146,7 @@ def remove_member(team_id, user_id):
 
 
 def reject_secrets(value):
-    forbidden={'api_key','apikey','authorization','password','openrouter_api_key','access_token','refresh_token'}
+    forbidden={'api_key','apikey','authorization','password','openrouter_api_key','access_token','refresh_token','integration_token','provider_key','secret_key','secret_hash'}
     if isinstance(value,dict):
         if any(str(k).lower() in forbidden for k in value):
             raise ServiceError('secret_in_snapshot','Remove credential fields before saving or sharing evidence.',http_status=400)
@@ -158,8 +158,8 @@ def reject_secrets(value):
 def save_decision(data):
     snapshot=data['snapshot']; reject_secrets(snapshot)
     text=canonical(snapshot)
-    if len(text.encode())>1500000:
-        raise ServiceError('decision_limit','Decision snapshots must be smaller than 1.5 MB.',http_status=413)
+    if len(text.encode())>6000000:
+        raise ServiceError('decision_limit','Decision snapshots must be no larger than 6 MB of UTF-8 JSON.',http_status=413)
     ident=uuid.uuid4().hex
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')
@@ -326,7 +326,13 @@ def observe(data):
         if db.execute('SELECT COUNT(*) FROM observations WHERE owner=?',(actor(),)).fetchone()[0]>=20000:
             raise ServiceError('observation_limit','Observation archive limit of 20,000 reached.',http_status=409)
         db.execute('INSERT INTO observations VALUES(?,?,?,?,?,?,?,?,?,?,?)',(ident,actor(),team,data['model_id'],data['source'],data.get('observed_at') or now(),data.get('quality'),data.get('quality_scale'),data.get('latency_seconds'),data.get('cost_usd'),external))
-    return {'id':ident,'duplicate':False}
+    result={'id':ident,'duplicate':False}
+    try:
+        import monitor_store
+        result['new_alert_ids']=monitor_store.evaluate_rules(team)
+    except (OSError,sqlite3.Error):
+        result['monitoring_warning']='Observation saved, but alert evaluation could not complete. Check durable storage and retry rule evaluation.'
+    return result
 
 
 def monitor_report(team_id=None):

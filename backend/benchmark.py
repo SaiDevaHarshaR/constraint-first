@@ -33,6 +33,8 @@ def summarize_cases(cases, model_ids):
         throughput = [row['reported_tokens_per_second'] for row in rows if row.get('success') and isinstance(row.get('reported_tokens_per_second'), (int,float))]
         input_samples=[r['input_tokens'] for r in rows if r.get('success') and numeric(r.get('input_tokens'))]
         output_samples=[r['output_tokens'] for r in rows if r.get('success') and numeric(r.get('output_tokens'))]
+        providers=sorted({r['provider'] for r in rows if r.get('success') and isinstance(r.get('provider'),str) and r['provider']})
+        unknown_provider_samples=sum(r.get('success') is True and not r.get('provider') for r in rows)
         latency_measurements={'method':'backend_observed_end_to_end','n':len(timings),
                               'mean_seconds':mean(timings) if timings else None,
                               'p50_seconds':percentile(timings,.5) if timings else None,
@@ -48,12 +50,15 @@ def summarize_cases(cases, model_ids):
                               'p50_output_tokens':percentile(output_samples,.5) if output_samples else None,
                               'p95_output_tokens':percentile(output_samples,.95) if output_samples else None,
                               'input_token_samples':len(input_samples),'output_token_samples':len(output_samples),
-                              'conditions':{'network_included':True,'concurrency_cap':2,'temperature':'provider default','sampling_unit':'successful case response'},
+                              'conditions':{'network_included':True,'concurrency_cap':2,'temperature':'provider default','sampling_unit':'successful case response',
+                                            'observed_providers':providers,'unknown_provider_samples':unknown_provider_samples,
+                                            'provider_scope':'Providers reported on returned responses. This model summary pools observed routes; it is not one provider endpoint when multiple or unknown providers occur.'},
                               'token_definition':'Provider-reported usage; completion tokens may include hidden reasoning.',
                               'scope_note':'Descriptive percentiles of these successful benchmark responses, not a production p95 or a latency prediction for another workload. Do not convert wall-time throughput into decoding speed.'}
         summaries.append({'exact_cases': len(exact_rows), 'exact_correct': correct, 'cost_per_correct': exact_cost/correct if correct and exact_cost is not None else None, 'mean_reported_tokens_per_second': mean(throughput) if throughput else None, 'mean_ttft_ms': mean(ttfts) if ttfts else None, 'ttft_samples': len(ttfts), 'model': model_id, 'completed': len(evaluated), 'total': len(rows),
                           'latency_measurements':latency_measurements,
                           'successful_generations': sum(bool(row.get('success')) for row in rows),
+                          'observed_providers':providers,'unknown_provider_samples':unknown_provider_samples,
                           'mean_quality': round(mean(row['quality_score'] for row in evaluated), 2) if evaluated else None,
                           'mean_latency': mean(timings) if timings else None,
                           'generation_cost': known_total([row.get('cost') for row in rows]),

@@ -1,4 +1,4 @@
-name: V12 release checks
+name: V13 release checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -39,17 +39,19 @@ jobs:
         run: python -m pip install playwright
       - name: Install Chromium from the normal Playwright distribution
         run: python -m playwright install --with-deps chromium
-      - name: V12 application in Chromium with offline API fixtures
+      - name: V13 application in Chromium with offline API fixtures
         run: python tests/browser_v12_offline.py
         env:
           UI_QA_OUTPUT: artifacts/ui
-      - name: V12 local and private evaluation workflows in Chromium
+      - name: V13 local and private evaluation workflows in Chromium
         run: python tests/browser_v12_lab.py
+      - name: Native worker interaction timing
+        run: python tests/benchmark-browser-engine.py
       - name: Retain generated UI evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v12-ui-evidence
+          name: v13-ui-evidence
           path: artifacts/ui
           if-no-files-found: ignore
           retention-days: 7

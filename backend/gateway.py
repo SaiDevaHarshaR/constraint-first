@@ -161,6 +161,8 @@ async def call_model(model_id, prompt, max_tokens=600, *, system_prompt=None):
                     code, hint = 'content_filtered', 'The provider filtered this answer. Use a different non-sensitive test prompt.'
                 raise ServiceError(code, 'The model returned no visible answer.', hint, usage=usage)
             return {'requested_model': model_id, 'model': data.get('model') or model_id,
+                    'provider':data['provider'][:300] if isinstance(data.get('provider'),str) else None,
+                    'system_fingerprint':data['system_fingerprint'][:300] if isinstance(data.get('system_fingerprint'),str) else None,
                     'answer': answer, 'latency_seconds': elapsed, **usage,
                     'measured_at':now(),'measurement_conditions':{'observer':'backend HTTP client','max_concurrent_requests':2,'streamed':False,'network_included':True,'temperature':'provider default','input_tokens_reported':usage.get('input_tokens')},
                     'measurement':'End-to-end wall time including network and provider queue. Not a production p95, capacity guarantee or pure decoding time.',

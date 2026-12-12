@@ -1,0 +1,10 @@
+{
+  "version": "13.0",
+  "measuredOn": "2026-12-12",
+  "verified": false,
+  "status": "blocked_missing_browser",
+  "reason": "Playwright Chromium absent; /usr/bin/chromium wrapper points to missing executable. No replacement download attempted.",
+  "fixture": "tests/benchmark-browser-engine.py",
+  "records": [],
+  "guarantee": "No browser input-to-paint or responsiveness claim. Node computation is reported separately."
+}

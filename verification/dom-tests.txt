@@ -1,12 +1,16 @@
 npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
 
-> constraint-first-workspace@12.0.0 test:ui
-> node tests/ui-v12-root-dom.mjs && node tests/lab-v12-dom.mjs && node tests/chart-dom.mjs
+> constraint-first-workspace@13.0.0 test:ui
+> node tests/ui-v12-root-dom.mjs && node tests/ui-v13-workbench-dom.mjs && node tests/ui-v13-state-dom.mjs && node tests/lab-v12-dom.mjs && node tests/lab-v13-dom.mjs && node tests/chart-dom.mjs
 
-PASS DOM double: real V12 modules, startup/reactivity, diagnostics/scenarios, exact 35/65 routing-plan export with 15% fallback and verified evidence/plan hashes, snapshot/link lock/unlock, governance/model edits, dimension-specific evidence coverage, no-winner template guard and JSON export. Chart rendering was stubbed; no browser-layout or external-inference claim.
+PASS DOM double: real V13 modules, startup/reactivity, diagnostics/scenarios, exact 35/65 routing-plan export with 15% fallback and verified evidence/plan hashes, snapshot/link lock/unlock, governance/model edits, dimension-specific evidence coverage, no-winner template guard and JSON export. Chart rendering was stubbed; no browser-layout or external-inference claim.
+PASS V13 DOM double: public-evidence attachment, immediate cost levers with unknown-price handling, named quality gates, parallel scenarios, guest operations boundary, decision-hash validation handoff, supplied-answer grading/evidence application and explicit measured P95 scope. No real browser, catalog or provider calls.
+PASS V13 state DOM double: dotted/prototype-named quality gates, relaxation preservation, exact frozen-V12 main export, unlock gating, fresh legacy imports, stale-result suspension and invalid-input cleanup. Worker execution uses the explicit fallback in this fixture.
 PASS DOM double (not browser layout): guest dataset versions, local exact-answer grading, uncertainty matrix, paired reviewer agreement, exact-endpoint benchmark handoff, no inference.
 PASS DOM double: encrypted-key API uses no browser persistence and clears field; private human review revision handoff and server statistics. No real key or provider call.
 PASS DOM double: opt-in guest trial honors health limits, uses bounded /guest/compare only, shows active progress, never enables judges/jobs, rejects overlong prompts locally. Provider response was mocked.
+PASS DOM double: a decision handoff keeps exact model/set identity; optional guest validation sends one actual first case, explicitly labels its subset, and never fabricates the unrun second answer.
+PASS V13 lab DOM double: exact validation handoff, dataset version/hash, editor/viewer scope, explicit judge ensemble, visible statistics/evidence, bounded timing-job progress and poll contract, actual sample provenance, Promptfoo team import and safe timing export. Network and model outputs were mocked.
 PASS (DOM double): V11.5 chart tooltip and keyboard label include all violated hard constraints.
 PASS: actual SVG renderer (DOM double), live budget line position/value, point status, selection callback, chart modes, invalid-state clearing.
 PASS: V12 chart bounds DOM to800/5000, preserves selected candidate, retains all brushable positions, renders supplied intervals and accessible orbit controls.

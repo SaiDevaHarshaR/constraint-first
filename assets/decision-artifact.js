@@ -2,12 +2,14 @@
 import { runCalculator, validateModel, LATENCY_SCOPE_KEYS, COST_DEFAULTS, REALISM_DEFAULTS } from '../engine/index.js';
 import { scoreBreakdown } from '../engine/insights.js';
 
+import { verifyDecision as verifyLegacyDecision } from './decision-artifact-v12.js';
+
 export const ARTIFACT_SCHEMA = 'constraint-decision';
-export const ENGINE_VERSION = '12.0.0';
+export const ENGINE_VERSION = '13.0.0';
 const MAX_BYTES = 6_000_000;
 const PRICE_KEYS=['input_price_per_million','output_price_per_million','cached_read_price_per_million','cached_write_price_per_million','batch_input_price_per_million','batch_output_price_per_million','request_price_usd'];
 const MODEL_SCALARS=['id','name','provider','demo',...PRICE_KEYS,'quality_score','ttft_ms','output_tokens_per_second','latency_mode','latency_source','context_window','open_weights','pricing_source','pricing_source_url','pricing_override','pricing_override_at','observed_at','source_note','source','model_version','model_card_version','catalog_version','catalog_sha256','catalog_snapshot_id','last_seen','content_sha256','snapshot_sha256','currency','expiration_date','availability','pricing_currency','pricing_region','executable','free_to_run','pricing_scope','pricing_unit','provider_created_at','canonical_slug','provider_record_sha256','lifecycle_status','note','is_router'];
-const QUALITY_KEYS=['kind','scale','source','source_url','method','date','n','ci_low','ci_high','ci_method','confidence_level','confidence','authored_on','dataset_id','dataset_version','dataset_hash','dataset_sha256','run_id','judge_model','measured_at','grading','passed','total','score_type','split','metric','unit'];
+const QUALITY_KEYS=['kind','scale','source','source_url','method','date','n','ci_low','ci_high','ci_method','confidence_level','confidence','authored_on','dataset_id','dataset_version','dataset_hash','dataset_sha256','run_id','judge_model','measured_at','grading','passed','total','score_type','split','metric','unit','published_at','checked_at','publisher','checkpoint','endpoint_verified'];
 const LATENCY_KEYS=['kind','mean_response_seconds','n','source','source_url','method','date','conditions','throughput_kind','response_ci_low','response_ci_high','ci_method','confidence_level','concurrency','prompt_tokens','output_tokens','avg_response_tokens','region','endpoint','network','sample_count','run_id','dataset_id','dataset_version'];
 const COST_KEYS=['ci_low','ci_high','method','confidence_level','source','date','workload_hash','currency'];
 const GOVERNANCE_KEYS=['license','data_residency','safety','bias','red_team','red_team_status','reviewed_at','verification','source','source_url','reviewer','status'];
@@ -15,7 +17,7 @@ const PROFILE_KEYS=['id','region','currency','usd_per_currency','source_url','ob
 const RATE_KEYS=['requests_per_minute','tokens_per_minute','requests_per_second','tokens_per_second','concurrency','daily_requests','daily_tokens','rpm','tpm','request_limit','token_limit','prompt_tokens','completion_tokens','max_tokens','source','date','region','endpoint','plan'];
 const RAW_PRICE_KEYS=['prompt','completion','request','image','web_search','internal_reasoning','input_cache_read','input_cache_write','audio','audio_input','audio_output','audio_cache','image_output','input_audio_cache','video','discount'];
 const CONSTRAINT_KEYS=['budget','minQuality','maxLatency','requiredContext','requiresOpenWeights','qualityScale','qualityDimension'];
-const WORKLOAD_KEYS=['inputTokens','outputTokens','avgResponseTokens',...Object.keys(COST_DEFAULTS),...Object.keys(REALISM_DEFAULTS)];
+const WORKLOAD_KEYS=['inputTokens','outputTokens','avgResponseTokens',...Object.keys(COST_DEFAULTS),...Object.keys(REALISM_DEFAULTS),'latencyStatistic','latencyProfileId'];
 const PRIORITY_KEYS=['quality','cost','latency'];
 const CATALOG_KEYS=['source','fetched_at','stale','snapshot_sha256','snapshot_id','raw_sha256','count','source_url'];
 const finite = x => typeof x === 'number' && Number.isFinite(x);
@@ -33,13 +35,19 @@ function profiles(value,label){if(!Array.isArray(value)||value.length>100)throw 
 function cleanInputs(inputs){
   if(!object(inputs))throw Error('Snapshot inputs are missing.');
   const clean={constraints:pickScalars(inputs.constraints,CONSTRAINT_KEYS,'constraints'),workload:pickScalars(inputs.workload,WORKLOAD_KEYS,'workload'),weights:pickScalars(inputs.weights,PRIORITY_KEYS,'weights')};
+  if(inputs.constraints.qualityMinimums!==undefined){
+    if(!object(inputs.constraints.qualityMinimums)||Object.keys(inputs.constraints.qualityMinimums).length>20)throw Error('Invalid quality minimums.');
+    clean.constraints.qualityMinimums={};
+    for(const [k,v]of Object.entries(inputs.constraints.qualityMinimums)){if(unsafeKeys.has(k)||!/^[a-zA-Z0-9 _.-]{1,80}$/.test(k))throw Error('Unsupported quality dimension.');clean.constraints.qualityMinimums[k]=pickScalars(v,['min','scale'],'quality minimum');}
+  }
+  if(inputs.workload.queueScenario!==undefined)clean.workload.queueScenario=pickScalars(inputs.workload.queueScenario,['enabled','accepted','profileId','arrivalQps','servers','additionalNetworkMs'],'queue scenario');
   clean.priorities=inputs.priorities==null?Object.fromEntries(PRIORITY_KEYS.map(k=>[k,clean.weights[k]*100])):pickScalars(inputs.priorities,PRIORITY_KEYS,'priorities');
   const p=clean.priorities,total=PRIORITY_KEYS.reduce((sum,k)=>sum+(p[k]||0),0);
   if(total<=0||!PRIORITY_KEYS.every(k=>finite(p[k])&&p[k]>=0&&p[k]<=100&&finite(clean.weights[k])&&Math.abs(p[k]/total-clean.weights[k])<=1e-6))throw Error('Stored priorities must normalize to the recorded ranking weights.');
   return clean;
 }
 function recordedResult(analysis,constraints,weights){
-  return {recommended_model_id:analysis.rankedModels[0]?.model.id||null,pareto_model_ids:analysis.paretoFrontier.map(r=>r.model.id).sort(),candidates:analysis.evaluatedModels.map(r=>({id:r.model.id,qualified:r.qualified,failed_constraints:r.failedConstraints,unknown_fields:r.unknownFields,monthly_cost_usd:r.monthlyCost,quality:r.effectiveQuality===undefined?r.model.quality_score:r.effectiveQuality,latency_seconds:r.estimatedLatency,weighted_score:r.weightedScore,score_breakdown:scoreBreakdown(r,constraints,weights),cost_breakdown:r.costBreakdown}))};
+  return {recommended_model_id:analysis.rankedModels[0]?.model.id||null,pareto_model_ids:analysis.paretoFrontier.map(r=>r.model.id).sort(),candidates:analysis.evaluatedModels.map(r=>({id:r.model.id,qualified:r.qualified,failed_constraints:r.failedConstraints,unknown_fields:r.unknownFields,monthly_cost_usd:r.monthlyCost,quality:r.effectiveQuality===undefined?r.model.quality_score:r.effectiveQuality,latency_seconds:r.estimatedLatency,weighted_score:r.weightedScore,score_breakdown:scoreBreakdown(r,constraints,weights),cost_breakdown:r.costBreakdown,...(r.qualityChecks?{quality_checks:r.qualityChecks}:{}),...(r.latencyDistribution?{latency_distribution:r.latencyDistribution}:{})}))};
 }
 
 export function canonicalJSON(value) {
@@ -72,6 +80,22 @@ export function snapshotModel(model) {
       for(const key of ['samples','response_seconds_samples','input_token_values','output_token_values'])if(lm[key]!==undefined){if(!Array.isArray(lm[key])||lm[key].length>2000||!lm[key].every(v=>finite(v)&&v>=0))throw Error('Latency sample arrays must contain at most 2000 finite non-negative numbers.');clean[key]=[...lm[key]];}
       result.latency_measurements=clean;
     }
+  }
+  if(model.latency_profiles!==undefined){
+    if(!Array.isArray(model.latency_profiles)||model.latency_profiles.length>30)throw Error('Provide at most 30 latency profiles.');
+    result.latency_profiles=model.latency_profiles.map(p=>{
+      const v=pickScalars(p,['id','source','source_url','date','measurement_kind','run_id'],'latency profile');
+      v.workload_scope=pickScalars(p.workload_scope,LATENCY_SCOPE_KEYS,'latency profile scope');
+      v.conditions=pickScalars(p.conditions,['target_qps','actual_qps','concurrency_cap','observed_max_concurrency','network_included','queue_excluded','note','provider','endpoint','prompt_sha256','prompt_characters','max_output_tokens','same_prompt_repeated','sampling_note'],'latency profile conditions');
+      if(!Array.isArray(p.response_samples)||p.response_samples.length>2000)throw Error('Provide at most 2000 latency samples per profile.');
+      v.response_samples=p.response_samples.map(x=>pickScalars(x,['latency_seconds','input_tokens','output_tokens','success','requested_model','effective_model','started_at','finished_at','concurrency','target_qps','attempted','error_code','truncated','provider_wall_seconds','provider','system_fingerprint'],'latency response sample'));
+      return v;
+    });
+  }
+  if(model.provider_observation!==undefined){
+    const p=model.provider_observation;
+    result.provider_observation=pickScalars(p,['provider_name','tag','quantization','region','data_residency','source_url','observed_at','content_sha256','raw_response_sha256','version','uptime','throughput_kind'],'provider observation');
+    for(const key of ['ttft_seconds','throughput_tokens_per_second'])if(p[key]!==undefined)result.provider_observation[key]=pickScalars(p[key],['p50','p75','p90','p95','p99'],'provider percentile');
   }
   if(model.quality_dimensions!==undefined){
     if(model.quality_dimensions!==null&&!object(model.quality_dimensions))throw Error('Quality dimensions must be an object.');
@@ -126,6 +150,7 @@ export async function verifyDecision(envelope, {recompute=true}={}) {
   if(!object(envelope)||!object(envelope.snapshot)||typeof envelope.sha256!=='string'||Object.keys(envelope).some(k=>!['snapshot','sha256'].includes(k)))throw Error('Not a decision artifact.');
   const s=envelope.snapshot;
   if(s.schema!==ARTIFACT_SCHEMA||s.schema_version!==1)throw Error('Unsupported decision schema.');
+  if(s.engine_version==='12.0.0')return verifyLegacyDecision(envelope,{recompute});
   if(s.engine_version!==ENGINE_VERSION)throw Error('This decision requires engine '+String(s.engine_version)+'. Keep its recorded results; use the matching release to reproduce it.');
   if(Object.keys(s).some(k=>!['schema','schema_version','engine_version','created_at','title','service','notes','includes_fictional','inputs','models','catalog','result'].includes(k)))throw Error('Unsupported snapshot fields.');
   if(!Array.isArray(s.models)||s.models.length>5000||!s.models.every(m=>!validateModel(m,{allowUnknown:true}).length))throw Error('Invalid model evidence.');
@@ -170,6 +195,6 @@ export function decisionMarkdown({snapshot:s,sha256:hash}) {
   const out=['# '+text(s.title),'',`Service: ${text(s.service||'Not specified')}`,`Created: ${s.created_at}`,`Schema: ${s.schema} v${s.schema_version} · engine ${s.engine_version}`,`SHA-256: ${hash}`,'','This hash detects changed content. It is not a digital signature or an approval.',s.includes_fictional?'**FICTIONAL PRACTICE DATA — not a real model recommendation.**':'Scores and rates are supplied evidence; source claims have not been independently audited.','', '## Decision',`Recommended model ID: ${s.result.recommended_model_id||'None meets all hard limits with complete evidence.'}`,`Pareto model IDs: ${s.result.pareto_model_ids.join(', ')||'None'}`,s.notes?'Rationale: '+text(s.notes):'','## Locked inputs','```json',JSON.stringify(s.inputs,null,2),'```','','## Formula','Only candidates satisfying every hard constraint and evidence requirement are ranked.','Weighted score = 100 × [wQ × quality/100 + wC × (1 − monthly_cost/budget) + wL × (1 − latency/limit)].','Candidate-pool min/max normalization is not used. A weight change cannot rescue a filtered candidate.','','## Candidates','| Model ID | Cost USD/month | Quality / 100 | Response s | Weighted score / 100 | Fit |','|---|---:|---:|---:|---:|---|'];
   for(const r of s.result.candidates)out.push(`| ${text(r.id)} | ${n(r.monthly_cost_usd)} | ${n(r.quality)} | ${n(r.latency_seconds)} | ${n(r.weighted_score===null?null:r.weighted_score*100)} | ${r.qualified?'Meets limits':text([...r.failed_constraints,...r.unknown_fields].join('; '))} |`);
   out.push('','## Evidence and score components');
-  for(const r of s.result.candidates){const m=s.models.find(m=>m.id===r.id);out.push('',`### ${text(m.name)} (${text(m.id)})`,'```json',JSON.stringify({model:m,score:r.score_breakdown,cost:r.cost_breakdown},null,2),'```');}
+  for(const r of s.result.candidates){const m=s.models.find(m=>m.id===r.id);out.push('',`### ${text(m.name)} (${text(m.id)})`,'```json',JSON.stringify({model:m,score:r.score_breakdown,cost:r.cost_breakdown,...(r.quality_checks?{quality_checks:r.quality_checks}:{}),...(r.latency_distribution?{latency_distribution:r.latency_distribution}:{})},null,2),'```');}
   out.push('','## Reproduction','Open the accompanying Decision JSON or locked URL in the indicated engine version. It includes all candidate evidence, not just the winning model. Live price refresh is suspended while the snapshot is locked.','Changes to providers after this timestamp do not alter this artifact.','Confidence bounds apply only where supplied with a method; they are not invented. Static latency and modeled cost are not an SLA or billing guarantee.','');return out.join('\n');
 }

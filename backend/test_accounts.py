@@ -30,7 +30,10 @@ class AccountsTests(unittest.TestCase):
         self.assertIn('id="guest-signin" class=',page.text)
         self.assertNotIn('name="workspace-id"',page.text)
         self.assertIn('Continue as guest',self.a.get('/signin').text)
-        self.assertEqual(self.a.get('/health').json(),{'status':'running','version':'12.0','account_mode':'multi','guest':True,'key_configured':False,'guest_live_enabled':False,'guest_live_limits':{'max_models':2,'max_tokens':512,'max_prompt_chars':1500,'per_network_daily_calls':3,'global_daily_calls':10}})
+        health=self.a.get('/health').json()
+        self.assertEqual({k:health[k] for k in ('status','version','account_mode','guest','key_configured','guest_live_enabled','guest_live_limits')},{'status':'running','version':'13.0','account_mode':'multi','guest':True,'key_configured':False,'guest_live_enabled':False,'guest_live_limits':{'max_models':2,'max_tokens':512,'max_prompt_chars':1500,'per_network_daily_calls':3,'global_daily_calls':10}})
+        self.assertIn('catalog_freshness',health)
+        self.assertFalse(health['scheduler_enabled'])
         for path in ['/style.css','/lab.css','/account.css','/app.js','/lab.js','/charts.js','/engine/index.js','/data/models.js','/data/public-evidence.json','/assets/onboarding.js','/assets/onboarding.css']:
             self.assertEqual(self.a.get(path).status_code,200,path)
         async def fake_catalog(): return [{'id':'test/model:free'}]

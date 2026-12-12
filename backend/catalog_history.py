@@ -55,3 +55,19 @@ def history(model_id):
 def snapshots():
     with connect() as db:
         return [dict(r) for r in db.execute('SELECT * FROM catalog_snapshots ORDER BY observed_at DESC LIMIT 100')]
+
+
+def restore_latest():
+    """Restore only the most recent observed presence set; never reset timestamps."""
+    with connect() as db:
+        snapshot=db.execute('SELECT * FROM catalog_snapshots ORDER BY observed_at DESC LIMIT 1').fetchone()
+        if not snapshot:return None
+        rows=db.execute('''SELECT v.*,p.last_seen FROM model_versions v JOIN model_presence p ON p.model_id=v.model_id
+                           WHERE p.present=1 AND v.version=(SELECT MAX(v2.version) FROM model_versions v2 WHERE v2.model_id=v.model_id)''').fetchall()
+    models=[]
+    for row in rows:
+        model=json.loads(row['body'])
+        model.update(observed_at=row['last_seen'],last_seen=row['last_seen'],catalog_version=row['version'],
+                     catalog_sha256=row['sha256'],catalog_snapshot_id=snapshot['id'])
+        models.append(model)
+    return {'snapshot':dict(snapshot),'models':models}
