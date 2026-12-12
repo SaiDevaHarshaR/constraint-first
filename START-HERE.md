@@ -1,67 +1,44 @@
-# Start here — Constraint First V14
+# Start here — Constraint First V15
 
-## What this download is
+This is a **manual source update** for your existing HTML/CSS/JavaScript + FastAPI app. No frontend framework or build service is needed. Your supplied GitHub main was already V14; this update is based on commit `b00b8e868bd3d96dfd6a8f59c3572d6fdea0f252`.
 
-This is the complete HTML/CSS/JavaScript + FastAPI application, including the new evidence, review and monitoring controls. No frontend build or framework migration is required.
+## Apply the files
 
-The public site `https://constraint-first-demo.onrender.com/` was inspected on 12 December 2026 and displayed **V13**. Preparing this source package does not update that service. Deploy this release through the repository and branch connected to your Render service, then check both versions.
+1. Keep a backup of your current source and private server storage. Preserve `backend/.env`, existing databases, and the original `PROVIDER_KEY_ENCRYPTION_KEY`.
+2. Copy the contents of the update ZIP over the **repository root**, keeping the folders intact. Include its new files and `.github/workflows/checks.yml`. `MANUAL-UPDATE.md` lists every changed file. Do not upload private configuration or databases.
+3. Install the updated requirements. Restart locally, or commit the files yourself to the branch connected to Render and let your configured deployment run.
+4. Hard-refresh. `/health` must report `15.0`; the app connection status must show **Frontend 15.0 · API 15.0 · same release**.
 
-## Run the new release locally first
-
-Extract into a fresh folder. With Python 3.12 installed, open PowerShell in the folder containing `run.py`:
+From PowerShell, with an existing virtual environment:
 
 ```powershell
-python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-if (-not (Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
 .\.venv\Scripts\python.exe run.py
 ```
 
-Open **http://127.0.0.1:8000/**. Local calculations, imported answers and exported decisions require no paid API call. The same process serves the frontend and backend; do not use a separate `python -m http.server` for this release.
+For a new local folder, first run `python -m venv .venv`. Open **http://127.0.0.1:8000/**. The same process serves the page and API. Use Python 3.12; a separate port-5500 static server is unnecessary.
 
-For an existing installation, back up private storage first. Preserve the existing environment configuration, databases and provider-key encryption secret when replacing source. Never replace an existing environment file with the empty example. Keep secrets and databases out of the deployment repository.
+## Find the eight workflows
 
-## Five places to see the changes
+| Goal | Start here |
+|---|---|
+| Attributable public quality evidence | **Select → Published benchmarks**. Inspect an original run, find its exact catalog listing, acknowledge the historical scope, and attach its named coding metric. |
+| Your own quality and measured latency | **Resolve evidence gaps / Evidence** → validate on your set or measure/import the endpoint. Preserve the actual observation date and workload. |
+| Realistic cost and load | **Select → Workload assumptions**: cache, batch, retries, peak QPS and concurrency. The summary updates as you edit; unknown applicable rates remain blockers. |
+| Same-set recommendation validation | Save/select a dataset, then **Validate recommendation / Validate shortlist**. Evaluations now has **Dataset → Validate → Review** steps and an explicit saved-set selector. |
+| Team decisions, comments and approvals | **Decisions → Services & approvals** in an authenticated team. An author and two eligible independent reviewers are required by default. |
+| Continuous observations and alerts | **Decisions → Monitoring & alerts**. Submit actual observations, capture a reference window, create a rule, and evaluate it. Background checks also need an explicitly enabled worker and awake host. |
+| Your application integration | **Decisions → Integrations**: scoped token, expiring approved policy, observation/OTLP JSON ingestion, receipts and Prometheus metrics. See `backend/V15-API.md`. |
+| Scenarios, portfolio and multiple quality requirements | The visible Select action buttons open A/B scenarios, bounded traffic/fallback search, and additional quality minima. |
 
-1. **Select → Decision standard.** Explore estimates or require measured evidence. Inspect exact missing sources, dates, intervals, endpoint and load requirements. Refresh the recorded review time explicitly when reassessing freshness.
-2. **Select → shortlist → Validate shortlist.** Stage up to six fixed models against the same golden set. Nothing runs merely from staging. Guests can grade supplied outputs; authenticated live runs show their exact call plan before execution.
-3. **Evidence → measured response interval.** Compute a bootstrap interval and explicitly attach it. Conservative mode labels lower quality and upper response bounds; original measurements remain in the record.
-4. **Decisions → Services & approvals.** Choose a team, assign an owner, inspect/revise evidence requirements, bind an exact decision and completed benchmark, then obtain independent reviews. A default new service requires the author plus two eligible independent reviewers. Legacy services are labeled until an owner explicitly revises their governance.
-5. **Decisions → Workspace readiness / Monitoring & alerts.** Inspect actual configuration and evidence, verify/export an audit checkpoint, create cumulative spend rules, and review alert/recovery episodes. Background checks require both a deliberately enabled schedule and an awake configured worker.
+## What the evidence library supplies
 
-The guest **Continue local decision work** action now returns to visible records. Decisions, Evaluations and Operations share the selected authorized workspace.
+The bundled primary Aider source contains **69 published run configurations**, including **33 mapped runs across 26 exact IDs**. It preserves run dates, settings, integer counts, source revision and raw hash. **63 consistent full-suite rows** support a conditional, locally computed Wilson interval. This is historical coding evidence, not universal quality or a hosted-response SLA. Missing endpoint latency stays unknown until measured or supplied.
 
-## Render upgrade
+## Hosting and records
 
-1. Confirm the repository and branch in the service's **Settings → Build & Deploy**. Update that source with this release, preserving private configuration/storage. Do not create an unrelated repository or upload databases.
-2. Retain the build command `pip install -r backend/requirements.txt` and start command `python run.py`.
-3. In **Environment**, set `ACCOUNT_MODE=multi` for optional sign-in plus useful guest access. Hosted deployment also uses `CONSTRAINT_DEPLOYMENT=1` and an explicit `CONSTRAINT_STORAGE_DIR` on an actual mounted persistent disk for durable accounts, team records and scheduling. A path name alone does not make storage persistent. Keep the existing encryption secret if personal provider keys are stored.
-4. Deploy the updated commit. Open `/health`: its `version` must be `14.0`. Hard-refresh the app: its footer must say V14 and its connection status must show **Frontend 14.0 · API 14.0 · same release**. A mismatch is now visible.
-5. Run the deployment checks in `DEPLOYMENT.md` and `tests/BROWSER-QA.md`, including mobile/theme/focus, account isolation, restart/restore and the three-person approval workflow.
+Keep `ACCOUNT_MODE=multi` for guest analysis plus optional authenticated collaboration. Private records require an actual persistent `CONSTRAINT_STORAGE_DIR`; `/tmp/constraint-data` remains disposable after redeployment. A source update cannot make temporary hosting durable. Use `backend/backup.py` and `backend/restore.py` with a new private destination; preserve the key-encryption secret separately. Details are in `DEPLOYMENT.md`.
 
-Free disposable hosting can demonstrate local calculations. Durable organizational records and continuous monitoring need persistent storage and an awake host; current plan pricing and provider availability must be checked before purchasing. The included `render-persistent.example.yaml` is an example, not a purchase or deployed resource.
+Local calculations, public-source inspection and supplied-answer review require no paid inference. No model calls, hosting purchases, external notifications or deployment were made while preparing this package.
 
-## Calls and measurement budgets
-
-No live model calls were made to build/test this release. Defaults remain bounded: 12 normal-account calls/day, 24 calls/benchmark and 40 global calls/day. A judge also consumes calls. The visible calculator Strict policy defaults to 30 quality samples and 100 successful latency samples; service governance defaults to 20 distinct graded quality cases. These are separate configurable policies.
-
-For a deliberate two-model ×30 exact-case collection, an operator may set these example limits, subject to available quota and provider limits:
-
-```dotenv
-ACCOUNT_DAILY_CALL_LIMIT=60
-BENCHMARK_CALL_LIMIT=60
-DAILY_CALL_LIMIT=60
-```
-
-These overrides are **not enabled in the package**. They do not enable paid endpoints or start jobs. Sixty quality calls do not satisfy a separate 100-sample latency requirement. Importing actual historical outputs remains available without new inference.
-
-## Documents included
-
-- `ACCEPTANCE.md`: every audit category, implemented control and remaining operational boundary.
-- `VERIFICATION.md`: exact test results and what was not established.
-- `METHODOLOGY.md` / `methodology.html`: formulas, provenance, uncertainty and governance semantics.
-- `PERFORMANCE.md`: measured timings with source hashes and scope.
-- `backend/V14-API.md`: endpoint contracts, quotas and integration examples.
-- `DEPLOYMENT.md`: persistence, invitations, backups and hosted setup.
-
-The release does not invent quality or latency for public catalog listings. It supplies the collection, attribution, review and enforcement workflow; real measured evidence must still be collected or supplied.
+Read `VERIFICATION.md` for passed tests and remaining native-browser/host checks. V15 does not claim a universal sub-100-ms SLA or independently audited enterprise certification.

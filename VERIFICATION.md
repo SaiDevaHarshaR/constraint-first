@@ -1,85 +1,67 @@
-# V14 release verification
+# V15 verification report
 
-**Source release:** Constraint First 14.0.0  
-**Date:** 12 December 2026  
-**Runtime:** Node 24.24.0 / Python 3.12.16 in the build environment
+**12 December 2026 · application/API 15.0 · Node 24.24.0 · Python 3.12.16**
 
-## Results obtained
+## Executed checks
 
-| Check | Result | Retained evidence |
+| Check | Result | Evidence |
 |---|---|---|
-| JavaScript unit/algorithm tests | 112 passed; 0 failed | `verification/node-tests.txt` |
-| Python API, authentication, persistence, governance and integration tests | 122 passed; 0 failed | `verification/backend-tests.txt` |
-| Application and chart DOM/API fixtures | 10 executable scripts passed, including 6 operations and 4 review subtests; 0 failed | `verification/dom-tests.txt` |
-| Static interface/source checks | 199 unique static HTML IDs; labels/ARIA references, linked files/imports, numeric defaults, JS syntax, five views and responsive declarations pass | `verification/static-checks.txt` |
-| Backend compilation / integration CLI | Passed | `python -m compileall -q backend`; `python backend/integration_adapter.py --help` |
-| Actual local HTTP boot | Passed: version 14.0; guest HTML and six assets 200; private operations without an account 401; `Cache-Control: no-store` | `verification/local-http-smoke.json` |
-| Performance | Computed on 466, 1,000 and 5,000 explicit test fixtures; source hashes recorded | `PERFORMANCE.md`; `tests/engine-performance.json` |
-| V14 native browser rendering | **Not verified**: installed Chromium launcher points to a missing binary, exit 127 | `tests/BROWSER-QA.md`; `tests/browser-engine-performance.json` |
-| Live inference / provider availability | Not exercised; all model responses in tests are explicit mocks or recorded test fixtures | No paid calls or external model calls were made |
-| Remote V14 deployment | Not performed | Public supplied URL was observed running V13 |
+| JavaScript algorithm, evidence, artifact and statistics tests | **117 passed; 0 failed** | `verification/node-tests.txt` |
+| Backend API, authentication, grading, telemetry, governance and recovery tests | **162 passed; 0 failed** after the final cache-price correction | `verification/backend-tests.txt` |
+| Actual-module UI/DOM fixtures | **12 scripts passed**, including 6 operational and 4 review subtests | `verification/dom-tests.txt` |
+| Structural frontend checks | **199 static IDs**, labels/ARIA references, assets/imports, valid numeric defaults and JS syntax passed | `verification/static-checks.txt` |
+| Real local HTTP | Guest page/assets and 69-record source API, private route denial, three authenticated identities, independent approvals, restart, hash-verified restore and member revocation passed | `verification/http-persistence.json` |
+| Backup/restore | Corrupt/hash-altered/empty/unsafe/existing destinations rejected; original records and append-only trigger survive restore | `backend/test_storage_backup.py`; backend log |
+| Compilation and CLI | Backend/tests compilation and integration CLI argument parsing passed | Source fixtures/commands below |
+| CPU performance | 19 scenarios at 466/1,000/5,000 candidates; nine source hashes checked | `PERFORMANCE.md`; `tests/engine-performance.json` |
+| Native V15 browser/rendering | **Not verified here**; missing Chromium binary and normal installation returned HTTP403 | `tests/BROWSER-QA.md`; `tests/browser-engine-performance.json` |
+| Live inference / deployment | **No model calls, paid calls, external notifications or deployment performed** | All inference/transport in tests is mocked or explicit supplied fixture data |
 
-The UI fixtures execute actual application modules in a DOM double. They do not render CSS, establish native Worker scheduling, test a screen reader, or prove visual contrast/focus/overlap. Native fixture JavaScript bundles for the application, worker and lab were syntax-checked. An offline mock is not a successful request to a real model provider.
+The Node UI fixtures are DOM implementations, not Chromium. They cannot prove CSS rendering, contrast, mobile touch or screen-reader compatibility. One older fixture lacked the real DOM `prepend` operation required by the new step layout; it was corrected to reproduce ordered insertion and node relocation, with all existing assertions retained. The full suite then passed.
 
-### Manual delivery and native CI fixture correction
+## Concrete failure corrections
 
-The user requested replacement files for a manual update. No GitHub commit, pull request, merge or Render deployment was performed. The replacement bundle was compared against `SaiDevaHarshaR/constraint-first` at main commit `3c0496a5341516edaa970424c4b5ded448f29152`; the existing application files targeted by the patch match the frozen V13 baseline. Existing legacy release metadata is refreshed to describe V14 and the active package scope.
+- Conflicting repeated telemetry IDs now fail atomically instead of silently accepting different measurements. Successful batches retain scoped audit receipts.
+- Recovered alerts no longer remain open in Prometheus counts. Missing/stale series cannot falsely recover an incident.
+- Catalog baselines survive process restart; price-transition alerts deduplicate retries. Final independent review caught the wrong cache-price field name; the regression now proves cache-read/write percentage changes after the in-memory cache is empty.
+- Schedule failures persist backoff, one alert episode and automatic pause after five failures. Recovery and enablement are distinct.
+- OTLP JSON parsing enforces encoding/byte/span/attribute limits and discards arbitrary prompt/answer attributes. Failed spans remain failed, with unreported cost unknown.
+- Benchmark attachment preserves exact IDs, named dimension/scale, original run date, case counts, source hashes/revision, mapping and retrieval metadata through artifact export. A fixture generated by the untouched V14 serializer still verifies.
+- Chart keyboard traversal reaches coincident points in 2D/3D. Response confidence bands use only the selected applicable measurement profile and selected statistic; workload mismatch removes them.
 
-The native application fixture previously expected a Worker to start after loading four examples, although small-pool calculations deliberately run synchronously. It now opens Portfolio and runs **Find feasible traffic splits**, then requires a completed worker result before checking worker creation. This corrects the test expectation and exercises a real product operation. Workflow names now say V14, native benchmark JSON is retained, and an assertion failure attempts a screenshot before closing the browser. Python/JavaScript bundle syntax, workflow YAML and the portfolio UI handler were checked; the amended native fixture itself still requires a working Chromium installation.
+## Public evidence verification
 
-## What changed and was exercised
+The bundled Aider YAML was retrieved from the primary repository and normalized reproducibly. It contains 69 published run configurations; 33 are mapped across 26 exact IDs. 63 consistent full 225-case rows receive locally computed conditional Wilson intervals cross-checked numerically. Partial or inconsistent rows retain missing uncertainty. Unknown endpoint identity/performance is never filled with demo numbers.
 
-### Evidence and deterministic decisions
+The underlying run dates remain historical. Source retrieval, raw/source-record hashes and original test setup are separate. Independent attachment review checked all 33 mapped configurations through serialization. Current catalog overlap was 15 IDs at the observed 466-listing response; these are observation counts, not availability promises.
 
-New strict-policy tests cover missing/fictional/stale sources, exact endpoint identity, original dates, sample counts, interval confidence, selected workload/load scope and multiple quality dimensions. Evidence failures are non-relaxable before ranking. Exploration can retain user estimates while separately exposing evidence gaps.
+A real metadata fetch for GPT-4.1 returned two provider routes with null reported performance. The normalization correctly retained unknown latency/throughput. Metadata discovery was exercised; live inference was not.
 
-Conservative selection uses supported quality lower and response upper bounds, not guessed uncertainty. Point estimates remain attached and the interface labels the active basis. The review time is explicit and frozen in the artifact. Current artifacts carry policy/readiness/point/bound details; frozen V12 and V13 verifiers reproduce earlier records and reject re-signed result tampering.
+## Server persistence test scope
 
-The source includes normalized score components, weight sensitivity, ablation, dominance/gap explanations, named dimensions, editable two-scenario comparisons and bounded routing optimization. Existing arithmetic, incompatible scale, unknown-rate, queue stability, retry/fallback and P50/P95 composition regressions remain passing.
+The local HTTP script starts the actual FastAPI app against disposable private storage. It registers/logs in three synthetic users, creates an owner and two reviewers, saves a dataset/decision/comment/votes, rejects author self-approval and guest access, then restarts the process and verifies the same records/sessions/audit. It backs up and restores four created databases into a new directory, verifies the original records, revokes a reviewer, and confirms access is removed while the other reviewer's access survives.
 
-### Connected validation
+This proves local application restart/restore behavior. It does not turn Render `/tmp` into durable storage, identify distinct real people behind test accounts, certify tamper resistance against a database administrator, or establish a hosted SLA. Keep independent checkpoints/backups and the original key-encryption secret.
 
-The Select shortlist and saved-decision paths preserve exact fixed model IDs, pins, dataset identity/version/hash and originating decision hash. Staging does not call inference. Supplied-answer drafts are per model; failed, missing, ungraded and successful records remain distinct. Actual case results yield Wilson or seeded bootstrap intervals; measurement time stays separate from import/review time.
+## Native browser baseline and remaining gate
 
-The dataset editor retains up to 200 cases. The configured host call cap is honored without silently dropping cases or models. A 2×20 exact-case fixture exercises a deliberately configured 40-call plan; default caps reject an oversized plan. Judge requests and failed attempts remain part of quota accounting.
+The live URL and all 167 active V14 source files matched the supplied GitHub main commit `b00b8e868bd3d96dfd6a8f59c3572d6fdea0f252`. This was not an old V13 deployment.
 
-Computed response intervals require explicit attachment. Tests preserve original source/date/sample arrays and reject stale-profile or locked-snapshot attachment. Mode changes, additional quality requirements, evidence policy, shortlist and lock/unlock state are exercised through actual root handlers.
+[The V14 GitHub Actions run](https://github.com/SaiDevaHarshaR/constraint-first/actions/runs/48957270551) passed the native main-page fixture, then failed the **guest** lab mobile check with 477px document width at 390px viewport. Its worker timing step was skipped. The source and relevant log are retained in `verification/native-baseline.json`.
 
-### Permissioned team records
+V15 targets the unwrapped decision hash and form min-content widths without hiding page overflow. Its evaluation steps reduce simultaneous content. Updated native fixtures explicitly check both Validate and Review tabs at 390px and retain overflow element bounds plus screenshots on failure. V15 still needs these tests run with a functioning native browser; the source diagnosis is not represented as a verified visual fix.
 
-Tests exercise account/team isolation, role-based comments and writes, self-review prevention, independent reviewer quorum, active objections, member revocation, governance revision and server recomputation of archived exact answers/intervals. Repeated tasks cannot inflate distinct-case evidence. Original imported measurement time is required for freshness. Optional P95 gates require actual measured samples.
+The workflow now also runs HTTP persistence acceptance and retains its report. Native timing runs even after a prior UI failure. No GitHub workflow was triggered by this package: you requested manual source changes.
 
-The latest authorized workspace selection propagates across Decisions, Operations and Evaluations. Delayed responses and invalid events cannot replace it; newly created team IDs require refreshed membership. Guest “Continue local decision work” reveals the records pane rather than scrolling hidden content.
+## Reproduce
 
-Append-only records and scoped audit-chain checks cover ordinary edits, checkpoint mismatch and mutation detection. The UI verifies and exports the authorized scope. Hashes and SQLite triggers are not external signatures and cannot protect against an administrator rebuilding the database and chain; retain independent checkpoints and backups.
+```sh
+npm test
+npm run test:ui
+python tests/qa_static.py
+python -m unittest discover -s backend -p 'test_*.py'
+python tests/http-persistence-smoke.py verification/http-persistence.json
+npm run test:engine-performance
+```
 
-### Operations
-
-Cumulative USD rules sum submitted events in UTC calendar-month or rolling-24-hour windows. Tests cover unknown costs, idempotency, repeated breaches, persisted episode state, recovery and missing-data behavior. Acknowledgement and recovery are different events. Schedule creation remains non-spending; live benchmark enable/run permissions remain bound to the creator's key, dataset and quota.
-
-Published policy sets expire after 60 seconds. The supplied consumer validates integrity, current server approval gates and exact pins, selects deterministic shares, and permits one explicitly retryable fallback. Expiry is rechecked before fallback. This does not install a router or configure another company's feature-flag service; the consuming application supplies transport and telemetry.
-
-## Scale evidence
-
-The complete timing report records 15 repetitions after warm-up and hashes of nine relevant source files. Example 5,000-candidate results:
-
-| Computation scope | Median | P95 |
-|---|---:|---:|
-| Core mixed-model calculation/ranking/Pareto | 21.728 ms | 93.785 ms |
-| Strict checks with incomplete catalog-like metadata | 98.809 ms | 154.985 ms |
-| Strict checks with complete synthetic evidence and 100 response samples per candidate | 212.960 ms | 278.723 ms |
-| Strict checks plus diagnostics and 40-model portfolio optimization | 379.477 ms | 451.724 ms |
-
-These are Node CPU measurements on one host, excluding browser rendering, Worker message copies, networking, inference and bootstrap resampling. Large analysis uses a Worker with stale-job cancellation. The report does **not** promise universal sub-100-ms end-to-end interaction; the heavier checks exceed 100 ms even before rendering.
-
-## Public deployment observation
-
-The user-supplied `https://constraint-first-demo.onrender.com/#select` was inspected in the cloud browser as a guest. Its footer reported V13. Budget changes updated the selected recommendation and chart; unknown applicable cached rates prevented a false cost recommendation. “Continue local decision work” was reproduced failing to reveal hidden records. That source bug is fixed and covered by a V14 DOM regression.
-
-This remote inspection is a **V13 baseline**, not evidence of V14 deployment or V14 visual correctness. No private account was accessed or live prompt run. The new release displays both frontend and API versions and explicitly flags a mismatch.
-
-## Remaining deployment acceptance
-
-Run the included browser fixtures where Chromium/Chrome exists, then check dark/light, mobile, keyboard and screen-reader behavior on the actual intended host. Verify HTTPS/cookie behavior, persistent disk restart/restore, real invitations, two independent reviewer accounts, scheduler execution on an awake host and actual upstream endpoint availability with a deliberate call budget.
-
-Real task quality, workload representativeness, provider residency/licensing and billed spend cannot be manufactured or certified by passing these software tests. The code supplies the evidence, permissions and operational enforcement paths; populate and review them before a production decision.
+Then run the native commands in `tests/BROWSER-QA.md` on your host/CI and inspect dark/light/mobile/focus behavior. Test actual hosted HTTPS/cookies, persistent-disk redeployment, real invitations and a deliberately bounded live provider call separately. No production or independent security/accessibility certification is claimed.

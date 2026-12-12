@@ -1,10 +1,10 @@
-# Constraint First V14 — Evidence, review and operation
+# Constraint First V15 — Evidence and connected decisions
 
 **12 December 2026 · HTML/CSS/JavaScript + FastAPI + SQLite · no frontend build step**
 
 Select models from real workload constraints, attach source-backed evidence, validate on your own tasks, preserve a reproducible decision, and publish a reviewed policy for your application to consume.
 
-V14 adds a strict evidence checklist, server-enforced review quorums and measurement gates, verifiable audit history, cumulative spend alerts, and an expiring routing consumer. These are implemented and tested controls, not certification of a deployment or a substitute for real measurements. See [ACCEPTANCE.md](ACCEPTANCE.md) for the eight audit areas and their precise limits.
+V15 adds a primary-source benchmark library, clearer Dataset → Validate → Review steps, visible scenario/portfolio/workload controls, captured monitoring baselines, atomic telemetry and OTLP JSON receipts, persistent failure recovery, and verified backup/restore. Existing strict evidence, independent approvals and expiring policy consumption remain enforced. See [ACCEPTANCE.md](ACCEPTANCE.md) for all eight audit areas and [RELEASE-NOTES-V15.md](RELEASE-NOTES-V15.md) for concrete changes.
 
 ## Run locally — no hosting or inference fee required
 
@@ -25,9 +25,21 @@ Local calculations and imported-answer review incur **$0 application/API fees**.
 
 Back up your existing private storage and environment configuration. Replace the source, preserve your existing `backend/.env`, `CONSTRAINT_STORAGE_DIR`, databases and provider-key encryption secret, reinstall requirements, and restart. **Do not overwrite an existing environment file with the empty example.**
 
-`/health` should report **14.0**; hard-refresh the page after updating. New tables and audit controls are added without replacing existing databases. Existing browser workspaces remain usable. V12 and V13 decision artifacts have frozen verifiers and are reproduced with their original engines. Existing services receive visibly marked legacy governance, retaining earlier behavior until an authorized owner appends a stronger revision.
+`/health` should report **15.0**; hard-refresh the page after updating. New tables and audit controls are added without replacing existing databases. Existing browser workspaces remain usable. V12 and V13 decision artifacts have frozen verifiers and are reproduced with their original engines. Existing services receive visibly marked legacy governance, retaining earlier behavior until an authorized owner appends a stronger revision.
 
-## What changed in V14
+## What changed in V15
+
+| Entry | New workflow |
+|---|---|
+| Select → Published benchmarks | 69 attributable Aider run configurations; exact mapping, original dates/settings/counts and supported conditional intervals. Explicit attachment to the coding axis. |
+| Select task actions | Direct scenario, portfolio, dimension and monitoring entry; live operating-assumption summary. |
+| Evaluations | Three accessible steps, explicit saved-set selection, exact model/context handoff and preflight blockers. |
+| Chart | Applicable measured response intervals and keyboard traversal of coincident points in 2D/3D. |
+| Monitoring | Immutable observed reference windows, fresh-series gates, persistent catalog watches, backoff and automatic pause after repeated failures. |
+| Integrations | Atomic scoped batches, conflicting event-ID rejection, persisted receipts and bounded OTLP JSON ingestion; prompt contents discarded. |
+| Server recovery | Hash-verified SQLite manifests, restore into a new private directory, actual HTTP restart/restore/access-revocation acceptance. |
+
+## Retained V14 safeguards
 
 | Area | New control |
 |---|---|
@@ -67,7 +79,9 @@ Atlas, Nova, Arc and Sage remain explicit **fictional practice models**. They ar
 
 ## Evidence boundaries that matter
 
-The public benchmark pack contains named historical results for four checkpoint families from the [Qwen Team report published 19 September 2024](https://qwenlm.github.io/blog/qwen2.5-llm/). The app distinguishes publication/check dates from an unknown evaluation timestamp. It does not claim independent replication, hosted endpoint equivalence, sample size or confidence bounds that the report does not supply. It does not claim that these older checkpoints are currently offered by a provider.
+The new primary [Aider polyglot library](https://aider.chat/docs/leaderboards/) contains 69 published configurations, 33 mapped runs across 26 exact IDs, original run dates and settings, and 63 conditional Wilson intervals derived locally from consistent full-suite integer counts. Source revision/hash and the Apache license ship with the raw data. No current endpoint quality or latency is inferred. Use **Select → Published benchmarks**, then validate on your own set.
+
+The retained publisher pack contains named historical results for four checkpoint families from the [Qwen Team report published 19 September 2024](https://qwenlm.github.io/blog/qwen2.5-llm/). The app distinguishes publication/check dates from an unknown evaluation timestamp. It does not claim independent replication, hosted endpoint equivalence, sample size or confidence bounds that the report does not supply. It does not claim that these older checkpoints are currently offered by a provider.
 
 OpenRouter endpoint observations keep each route's prices, quantization, identity, TTFT percentiles and whole-response throughput together. **Whole-response TPS includes first-token delay; it is not decode speed.** Published P90/P99 are not converted into a fabricated P95. Provider aggregate latency does not establish your workload's end-to-end response distribution. See [the official latency guide](https://github.com/OpenRouterTeam/docs/blob/main/guides/best-practices/latency-and-performance.mdx).
 
@@ -132,9 +146,10 @@ Create an appropriately scoped token in Decisions → Integrations. Put it in `C
 python backend\integration_adapter.py --base-url https://YOUR-HOST policies --output approved-policy.json
 python backend\integration_adapter.py --base-url https://YOUR-HOST metrics
 python backend\integration_adapter.py --base-url https://YOUR-HOST ingest --file observations.json
+python backend\integration_adapter.py --base-url https://YOUR-HOST otlp --file traces.json
 ```
 
-The adapter requires valid current server gates, content hashes and an unexpired policy before replacing its output. Policies expire after **60 seconds**; refresh them and fail closed if refresh fails or the document expires. `backend/policy_runtime.py` supplies stable share selection and one explicit retryable fallback through a transport you provide. Downloading/importing the module does not send inference or switch traffic. See [backend/V14-API.md](backend/V14-API.md) for the new contracts and [backend/V13-API.md](backend/V13-API.md) for the retained baseline. Promptfoo/lm-eval imports preserve unverified provenance and discard external configuration/keys.
+The adapter requires valid current server gates, content hashes and an unexpired policy before replacing its output. Policies expire after **60 seconds**; refresh them and fail closed if refresh fails or the document expires. `backend/policy_runtime.py` supplies stable share selection and one explicit retryable fallback through a transport you provide. Downloading/importing the module does not send inference or switch traffic. See [backend/V15-API.md](backend/V15-API.md) for telemetry/baseline contracts and [backend/V14-API.md](backend/V14-API.md) for governance and [backend/V13-API.md](backend/V13-API.md) for the retained baseline. Promptfoo/lm-eval imports preserve unverified provenance and discard external configuration/keys.
 
 ## Run the checks
 
@@ -148,7 +163,7 @@ python -m unittest discover -p 'test_*.py'
 cd ..
 ```
 
-Browser-enabled CI/manual environments can run the included native Playwright fixtures and worker-interaction benchmark. The V14 backend suite passed **122 tests** with mocked providers. No additional provider call or paid operation was used to prepare this release. Local native Chromium was unavailable; inspecting an already deployed V13 page does not establish V14 browser behavior. DOM fixtures do not prove visual overlap, contrast, mobile touch or screen-reader compatibility.
+Browser-enabled CI/manual environments can run the included native Playwright fixtures and worker-interaction benchmark. The exact current suite counts are in `VERIFICATION.md`. No inference or paid operation was used to prepare this release. The supplied GitHub main and live app were verified as V14. Its native main-page CI passed, but its lab mobile width check failed; V15 supplies targeted fixes and a stronger diagnostic fixture. Local Chromium was unavailable, and its normal download returned HTTP403, so V15 native rendering remains an explicit CI/manual gate. DOM fixtures do not prove visual overlap, contrast, touch or screen-reader behavior.
 
 Read [VERIFICATION.md](VERIFICATION.md) for actual results and [PERFORMANCE.md](PERFORMANCE.md) for full pipeline timings. The worst-case heavy computation exceeds 100 ms; it is moved off the interaction thread. No universal device-independent 100 ms SLA is claimed.
 
@@ -156,7 +171,7 @@ Read [VERIFICATION.md](VERIFICATION.md) for actual results and [PERFORMANCE.md](
 
 The free Render blueprint is suitable for disposable trials. Render documents sleeping instances and ephemeral local files; it cannot provide dependable SQLite team history or continuous schedules without durable, awake hosting. Use the persistent example for real team use after reviewing current hosting charges. See [DEPLOYMENT.md](DEPLOYMENT.md) and [Render's free-service limits](https://render.com/docs/free).
 
-This package does not deploy itself or create hosting accounts. The remaining release gates are native-browser checks, the actual HTTPS/durable-storage deployment and a small operator-authorized live provider check.
+This package does not deploy itself or create hosting accounts. The remaining host acceptance gates are V15 native-browser checks, the actual HTTPS/durable-storage deployment and an intentionally bounded live provider check. Preparing this manual update has not changed your Render site.
 
 ## Documentation
 
@@ -165,5 +180,5 @@ This package does not deploy itself or create hosting accounts. The remaining re
 - [METHODOLOGY.md](METHODOLOGY.md), also `/methodology.html`: formulas, source standards and statistical interpretation.
 - [DEPLOYMENT.md](DEPLOYMENT.md): startup, Render variables, authentication, persistence and backups.
 - [VERIFICATION.md](VERIFICATION.md), [PERFORMANCE.md](PERFORMANCE.md): actual checks and measurement scope.
-- [backend/V14-API.md](backend/V14-API.md), [backend/V13-API.md](backend/V13-API.md), [engine/API.md](engine/API.md): current and retained API/engine contracts.
+- [backend/V15-API.md](backend/V15-API.md), [backend/V14-API.md](backend/V14-API.md), [backend/V13-API.md](backend/V13-API.md), [engine/API.md](engine/API.md): current and retained API/engine contracts.
 - [CHANGELOG.md](CHANGELOG.md): release history.

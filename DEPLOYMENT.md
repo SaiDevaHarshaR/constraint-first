@@ -1,4 +1,4 @@
-# Deploy and upgrade Constraint First V14
+# Deploy and upgrade Constraint First V15
 
 This release is ready for local verification and a small invited beta. These instructions do not mean a cloud deployment or live provider run has already been verified.
 
@@ -23,17 +23,17 @@ On macOS/Linux, use `python3 -m venv .venv`, then `.venv/bin/python -m pip insta
 
 1. Export important browser workspaces and decision files. Browser storage is separate from the server databases.
 2. Identify the **existing** `CONSTRAINT_STORAGE_DIR` from your environment or startup banner. If unset locally, the default is the old installation's `backend` directory.
-3. Back up that original storage before switching code. From the existing installation, with its normal environment loaded:
+3. Back up that original storage before switching code. Use the downloaded **V15** backup utility against the old absolute data path (replace both example paths):
 
    ```powershell
-   .\.venv\Scripts\python.exe backend\backup.py C:\ConstraintFirstBackups\before-v14
+   .\.venv\Scripts\python.exe C:\Downloads\constraint-v15\backend\backup.py C:\ConstraintFirstBackups\before-v15 --source C:\ConstraintFirstData\existing
    ```
 
-   Choose a new destination outside the repository. For a coordinated backup across databases, pause writes while it runs.
+   Choose a new destination outside the repository. Pause all writes while it runs. V15 emits `BACKUP-MANIFEST.json`; backups from older utilities lack that manifest and are not accepted by the new verified-restore command. Retain any older backups separately for their original restore procedure.
 4. Stop the previous server. Update application code and dependencies while preserving `backend/.env`, the original storage directory and existing databases. Do not replace private configuration with the blank example file.
 5. If the application folder changed, set `CONSTRAINT_STORAGE_DIR` to the original absolute storage path, or move a verified backup to a private destination with the service stopped. Copy the complete database set together. Keep secrets outside Git and public asset directories.
 6. Install the new pinned requirements and start `python run.py`. Additive tables are created on use; existing accounts and datasets are retained. Legacy local datasets remain assigned to the local owner and are not automatically exposed to new accounts.
-7. Confirm `/health` reports `version: "14.0"`. Check your own datasets and a saved workspace before resuming work. Keep the pre-upgrade backup until the upgrade is accepted; do not roll older code against newer private data without a restore plan.
+7. Confirm `/health` reports `version: "15.0"`. Check your own datasets and a saved workspace before resuming work. Keep the pre-upgrade backup until the upgrade is accepted; do not roll older code against newer private data without a restore plan.
 8. Review existing service governance. V13 services receive an explicit legacy-compatibility revision; they do not automatically acquire V14's stronger defaults. Appending new requirements preserves history and invalidates policies bound to the previous governance version. V12/V13 portable decisions retain frozen verifiers.
 
 ## 3. Enable optional local accounts
@@ -94,7 +94,7 @@ No OpenRouter key is needed for the calculator/catalog. Omit the optional key en
 | `BENCHMARK_CALL_LIMIT` | Maximum generation/judge calls in one benchmark; default 24, operator range 1–240. |
 | `GUEST_LIVE_ENABLED` | Optional bounded anonymous generation; off unless set to `1`. |
 | `PROVIDER_KEY_ENCRYPTION_KEY` | Optional Fernet secret required before users can save encrypted personal keys. |
-| `OPENROUTER_METADATA_KEY` | Optional server-only metadata credential if the provider endpoint-evidence API requires one; never used for inference. |
+| `OPENROUTER_METADATA_KEY` | Optional server-only metadata credential if required; fixed metadata requests may otherwise use the existing server inference key as authentication. No inference is started by metadata retrieval. |
 | `SCHEDULER_ENABLED` | Defaults to `0`. Set to `1` to permit the durable worker to execute individually enabled schedules. |
 | `WORKSPACE_ORIGIN` | Exact HTTPS origin for hosting outside Render; Render's `RENDER_EXTERNAL_URL` is used when available. No trailing path. |
 | `PORT` | Defaults to 8000; Render supplies its port. |
@@ -144,8 +144,17 @@ The server uses these private SQLite files:
 | `prices.sqlite3`, `catalog.sqlite3` | Observed price changes, catalog versions and snapshot manifests. |
 | `research.sqlite3` | Teams, decisions, comments, approvals, benchmark answers, reviews, governance/policy revisions, audit chain, observations, schedules, rule/alert state and scoped integration tokens. |
 | `provider_keys.sqlite3` | Encrypted personal keys and observed usage totals. |
+| `public-evidence.sqlite3` | Retrieved public benchmark source snapshots, revisions and hashes. |
 
-Run `python backend/backup.py /private/backups/NEW_DIRECTORY` under the same storage environment. Each file is backed up using SQLite's backup API and checked for integrity. Keep backups off the application disk, protect them as private data, and test a restore with the service stopped. Online backups are consistent per database, not one cross-file transaction.
+Run `python backend/backup.py /private/backups/NEW_DIRECTORY` under the same storage environment. V15 writes a manifest with file hashes and sizes, uses SQLite backups and integrity checks, and refuses an empty/wrong source or an existing destination. Pause writes for a coordinated backup across databases. Keep the backup and original key-encryption secret separately from the application disk.
+
+With the service stopped, restore **to a new private directory**:
+
+```powershell
+python backend\restore.py C:\ConstraintFirstBackups\before-v15 C:\ConstraintFirstData\restored-v15
+```
+
+The command verifies all files before creating its destination and refuses overwrites. Then deliberately set `CONSTRAINT_STORAGE_DIR` to that restored path, retain the original encryption secret, restart, and inspect existing accounts/records. Never use your only backup as the live storage folder. The HTTP acceptance fixture exercises this workflow on temporary local data; it does not verify a Render disk.
 
 Use Decisions → Workspace readiness → Export audit checkpoint to retain a scoped archive and chain head separately from the host. `/audit/verify` accepts a prior checkpoint to detect incompatible prefix changes. SQL triggers reject ordinary updates/deletes of immutable records. An administrator can replace databases or drop triggers, so these hashes are not independent notarization and do not replace backups.
 
@@ -172,7 +181,7 @@ python -m unittest discover -p 'test_*.py'
 Pop-Location
 ```
 
-On the actual hosted HTTPS URL, verify health version 14.0, guest entry, asset loading, sign-in, two-account isolation, the three-person default review workflow, team permissions and storage surviving a controlled restart. Exercise live calls separately only with an intended key and budget. A passing offline suite does not establish provider availability or production uptime.
+On the actual hosted HTTPS URL, verify health version 15.0, guest entry, asset loading, sign-in, two-account isolation, the three-person default review workflow, team permissions and storage surviving a controlled restart. Exercise live calls separately only with an intended key and budget. A passing offline suite does not establish provider availability or production uptime.
 
 Keep this beta to one application instance on durable storage. It does not provide a distributed worker queue, account recovery/email verification, managed KMS, regulated signatures, production capacity guarantees or an independent security/accessibility certification. Spend alerts cover reported usage observed by this app, not every provider charge. Large archives can exceed server save limits and should remain local exports.
 
@@ -194,9 +203,9 @@ Private storage includes account/job/research/catalog databases. Backups contain
 
 Only a benchmark schedule's creator can enable or manually run its provider calls, using that creator's private dataset, key and quota. A team owner can pause that schedule. Metadata-only schedules can also be run by the team owner. Switching an existing local installation to `ACCOUNT_MODE=multi` disables legacy `local` schedules and integration tokens; recreate them under the intended authenticated account instead of transferring private credentials implicitly.
 
-### Final V14 checks on your chosen host
+### Final V15 checks on your chosen host
 
-- Confirm `/health` is 14.0, guest entry works, private routes remain protected and nested engine worker assets load.
+- Confirm `/health` is 15.0, guest entry works, private routes remain protected and nested engine worker assets load.
 - Confirm the exact source/date/hash for a live catalog and provider route observation; test stale/error behavior.
 - Use the author and two distinct invited reviewers to approve and activate a new team service policy. Repeat an approval and verify it does not add a vote; reject, revoke or demote a reviewer and confirm publication becomes invalid. Inspect and deliberately revise any legacy governance.
 - Exercise a low-quota free probe with your intended provider key, then inspect real failure/usage results.
@@ -204,4 +213,10 @@ Only a benchmark schedule's creator can enable or manually run its provider call
 - Test token scope, expiration/revocation, observation idempotency, cumulative thresholds/recovery and the consumer's refusal of expired/invalid policies. Keep the 60-second expiry visible in the consuming application's telemetry.
 - Export an audit checkpoint, verify it, then test backup/restore on a separate private copy. Check `/operations/status` still distinguishes observed configuration from unverified hosting properties.
 
-No remote host was deployed, new inference started, or paid operation performed while preparing this release. The existing public V13 page was inspected separately; that does not validate local V14. See [VERIFICATION.md](VERIFICATION.md) for exact fixture/native coverage. V14 rendering, worker-interaction timing, HTTPS/account behavior, restart/restore and a deliberately bounded live smoke test remain checks on the chosen deployment.
+No remote host was deployed, new inference started, or paid operation performed while preparing this release. The supplied public app and GitHub source were verified as V14; this manual update does not deploy V15. See [VERIFICATION.md](VERIFICATION.md) for the V14 native CI baseline and current V15 fixture coverage. V15 native rendering/worker timing, hosted HTTPS/account behavior, actual disk durability and a deliberately bounded provider smoke test remain checks on the chosen deployment.
+
+## 9. V15 baseline monitoring and ingestion
+
+Use Decisions → Monitoring & alerts to select an actual metric series, capture its immutable reference window and create a drift rule with explicit freshness. Send observation batches or OTLP/HTTP JSON traces through a scoped integration token. V15 stores a receipt atomically; identical event retries are safe, conflicting content under the same ID fails the whole batch. Unknown failed-attempt charges remain unknown.
+
+See `backend/V15-API.md` for exact endpoints and payloads. OTLP support is bounded JSON ingestion, not a complete OpenTelemetry collector or a Prometheus push gateway. The current consumer and scheduler remain single-process. After five consecutive schedule failures, inspect the saved failure and explicitly re-enable only after fixing it. Recovery and acknowledgment are separate states. No outbound email or webhook is configured automatically.

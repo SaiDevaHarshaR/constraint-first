@@ -12,10 +12,10 @@ import { createDecision, verifyDecision, decodeDecision, snapshotModel } from '.
 import { mountResearchUI } from './assets/research-ui.js';
 import { mountReviewUI } from './assets/review-ui.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
-import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=14.0';
-import { TradeoffChart, constraintIssues } from './charts.js?v=14.0';
-import { mountOnboarding } from './assets/onboarding.js?v=14.0';
-import { initLab } from './lab.js?v=14.0';
+import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=15.0';
+import { TradeoffChart, constraintIssues } from './charts.js?v=15.0';
+import { mountOnboarding } from './assets/onboarding.js?v=15.0';
+import { initLab } from './lab.js?v=15.0';
 
 const $ = id => document.getElementById(id);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -225,6 +225,7 @@ function writeInputs(c, w) {
 researchTools=mountResearchUI({getState:researchState,editModel,navigate,toast,download,applyWeights:next=>{if(sharedLocked)return toast('Unlock this snapshot to change priorities.');writePriorityValues(Object.fromEntries(Object.entries(next).map(([k,v])=>[k,v*100])));$('ranking-mode').value='custom';analyze();},applyGap:g=>{if(sharedLocked)return toast('Unlock this snapshot first.');if(!confirm('Apply the displayed constraint changes for '+g.name+'?'))return;const next={...constraints};for(const x of g.gaps){if(x.constraint.startsWith('qualityMinimums.')){const dim=x.constraint.slice('qualityMinimums.'.length);next.qualityMinimums={...next.qualityMinimums,[dim]:{...next.qualityMinimums?.[dim],min:x.required}};}else next[x.constraint]=x.required;}writeInputs(next,workload);analyze();},applyObservedScope:scope=>{if(sharedLocked)return toast('Unlock this decision first.');const {queueScenario,latencyProfileId,...base}=workload;writeInputs(constraints,{...base,...scope,additionalNetworkMs:0,additionalQueueMs:0,latencyStatistic:'mean'});$('scenario').value='custom';analyze();},onSaveDecision:()=>reviewTools?.capture(),onShare:shareScenario,onExportMemo:exportMemo,renderOptimizer:(host,state)=>workbenchTools?.renderOptimizer(host,state)});
 reviewTools=mountReviewUI({getState:researchState,getApiBase:()=>apiBase,navigate,toast,download,importDecision,accountId,guestMode,onValidate:validateCandidate,onValidateShortlist:validateShortlist});
 workbenchTools=mountWorkbench({getState:researchState,getApiBase:()=>apiBase,navigate,toast,download,editModel,patchModel:patchEvidence,onValidate:validateCandidate,onMeasure:model=>lab?.prepareMeasurement(model),showDiagnostics:pane=>researchTools.focusPane(pane),applyInputs:(c,w,nextWeights)=>{if(sharedLocked)return toast('Unlock the snapshot first.');writeInputs(c,w);if(nextWeights){writePriorityValues(Object.fromEntries(Object.entries(nextWeights).map(([k,v])=>[k,v*100])));$('ranking-mode').value='custom';}$('scenario').value='custom';analyze();},onChange:()=>{researchTools?.render();workbenchTools?.renderScenarios();}});
+const publicEvidenceButton=button('Find benchmarked models',()=>workbenchTools.openBenchmarkLibrary(),'button secondary compact');publicEvidenceButton.id='catalog-public-evidence';$('catalog-import-matches').before(publicEvidenceButton);
 assuranceTools=mountAssuranceUI({getState:researchState,getApiBase:()=>apiBase,onChange:()=>analyze(),onEvidence:model=>workbenchTools.openEvidence(model),onValidate:validateCandidate,onShortlist:()=>validateShortlist(),navigate});
 operationsTools=mountOperationsUI({getApiBase:()=>apiBase,guestMode,navigate,toast,download,accountId});
 
@@ -699,7 +700,7 @@ function releaseSwitch(mode) {
   }
 }
 for(const mode of tools) tabs.append(button(mode,()=>releaseSwitch(mode),'button secondary'));
-releasePanel.append(releaseTitle,releaseIntro,tabs,releaseBody,releaseStatus);$('evaluations-view').append(releasePanel);releaseSwitch(tools[0]);
+releasePanel.append(releaseTitle,releaseIntro,tabs,releaseBody,releaseStatus);($('evaluation-extra-tools-body')||$('evaluations-view')).append(releasePanel);releaseSwitch(tools[0]);
 const pdfButton=button('Print / Save as PDF',()=>{
   if(!analysis?.success)return;
   let report=$('print-report');if(report)report.remove();report=node('section');report.id='print-report';

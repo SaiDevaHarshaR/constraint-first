@@ -1,12 +1,13 @@
 {
   "name": "constraint-first-workspace",
-  "version": "14.0.0",
+  "version": "15.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "test:engine-performance": "node tests/benchmark-engine.mjs tests/engine-performance.json",
-    "test:ui": "node tests/ui-v12-root-dom.mjs && node tests/ui-v13-workbench-dom.mjs && node tests/ui-v13-state-dom.mjs && node tests/lab-v12-dom.mjs && node tests/lab-v13-dom.mjs && node tests/lab-v14-dom.mjs && node tests/ui-v14-assurance-dom.mjs && node tests/ui-v14-operations-dom.mjs && node tests/ui-v14-review-dom.mjs && node tests/chart-dom.mjs"
+    "test:ui": "node tests/ui-v12-root-dom.mjs && node tests/ui-v13-workbench-dom.mjs && node tests/ui-v13-state-dom.mjs && node tests/lab-v12-dom.mjs && node tests/lab-v13-dom.mjs && node tests/lab-v14-dom.mjs && node tests/ui-v14-assurance-dom.mjs && node tests/ui-v14-operations-dom.mjs && node tests/ui-v14-review-dom.mjs && node tests/ui-v15-workflow-dom.mjs && node tests/ui-v15-monitor-dom.mjs && node tests/chart-dom.mjs",
+    "test:persistence": "python tests/http-persistence-smoke.py verification/http-persistence.json"
   },
   "engines": {
     "node": ">=22"

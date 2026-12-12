@@ -1,37 +1,40 @@
 {
-  "release": "14.0.0",
-  "prepared_at": "2026-12-12T08:24:23.399432+00:00",
-  "frontend": "14.0",
-  "api": "14.0",
+  "release": "15.0.0",
+  "prepared_at": "2026-12-12T09:43:45.042978+00:00",
+  "frontend": "15.0",
+  "api": "15.0",
   "engine": "14.0.0",
+  "engine_note": "Numerical engine unchanged; additive provenance retention remains backward compatible with frozen V14 artifacts.",
   "tests": {
     "javascript_unit": {
-      "passed": 112,
+      "passed": 117,
       "failed": 0
     },
     "python_backend": {
-      "passed": 122,
+      "passed": 162,
       "failed": 0
     },
     "ui_dom_scripts": {
-      "passed": 10,
+      "passed": 12,
       "failed": 0
     },
     "ui_operations_subtests": 6,
     "ui_review_subtests": 4,
     "static_html_ids": 199,
-    "local_http_boot": "passed"
+    "real_http_restart_restore": "passed",
+    "preupgrade_backup_restore_cli": "passed"
   },
-  "native_browser_v14": "not verified; installed binary unavailable",
+  "native_browser_v15": "not verified; missing Chromium binary; normal download returned HTTP403",
+  "native_browser_baseline": "V14 main fixture passed; lab mobile width failed; see verification/native-baseline.json",
   "live_provider_calls": 0,
   "paid_calls": 0,
+  "external_notifications": 0,
   "deployed": false,
   "observed_live_url": "https://constraint-first-demo.onrender.com/",
-  "observed_live_version": "13",
+  "observed_live_version": "14.0",
   "verification": "VERIFICATION.md",
   "audit_coverage": "ACCEPTANCE.md",
-  "delivery": "manual replacement files; no GitHub mutation or deployment performed",
+  "delivery": "manual replacement files",
   "repository": "SaiDevaHarshaR/constraint-first",
-  "verified_base_commit": "3c0496a5341516edaa970424c4b5ded448f29152",
-  "native_browser_fixture": "worker assertion exercises explicit portfolio action; syntax/DOM verified, native execution pending"
+  "verified_base_commit": "b00b8e868bd3d96dfd6a8f59c3572d6fdea0f252"
 }

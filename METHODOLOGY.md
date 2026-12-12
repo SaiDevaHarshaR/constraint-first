@@ -18,6 +18,14 @@ Every supplied score has a type, scale/dataset version, source, method, date and
 
 Choose one ranking dimension: overall, reasoning, coding, instruction-following, safety or a supplied named axis. Additional hard minima can require several dimensions simultaneously, each with its own exact scale. A missing dimension or scale mismatch blocks eligibility; a weight does not override it. Scores on different dimensions or benchmark scales are not averaged or silently compared. Multiple real candidates with missing or incompatible scale identifiers cannot rank together until a common scale is selected. A 92/100 judge rubric score is not 92% task accuracy; an arena Elo is not directly a 0–100 score. Import the metric with its actual method rather than inventing a conversion.
 
+### V15 primary public benchmark library
+
+The [Aider polyglot leaderboard](https://aider.chat/docs/leaderboards/) provides historical model-plus-tool coding runs. V15 bundles 69 original configurations, with 33 reviewed single-model runs mapped to 26 exact catalog IDs. Each entry preserves its original date, edit/reasoning setup, integer counts, raw source and normalized record hashes. The raw source, pinned revision and Apache license are included. A daily freshness marker describes retrieval age only; refreshing does not make an old run current.
+
+For 63 rows whose reported full 225-case counts reproduce the published percentage, V15 computes a 95% Wilson interval and labels its origin. This calculation assumes independent Bernoulli case outcomes on that selected test set. It is not publisher-reported uncertainty, repeated-run variability, general coding accuracy or workload transfer confidence. Partial/inconsistent rows retain their score and explicit gaps without an invented interval. The [benchmark construction](https://aider.chat/2024/12/21/polyglot.html) selected difficult exercises; these are not a random sample of a customer's production tasks.
+
+Exact catalog mapping is an explicit reviewed relationship, not provider attestation. The user must acknowledge historical scope before attachment; source/endpoint verification flags remain false. Only the named coding dimension/scale changes. Newer similarly named variants and free aliases do not inherit results. Original run date stays separate from retrieval date in portable decision artifacts. Benchmark workflow seconds are not API latency or decode speed.
+
 ### Reviewed public evidence pack
 
 V13 includes named historical HumanEval, MATH, strict-prompt IFEval and MMLU-Pro values for four checkpoint families in the [Qwen Team report dated 19 September 2024](https://qwenlm.github.io/blog/qwen2.5-llm/). Exact model-ID aliases are explicitly listed; there is no fuzzy matching by similar names. Publication and source-check dates are separate from an unknown measurement timestamp. Sample size and intervals stay absent. Results describe that publisher comparison; they do not establish hosted quantization/settings equivalence or current catalog availability. Applying a metric is an explicit user action and chooses its exact comparison scale.
@@ -150,6 +158,12 @@ Decisions, review revisions, policies, governance and audit rows have append-onl
 Cumulative-spend rules sum submitted individual cost events over a UTC calendar month or rolling 24 hours. They do not use the old per-call mean or silently replace missing costs with zero. Source/model filters, idempotent observation keys, active alert episodes, acknowledgements and observed recovery are separate records. Repeated breaches do not flood the inbox; missing data does not resolve an active incident. The ledger excludes unreported provider charges and must not ingest both aggregate totals and the same underlying events.
 
 The Workspace readiness view reports actual identity, audit, catalog, quota, monitoring and publication state. Accessible SQLite storage is not labeled durable until the operator verifies restart/restore. Private/team history requires authenticated identities so approvals remain attributable; guest calculations, local snapshots and supplied-answer analysis remain available.
+
+### V15 fixed monitoring baselines and receipts
+
+A reference window freezes the actual sample values, IDs, dates, exact source/model/scale, arithmetic mean and content hash from an authorized observation series. Subsequent rules compare equivalent submitted series; they do not calibrate changing workloads automatically. Stale or absent data cannot imply recovery. Persisted catalog watch state and bounded scheduler backoff survive process restart; five consecutive failures pause the schedule until reviewed.
+
+Scoped telemetry batches validate first and commit observations, idempotency entries, audit and receipt atomically. A repeated external ID with changed content conflicts instead of silently overwriting or accepting it. OTLP/HTTP JSON ingestion retains only allowed identity and numeric measurements; prompt/response attributes, events and links are discarded. Failed spans never become successful response samples, and unreported charges remain unknown. Receipts confirm storage, not authenticity of supplied telemetry.
 
 ## 9. Integration and operating limits
 

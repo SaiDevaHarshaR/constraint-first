@@ -1,3 +1,14 @@
+# Changelog
+
+## V15 — 12 December 2026
+
+- Primary Aider run library, exact ID mapping, original dates/configuration, source hashes and conditional computed intervals; preserved provenance in exports.
+- Visible workload/scenario/portfolio/dimension actions and three-step evaluation flow with explicit saved-set handoff and execution blockers.
+- Applicable measured response confidence bands, overlapping-point keyboard selection and targeted mobile wrapping.
+- Immutable observed baselines, atomic telemetry receipts/conflicts, bounded OTLP JSON import, persistent catalog watches, schedule backoff/autopause and corrected open-alert metrics.
+- Verified backup/restore CLI plus actual HTTP account/team/independent-review/restart/restore/revocation acceptance.
+- V15 tests and native CI diagnostics; native V15 execution remains pending in this build environment. No deployment or inference performed.
+
 # Release notes
 
 ## V14 — 12 December 2026

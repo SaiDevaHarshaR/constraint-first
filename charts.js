@@ -19,6 +19,14 @@ const formatNumber = value => {
 const qualityValue = row => row.effectiveQuality === undefined ? row.model.quality_score : row.effectiveQuality;
 const MAX_PLOT_POINTS = 800;
 const money = value => finite(value) ? '$' + value.toLocaleString('en-US', { maximumFractionDigits: 4 }) : 'Unknown';
+// Draw response uncertainty only when the engine validated the interval against
+// the selected statistic, sample count and exact accepted workload. A provider's
+// P50/P90/P99 summary is not a confidence interval for this response time.
+const responseInterval = row => {
+  if (!['empirical_distribution', 'observed_workload'].includes(row.latencyMode)) return null;
+  const metric = row.evidenceReadiness?.metrics?.latency;
+  return metric?.scopeValid && metric.interval?.valid ? metric.interval : null;
+};
 
 export function constraintIssues(row) {
   const r = row.relaxations || {};
@@ -40,14 +48,16 @@ export function constraintIssues(row) {
 
 const STYLES = `
 .tradeoff-chart{position:relative;min-width:0;isolation:isolate;}
-.tradeoff-chart .chart-svg{display:block;width:100%;height:calc(100% - 32px);overflow:visible;font-family:inherit;touch-action:pan-y;}
+.tradeoff-chart .chart-svg{display:block;width:100%;height:calc(100% - var(--chart-tools-height,32px));overflow:visible;font-family:inherit;touch-action:pan-y;}
 .tradeoff-chart.is-3d .chart-svg{touch-action:none;cursor:grab;}
 .tradeoff-chart.is-dragging .chart-svg{cursor:grabbing;}
-.tradeoff-chart .chart-tools{height:32px;display:flex;align-items:center;gap:5px;min-width:0;}
-.tradeoff-chart .chart-tools button{padding:3px 8px;font:inherit;font-size:11px;line-height:1.5;border:1px solid var(--line,#36454e);border-radius:5px;background:var(--panel,#172027);color:var(--ink,#eef8ff);cursor:pointer;}
+.tradeoff-chart .chart-tools{min-height:32px;display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;padding-bottom:4px;}
+.tradeoff-chart .chart-tools button{min-width:28px;min-height:28px;padding:3px 8px;font:inherit;font-size:11px;line-height:1.5;border:1px solid var(--line,#36454e);border-radius:5px;background:var(--panel,#172027);color:var(--ink,#eef8ff);cursor:pointer;}
+.tradeoff-chart .chart-tools button:disabled{opacity:.5;cursor:default;}
 .tradeoff-chart .chart-tools button[aria-pressed=true]{border-color:var(--cyan,#45d4e6);background:var(--field,#22313b);}
 .tradeoff-chart .chart-tools button:focus-visible{outline:2px solid var(--cyan,#45d4e6);outline-offset:2px;}
 .tradeoff-chart .chart-summary{font-size:10px;color:var(--muted,#a2b0b8);margin-left:auto;text-align:right;}
+@media(pointer:coarse){.tradeoff-chart .chart-tools button{min-width:44px;min-height:44px;}}
 .tradeoff-chart .chart-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .tradeoff-chart .chart-ci{stroke:var(--cyan,#45d4e6);stroke-width:1.1;opacity:.55;vector-effect:non-scaling-stroke;pointer-events:none;}
 .tradeoff-chart .chart-brush{stroke:var(--cyan,#45d4e6);stroke-width:1;fill:var(--cyan,#45d4e6);fill-opacity:.1;pointer-events:none;}
@@ -181,11 +191,13 @@ export class TradeoffChart {
     const rect = this.container.getBoundingClientRect();
     if (!rect.width) return;
     this.width = Math.max(240, rect.width);
-    this.height = Math.max(200, (rect.height || 280)-32);
+    const toolsHeight = Math.max(32, this.tools.getBoundingClientRect?.().height || 32);
+    this.container.style.setProperty('--chart-tools-height', `${toolsHeight}px`);
+    this.height = Math.max(200, (rect.height || 280)-toolsHeight);
     this.svg.setAttribute('viewBox', `0 0 ${this.width} ${this.height}`);
     this.svg.setAttribute('aria-label', this.state.mode === '3d'
-      ? 'Three-dimensional cost, quality and response time. Drag to rotate, or use arrow keys. Press R to reset.'
-      : `${MODES[this.state.mode].xLabel} against ${MODES[this.state.mode].yLabel}. Arrow keys move among visible points; Enter selects. Select area enables rectangle brushing. The candidates table provides all values and filters.`);
+      ? 'Three-dimensional cost, quality and response time. Drag or use arrow keys to rotate. R resets. Page Up and Page Down move among models, including overlapping points; Enter selects. The Previous model and Next model buttons also select a model.'
+      : `${MODES[this.state.mode].xLabel} against ${MODES[this.state.mode].yLabel}. Arrow keys move spatially; Page Up and Page Down traverse all plotted points, including overlaps; Enter selects. Select area enables rectangle brushing. The candidates table provides all values and filters.`);
     this.background.replaceChildren(); this.labels.replaceChildren();
     this.state.mode === '3d' ? this.draw3D() : this.draw2D();
   }
@@ -196,8 +208,9 @@ export class TradeoffChart {
     const box = { left: 49, top: 23, right: this.width - 22, bottom: this.height - 47 };
     if (this.width < 370) { box.left = 42; box.right = this.width - 12; }
     const qualityIntervals=rows.flatMap(r=>{const e=r.qualityEvidence||r.model.quality_evidence||{};return finite(e.ci_low)&&finite(e.ci_high)?[e.ci_low,e.ci_high]:[];});
-    const xDomain = scaleDomain(rows.map(config.x), this.state.constraints[config.xLimit]);
-    const yDomain = scaleDomain([...rows.map(config.y),...(config.quality?qualityIntervals:[])], this.state.constraints[config.yLimit], { quality: config.quality });
+    const responseIntervals = rows.flatMap(row => { const ci=responseInterval(row); return ci ? [ci.low,ci.high] : []; });
+    const xDomain = scaleDomain([...rows.map(config.x), ...(this.state.mode==='latency-quality'?responseIntervals:[])], this.state.constraints[config.xLimit]);
+    const yDomain = scaleDomain([...rows.map(config.y),...(config.quality?qualityIntervals:responseIntervals)], this.state.constraints[config.yLimit], { quality: config.quality });
     const x = value => box.left + (value - xDomain.min) / (xDomain.max - xDomain.min) * (box.right - box.left);
     const y = value => box.bottom - (value - yDomain.min) / (yDomain.max - yDomain.min) * (box.bottom - box.top);
     const xLimit = this.state.constraints[config.xLimit];
@@ -326,7 +339,7 @@ export class TradeoffChart {
         node.addEventListener('keydown', event => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.onSelect(id); }
           if (event.key === 'Escape') this.hideTooltip();
-          if(this.state.mode!=='3d'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){event.stopPropagation();this.moveFocus(event,id);}
+          if(['PageUp','PageDown'].includes(event.key)||(this.state.mode!=='3d'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key))){event.stopPropagation();this.moveFocus(event,id);}
         });
         node.addEventListener('pointerenter', event => this.showTooltip(node.row, event, node.position));
         node.addEventListener('pointermove', event => { if (!this.rotation) this.showTooltip(node.row, event, node.position); });
@@ -350,6 +363,17 @@ export class TradeoffChart {
         const low=clamp(this.plotScales.y(evidence.ci_low),box.top,box.bottom),high=clamp(this.plotScales.y(evidence.ci_high),box.top,box.bottom);
         const line=svgNode('path',{d:`M${x} ${high}V${low} M${x-3} ${high}H${x+3} M${x-3} ${low}H${x+3}`,class:'chart-ci'});
         line.append(svgNode('title',{},`Supplied quality interval ${formatNumber(evidence.ci_low)}–${formatNumber(evidence.ci_high)}; ${evidence.ci_method||'method unspecified'}`));this.background.append(line);
+      }
+      const responseCI=responseInterval(row);
+      if(responseCI && ['latency-quality','cost-latency'].includes(this.state.mode)){
+        const horizontal=this.state.mode==='latency-quality';
+        const scale=horizontal?this.plotScales.x:this.plotScales.y;
+        const low=clamp(scale(responseCI.low),horizontal?box.left:box.top,horizontal?box.right:box.bottom);
+        const high=clamp(scale(responseCI.high),horizontal?box.left:box.top,horizontal?box.right:box.bottom);
+        const d=horizontal?`M${low} ${y}H${high} M${low} ${y-3}V${y+3} M${high} ${y-3}V${y+3}`:`M${x} ${low}V${high} M${x-3} ${low}H${x+3} M${x-3} ${high}H${x+3}`;
+        const line=svgNode('path',{d,class:'chart-ci chart-response-ci'});
+        line.append(svgNode('title',{},`${formatNumber(responseCI.confidence*100)}% response-statistic interval ${formatNumber(responseCI.low)}–${formatNumber(responseCI.high)}s; n=${responseCI.n}; ${responseCI.method}. Not a future-response prediction range or an SLA.`));
+        this.background.append(line);
       }
       if (isSelected) {
         const label = (row.model.name || id) + (row.model.demo ? ' · demo' : '');
@@ -384,6 +408,7 @@ export class TradeoffChart {
     if (issues.length) { const failures = document.createElement('ul'); failures.className='chart-violations'; for (const issue of issues) { const item=document.createElement('li'); item.textContent=issue; failures.append(item); } this.tooltip.append(failures); }
     const e=row.qualityEvidence||row.model.quality_evidence||{};
     if(finite(e.ci_low)&&finite(e.ci_high)){const ci=document.createElement('p');ci.textContent=`Supplied quality interval: ${formatNumber(e.ci_low)}–${formatNumber(e.ci_high)}. ${e.ci_method||'Confidence method not supplied.'}`;this.tooltip.append(ci);}
+    const responseCI=responseInterval(row);if(responseCI){const ci=document.createElement('p');ci.textContent=`${formatNumber(responseCI.confidence*100)}% response-statistic interval: ${formatNumber(responseCI.low)}–${formatNumber(responseCI.high)}s · n=${responseCI.n}. ${responseCI.method}. Not a predicted range for individual requests.`;this.tooltip.append(ci);}
     if(row.latencyDistribution?.summary){const evidence=document.createElement('p'),m=row.latencyDistribution.summary;evidence.textContent=`${m.n} successful / ${m.attempts} attempts · observed ${m.date}. ${m.tailSampleWarning||'Empirical samples; not an SLA.'}`;this.tooltip.append(evidence);}this.tooltip.append(list, note);
     this.tooltip.hidden = false;
     const bounds = this.container.getBoundingClientRect();
@@ -435,6 +460,7 @@ export class TradeoffChart {
 
   key(event) {
     if(event.key==='Escape'){this.clearBrush();return;}
+    if(['PageUp','PageDown'].includes(event.key)){this.moveFocus(event,this.focusId||this.state.selectedId);return;}
     if(this.state.mode!=='3d'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){this.moveFocus(event,this.focusId||this.state.selectedId);return;}
     if (this.state.mode !== '3d' || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'r', 'R'].includes(event.key)) return;
     event.preventDefault();
@@ -455,7 +481,17 @@ export class TradeoffChart {
       const b=button('Select area','Toggle area selection; drag a rectangle to select models',()=>{this.brushMode=!this.brushMode;this.container.classList.toggle('is-brush',this.brushMode);this.renderTools();});b.setAttribute('aria-pressed',String(this.brushMode));
       if(this.brush||this.brushedIds.size)button('Clear','Clear area selection',()=>this.clearBrush());
     }
+    button('‹','Select previous plotted model',()=>this.selectRelative(-1));
+    button('›','Select next plotted model',()=>this.selectRelative(1));
     this.tools.append(this.summary);
+  }
+  selectRelative(direction){
+    const points=this.renderedPositions||[];if(!points.length)return;
+    const current=points.findIndex(p=>p.row.model.id===(this.state.selectedId||this.focusId));
+    const next=current<0?(direction>0?0:points.length-1):(current+direction+points.length)%points.length;
+    const row=points[next].row;this.focusId=row.model.id;
+    for(const [id,node]of this.points)node.setAttribute('tabindex',id===this.focusId?'0':'-1');
+    this.onSelect(row.model.id);this.live.textContent=`Selected ${row.model.name}. ${next+1} of ${points.length} plotted models. Inspect the recommendation panel or candidates table for full evidence.`;
   }
   pointerPosition(event){const rect=this.svg.getBoundingClientRect(),box=this.plotBox;return {x:clamp((event.clientX-rect.left)*this.width/rect.width,box.left,box.right),y:clamp((event.clientY-rect.top)*this.height/rect.height,box.top,box.bottom)};}
   drawBrush(){if(!this.brush)return;const {start,end}=this.brush;this.background.append(svgNode('rect',{x:Math.min(start.x,end.x),y:Math.min(start.y,end.y),width:Math.abs(start.x-end.x),height:Math.abs(start.y-end.y),class:'chart-brush'}));}
@@ -473,7 +509,9 @@ export class TradeoffChart {
   moveFocus(event,id){
     event.preventDefault();const points=this.renderedPositions||[];if(!points.length)return;
     const source=points.find(p=>p.row.model.id===id)||points[0];let target;
-    if(event.key==='Home')target=points[0];else if(event.key==='End')target=points.at(-1);else{
+    if(event.key==='Home')target=points[0];else if(event.key==='End')target=points.at(-1);else if(['PageUp','PageDown'].includes(event.key)){
+      const index=points.indexOf(source),direction=event.key==='PageUp'?-1:1;target=points[(index+direction+points.length)%points.length];
+    }else{
       const horizontal=event.key==='ArrowLeft'||event.key==='ArrowRight',direction=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1;
       const next=points.filter(p=>p!==source&&(horizontal?p.x-source.x:p.y-source.y)*direction>0).map(p=>({p,d:Math.hypot(p.x-source.x,p.y-source.y)+Math.abs(horizontal?p.y-source.y:p.x-source.x)*2})).sort((a,b)=>a.d-b.d);
       target=next[0]?.p||source;
