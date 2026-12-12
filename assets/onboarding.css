@@ -23,3 +23,15 @@
 .guide-tour-card{pointer-events:auto;box-shadow:0 12px 42px #0004;max-width:calc(100vw - 24px)}
 .guide-spotlight{pointer-events:none;box-shadow:0 0 0 2px var(--guide-accent),0 0 0 6px color-mix(in srgb,var(--guide-accent) 13%,transparent);border-radius:9px}
 .guide-tour-centered::backdrop{background:transparent}
+
+/* V11.6: ordinary page overlay, not a dialog or a top-layer modal. */
+.guide-tour[hidden]{display:none!important}
+.guide-tour:not([hidden]){display:block;position:fixed;inset:0;z-index:100;pointer-events:none;overflow:visible;isolation:isolate}
+.guide-tour .guide-spotlight{box-shadow:0 0 0 2px var(--guide-accent),0 0 0 5px color-mix(in srgb,var(--guide-accent) 18%,transparent);pointer-events:none}
+.guide-tour .guide-tour-card{pointer-events:auto;overscroll-behavior:contain;box-shadow:0 8px 36px #0004;padding:17px 19px}
+.guide-tour .guide-tour-progress{margin:9px 0 13px}
+.guide-tour .guide-tour-card h2{font-size:20px;margin-bottom:8px;letter-spacing:-.03em}
+.guide-tour .guide-tour-card>p{font-size:12px;line-height:1.5;margin-bottom:10px}
+.guide-tour .guide-tour-extra{font-size:11px;line-height:1.45;margin-bottom:9px;padding:8px 10px}
+.guide-tour .guide-tour-actions{margin-top:12px;gap:7px}
+@media(max-width:760px){.guide-tour .guide-tour-card{padding:13px 15px}.guide-tour .guide-tour-card h2{font-size:18px}.guide-tour .guide-tour-card>p{font-size:12px}}

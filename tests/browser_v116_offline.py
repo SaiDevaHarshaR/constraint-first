@@ -1,0 +1,32 @@
+from pathlib import Path
+import re, os
+from playwright.sync_api import sync_playwright, expect
+ROOT=Path(__file__).resolve().parents[1]; OUT=Path(os.getenv('UI_QA_OUTPUT',str(ROOT/'qa-previews'))); OUT.mkdir(parents=True,exist_ok=True)
+html=(ROOT/'index.html').read_text()
+html=re.sub(r'<link rel="stylesheet" href="([^"?]+)(?:\?[^" ]+)?">',lambda m:'<style>'+ (ROOT/m[1]).read_text()+'</style>',html)
+html=re.sub(r'<script[^>]*src="[^"]+"[^>]*></script>','',html)
+html=html.replace('</head>','<meta name="workspace-mode" content="guest"></head>')
+# Offline fixture: same app source, native browser DOM, CSS and pointer events, no HTTP navigation or external calls.
+module_files=['engine/index.js','data/models.js','engine/ui-state.js','charts.js','assets/onboarding.js','lab.js']
+modules=[]
+for i,file in enumerate(module_files):
+    src=(ROOT/file).read_text(); exports=re.findall(r'^export (?:async )?(?:const|function|class) (\w+)',src,re.M)
+    src=re.sub(r'^export ', '',src,flags=re.M)
+    modules.append(f'window._fixtureModule{i}=(()=>{{\n{src}\nreturn {{{",".join(exports)}}};\n}})();')
+app=(ROOT/'app.js').read_text()
+for i,file in enumerate(module_files):
+    app=re.sub(r"import (\{[^}]+\}) from '\./"+re.escape(file)+r"(?:\?[^']*)?';",lambda m:f'const {m[1]} = window._fixtureModule{i};',app)
+assert not re.search(r'^import ',app,re.M)
+fixture='''const memory = new Map(); Object.defineProperty(window,'localStorage',{value:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,String(v)),removeItem:k=>memory.delete(k)}}); window.fetch=async url=>{const path=new URL(url).pathname;if(path==='/health')return new Response(JSON.stringify({status:'running',version:'11.6',account_mode:'multi',guest:true,key_configured:false}));if(path==='/models')return new Response(JSON.stringify({count:1,models:[{id:'test/model:free',name:'Real catalog fixture',provider:'Test',context_window:64000,input_price_per_million:0,output_price_per_million:0,quality_score:null,ttft_ms:null,output_tokens_per_second:null,open_weights:null,demo:false,free_to_run:true,executable:true}]}));throw Error('Offline fixture: '+path);};'''
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage']); page=browser.new_page(viewport={'width':1440,'height':1000},reduced_motion='reduce');page.set_default_timeout(4000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.set_content(html,wait_until='domcontentloaded');page.add_script_tag(content=fixture);page.add_script_tag(content=(ROOT/'assets/theme.js').read_text());page.add_script_tag(content='\n'.join(modules));page.add_script_tag(content='(()=>{\n'+app+'\n})();');q=page.locator
+    expect(q('.recommendation-title')).to_contain_text('Atlas');q('#budget').fill('40');expect(q('.recommendation-title')).to_contain_text('Nova');expect(q('tr[data-model-id="demo/atlas"] .candidate-reasons')).to_have_text('Budget: $5 over');expect(q('[data-limit="budget"]')).to_have_attribute('data-value','40')
+    assert q('tr[data-model-id="demo/atlas"]').get_attribute('title')=='Budget: $5 over';q('#chart-host .chart-point[aria-label^="Atlas"]').hover();expect(q('.chart-tooltip')).to_contain_text('Budget: $5 over');page.screenshot(path=str(OUT/'chart-dark.png'));page.mouse.move(1,1)
+    q('.ranking-detail summary').click();expect(q('.ranking-detail')).not_to_have_attribute('open','');
+    for key,val in [('quality','40%'),('cost','30%'),('latency','30%')]:expect(q('#summary-weight-'+key)).to_be_visible();expect(q('#summary-weight-'+key)).to_have_text(val)
+    q('#welcome-tour').click();expect(q('#tour-card')).to_be_visible();assert page.evaluate('document.querySelector("#tour-dialog").tagName==="DIV" && !document.querySelector("#tour-dialog").matches(":modal")');q('#tour-next').click();q('#tour-next').click();q('#budget').fill('41');expect(q('#live-update-status')).to_contain_text('$41');expect(q('#tour-card')).to_be_visible();page.screenshot(path=str(OUT/'tour-dark.png'));q('#tour-skip').click();expect(q('#tour-card')).not_to_be_visible()
+    q('#apply-support-example').click();expect(q('#example-body')).not_to_be_visible();expect(q('#example-status')).to_have_text('EXAMPLE APPLIED');expect(q('#example-expand')).to_be_visible();expect(q('#inputTokens')).to_have_value('15000000');expect(q('#outputTokens')).to_have_value('5000000');q('#budget').fill('150');expect(q('#example-status')).to_have_text('EXAMPLE · CUSTOM LIMITS');q('#example-expand').click();expect(q('#example-body')).to_be_visible();q('#apply-support-example').click();expect(q('#example-body')).not_to_be_visible();q('#theme-toggle').click();page.evaluate('window.scrollTo(0,0)');page.screenshot(path=str(OUT/'light.png'))
+    q('.replace-demos-action').click();expect(q('#compare-view')).to_be_visible();expect(q('#replace-demo-flow')).to_be_visible();expect(q('#replace-demo-confirm')).to_be_disabled();q('[data-model-id="test/model:free"]').click();expect(q('#replace-demo-confirm')).to_be_enabled();q('#replace-demo-confirm').click();expect(q('#replace-demo-flow')).not_to_be_visible();q('[data-view="select"]').first.click();expect(q('#candidate-rows tr')).to_have_count(1);expect(q('#candidate-rows')).to_contain_text('Real catalog fixture');expect(q('#recommendation-content')).to_contain_text('No models meet all hard limits');q('#restore-demos').click();expect(q('#candidate-rows tr')).to_have_count(5)
+    page.set_viewport_size({'width':390,'height':844});q('#constraints-toggle').click() if not q('#calculator-form').is_visible() else None;expect(q('#summary-weight-quality')).to_be_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth+2');page.evaluate('window.scrollTo(0,0)');page.screenshot(path=str(OUT/'mobile.png'));q('#help-open').click();q('#tour-replay').click();q('#tour-next').click();q('#tour-next').click();expect(q('#tour-card')).to_be_visible();q('#budget').fill('80');expect(q('#live-update-status')).to_contain_text('$80');page.keyboard.press('Escape');expect(q('#tour-card')).not_to_be_visible();assert not errors, errors
+    browser.close();print('PASS: Offline Chromium (actual HTML/CSS and module code, mocked storage/API): budget and reasons, hover, collapsed weights, nonmodal tour with real input, collapsed example, edited status, real-model replacement, light theme, mobile width.')

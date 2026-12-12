@@ -11,7 +11,7 @@ const create=tag=>vm.runInContext('new Element('+JSON.stringify(tag)+')',context
 const host=create('div');host.isConnected=true;host.getBoundingClientRect=()=>({width:600,height:300,left:0,top:0});
 const head=create('head');const root=create('html');const queue=[];const picked=[];
 Object.assign(context,{document:{head,documentElement:root,getElementById:()=>null,createElement:create,createElementNS:(_,tag)=>create(tag)},ResizeObserver:class{observe(){}},MutationObserver:class{observe(){}},requestAnimationFrame:fn=>(queue.push(fn),queue.length),host,pick:id=>picked.push(id)});
-const src=fs.readFileSync(new URL('../charts.js',import.meta.url),'utf8').replace('export class TradeoffChart','class TradeoffChart');vm.runInContext(src,context);
+const src=fs.readFileSync(new URL('../charts.js',import.meta.url),'utf8').replace(/export /g,'');vm.runInContext(src,context);
 const chart=vm.runInContext('new TradeoffChart(host,{onSelect:pick})',context);
 const flush=()=>{while(queue.length)queue.shift()();};
 const boundary=key=>chart.background.querySelectorAll('line').find(e=>e.getAttribute('data-limit')===key);

@@ -27,12 +27,12 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
   const clamp = (x, min, max) => Math.max(min, Math.min(x, Math.max(min, max)));
   const motion = () => document.documentElement.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   function setPosition() {
-    if (!dialog.open) return;
+    if (dialog.hidden) return;
     const width = document.documentElement.clientWidth, height = window.innerHeight;
     const pad = width < 600 ? 12 : 18;
     const cw = Math.min(410, width - pad * 2);
     card.style.width = `${cw}px`;
-    card.style.maxHeight = `${height - pad * 2}px`;
+    card.style.maxHeight = `${width < 760 ? Math.floor(height * .43) : Math.min(height - pad * 2, 480)}px`;
     const ch = card.getBoundingClientRect().height;
     const r = target?.getBoundingClientRect();
     if (!r || !r.width || !r.height || r.bottom <= 0 || r.top >= height) {
@@ -76,6 +76,7 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
     $('tour-back').hidden = step === 0;
     $('tour-try').hidden = !current.action;
     $('tour-try').textContent = current.actionText || 'Try this now';
+    if (current.action === '#apply-support-example' && $('example-body').hidden) $('tour-try').textContent = 'Reapply example';
     $('tour-next').textContent = step === 0 ? 'Start tour →' : step === steps.length - 1 ? 'Finish tour ✓' : 'Next →';
     $('tour-progress').style.setProperty('--guide-progress', `${step / (steps.length - 1) * 100}%`);
     $('tour-skip').textContent = step === 0 ? 'Explore on my own ×' : 'Skip tour ×';
@@ -86,14 +87,14 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
     if (motion()) card.animate?.([{ opacity: .6, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 170, easing: 'ease-out' });
   }
   function start() {
-    if (dialog.open) return;
+    if (!dialog.hidden) return;
     lastFocused = document.activeElement;
-    dialog.show();
+    dialog.hidden = false;
     showStep(0);
   }
   function finish({ toSelect = false, restoreFocus = true } = {}) {
     markSeen(); ++revision; target = null;
-    if (dialog.open) dialog.close();
+    dialog.hidden = true;
     if (toSelect) { navigate('select'); window.scrollTo({ top: 0, behavior: 'instant' }); }
     if (restoreFocus) (lastFocused?.isConnected && !lastFocused.closest('[hidden]') ? lastFocused : $('help-open'))?.focus({ preventScroll: true });
   }
@@ -104,17 +105,14 @@ export function mountOnboarding({ navigate, openDialog, guestMode }) {
   $('tour-back').onclick = () => showStep(step - 1);
   $('tour-skip').onclick = () => finish();
   $('tour-try').onclick = () => {
-    const control = document.querySelector(steps[step].action || '');
+    const control = steps[step].action ? document.querySelector(steps[step].action) : null;
     if (steps[step].action === '#apply-support-example' && control) { control.click(); showStep(step + 1); return; }
     finish({ restoreFocus: false });
     if (!control) return;
     control.focus({ preventScroll: false });
     if (control.matches('button,summary')) control.click();
   };
-  dialog.addEventListener('cancel', event => { event.preventDefault(); finish(); });
-  window.addEventListener('keydown', event => { if (dialog.open && event.key === 'Escape' && !document.querySelector('dialog:modal')) { event.preventDefault(); finish(); } });
-  // Other modal handlers may close on backdrop clicks; consider those a dismissal.
-  dialog.addEventListener('close', markSeen);
+  window.addEventListener('keydown', event => { if (!dialog.hidden && event.key === 'Escape' && !document.querySelector('dialog:modal')) { event.preventDefault(); finish(); } });
   window.addEventListener('resize', setPosition);
   window.addEventListener('scroll', setPosition, { passive: true, capture: true });
   // First-visit onboarding is opt-in and never blocks the calculator.

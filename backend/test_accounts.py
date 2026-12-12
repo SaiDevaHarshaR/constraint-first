@@ -30,7 +30,7 @@ class AccountsTests(unittest.TestCase):
         self.assertIn('id="guest-signin" class=',page.text)
         self.assertNotIn('name="workspace-id"',page.text)
         self.assertIn('Continue as guest',self.a.get('/signin').text)
-        self.assertEqual(self.a.get('/health').json(),{'status':'running','version':'11.5','account_mode':'multi','guest':True,'key_configured':False})
+        self.assertEqual(self.a.get('/health').json(),{'status':'running','version':'11.6','account_mode':'multi','guest':True,'key_configured':False})
         for path in ['/style.css','/lab.css','/account.css','/app.js','/lab.js','/charts.js','/engine/index.js','/data/models.js','/data/public-evidence.json','/assets/onboarding.js','/assets/onboarding.css']:
             self.assertEqual(self.a.get(path).status_code,200,path)
         async def fake_catalog(): return [{'id':'test/model:free'}]

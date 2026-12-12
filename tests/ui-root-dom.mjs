@@ -5,10 +5,11 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import * as engine from '../engine/index.js';
 import * as data from '../data/models.js';
+import { constraintIssues } from '../charts.js';
 import * as ui from '../engine/ui-state.js';
 
 const helper = fs.readFileSync(new URL('./ui-lab-dom.mjs', import.meta.url), 'utf8');
-const context = vm.createContext({ console, URL, Blob, structuredClone, Intl, Date, Math, ...engine, ...data, ...ui });
+const context = vm.createContext({ console, URL, Blob, structuredClone, Intl, Date, Math, ...engine, ...data, ...ui, constraintIssues });
 vm.runInContext(helper.slice(helper.indexOf('const decode ='), helper.indexOf("const root=new Element('body')")), context);
 vm.runInContext(`
   const basicMatches=Element.prototype.matches;
@@ -108,8 +109,8 @@ assert.equal(rows.find(r=>r.dataset.modelId==='demo/atlas').querySelector('.cand
 const actualScore=run('analysis.rankedModels[0].weightedScore*100');assert.equal(rows.find(r=>r.dataset.modelId==='demo/nova').querySelector('.candidate-score').textContent,actualScore.toLocaleString('en-US',{maximumFractionDigits:2}));
 assert.equal($('summary-weight-quality').textContent,'40%');assert.equal($('summary-weight-cost').textContent,'30%');assert.equal($('summary-weight-latency').textContent,'30%');
 $('weight-latency').value='60';change('weight-latency');assert.match($('summary-weight-latency').textContent,/46.15%/);assert.equal($('summary-weight-latency').textContent,$('weight-latency-value').textContent);
-await $('welcome-tour').click();assert.equal($('tour-dialog').open,true);assert.equal($('tour-dialog').modal,false);assert.equal($('budget').value,'40');assert.match($('tour-copy').textContent,/50,000/);
-$('budget').value='42';change('budget');assert.equal($('tour-dialog').open,true);assert.match($('live-update-status').textContent,/\$42/);
-await $('tour-try').click();assert.equal($('inputTokens').value,'15000000');assert.equal($('scenario').value,'support50k');assert.equal($('tour-dialog').open,true);assert.match($('tour-title').textContent,/practice models/);await $('tour-skip').click();assert.equal($('tour-dialog').open,false);
+await $('welcome-tour').click();assert.equal($('tour-dialog').hidden,false);assert.equal($('tour-dialog').tagName,'DIV');assert.equal($('budget').value,'40');assert.match($('tour-copy').textContent,/50,000/);
+$('budget').value='42';change('budget');assert.equal($('tour-dialog').hidden,false);assert.match($('live-update-status').textContent,/\$42/);
+await $('tour-try').click();assert.equal($('inputTokens').value,'15000000');assert.equal($('scenario').value,'support50k');assert.equal($('tour-dialog').hidden,false);assert.match($('tour-title').textContent,/practice models/);await $('tour-skip').click();assert.equal($('tour-dialog').hidden,true);
 $('scenario').value='support50k';$('scenario').dispatchEvent({type:'change'});assert.equal($('avgRespTokens').value,'100');
 console.log('PASS (DOM double): V11.5 exact single-fit suggestion, no silent limit changes, candidate weighted scores, all-three priority summary, preset and opt-in non-modal tour.');
