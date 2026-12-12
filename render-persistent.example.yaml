@@ -27,3 +27,5 @@ services:
         value: /var/data/constraint-data
       - key: PYTHON_VERSION
         value: 3.12.12
+      - key: SCHEDULER_ENABLED
+        value: "0"

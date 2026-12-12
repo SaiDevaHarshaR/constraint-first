@@ -1,4 +1,4 @@
-# Deploy and upgrade Constraint First V12
+# Deploy and upgrade Constraint First V13
 
 This release is ready for local verification and a small invited beta. These instructions do not mean a cloud deployment or live provider run has already been verified.
 
@@ -26,14 +26,14 @@ On macOS/Linux, use `python3 -m venv .venv`, then `.venv/bin/python -m pip insta
 3. Back up that original storage before switching code. From the existing installation, with its normal environment loaded:
 
    ```powershell
-   .\.venv\Scripts\python.exe backend\backup.py C:\ConstraintFirstBackups\before-v12
+   .\.venv\Scripts\python.exe backend\backup.py C:\ConstraintFirstBackups\before-v13
    ```
 
    Choose a new destination outside the repository. For a coordinated backup across databases, pause writes while it runs.
 4. Stop the previous server. Update application code and dependencies while preserving `backend/.env`, the original storage directory and existing databases. Do not replace private configuration with the blank example file.
 5. If the application folder changed, set `CONSTRAINT_STORAGE_DIR` to the original absolute storage path, or move a verified backup to a private destination with the service stopped. Copy the complete database set together. Keep secrets outside Git and public asset directories.
 6. Install the new pinned requirements and start `python run.py`. Additive tables are created on use; existing accounts and datasets are retained. Legacy local datasets remain assigned to the local owner and are not automatically exposed to new accounts.
-7. Confirm `/health` reports `version: "12.0"`. Check your own datasets and a saved workspace before resuming work. Keep the pre-upgrade backup until the upgrade is accepted; do not roll older code against newer private data without a restore plan.
+7. Confirm `/health` reports `version: "13.0"`. Check your own datasets and a saved workspace before resuming work. Keep the pre-upgrade backup until the upgrade is accepted; do not roll older code against newer private data without a restore plan.
 
 ## 3. Enable optional local accounts
 
@@ -59,7 +59,7 @@ Both supplied Blueprint examples already set:
   value: multi
 ```
 
-In the existing service's **Environment** page, check `ACCOUNT_MODE` is `multi`, then **Save and deploy**. Retain the matching entry in the Blueprint. Push the reviewed V12 changes to the service's existing connected branch; do not create a second service or replace unrelated Blueprint configuration just to change this variable. Render's environment instructions describe the save/deploy options: [Environment variables](https://render.com/docs/configure-environment-variables).
+In the existing service's **Environment** page, check `ACCOUNT_MODE` is `multi`, then **Save and deploy**. Retain the matching entry in the Blueprint. Push the reviewed V13 changes to the service's existing connected branch; do not create a second service or replace unrelated Blueprint configuration just to change this variable. Render's environment instructions describe the save/deploy options: [Environment variables](https://render.com/docs/configure-environment-variables).
 
 Current service commands are:
 
@@ -91,6 +91,8 @@ No OpenRouter key is needed for the calculator/catalog. Omit the optional key en
 | `DAILY_CALL_LIMIT` | Global UTC daily provider-call limit; default 40, configuration range 1–1000. Failed attempts count. |
 | `GUEST_LIVE_ENABLED` | Optional bounded anonymous generation; off unless set to `1`. |
 | `PROVIDER_KEY_ENCRYPTION_KEY` | Optional Fernet secret required before users can save encrypted personal keys. |
+| `OPENROUTER_METADATA_KEY` | Optional server-only metadata credential if the provider endpoint-evidence API requires one; never used for inference. |
+| `SCHEDULER_ENABLED` | Defaults to `0`. Set to `1` to permit the durable worker to execute individually enabled schedules. |
 | `WORKSPACE_ORIGIN` | Exact HTTPS origin for hosting outside Render; Render's `RENDER_EXTERNAL_URL` is used when available. No trailing path. |
 | `PORT` | Defaults to 8000; Render supplies its port. |
 | `FORWARDED_ALLOW_IPS` | Trusted reverse-proxy addresses; default `127.0.0.1`. Do not trust arbitrary forwarded headers. |
@@ -151,6 +153,33 @@ python -m unittest discover -p 'test_*.py'
 Pop-Location
 ```
 
-On the actual hosted HTTPS URL, verify health version 12.0, guest entry, asset loading, sign-in, two-account isolation, team permissions and storage surviving a controlled restart. Exercise live calls separately only with an intended key and budget. A passing offline suite does not establish provider availability or production uptime.
+On the actual hosted HTTPS URL, verify health version 13.0, guest entry, asset loading, sign-in, two-account isolation, team permissions and storage surviving a controlled restart. Exercise live calls separately only with an intended key and budget. A passing offline suite does not establish provider availability or production uptime.
 
 Keep this beta to one application instance on durable storage. It does not provide a distributed worker queue, account recovery/email verification, managed KMS, regulated signatures, production capacity guarantees or an independent security/accessibility certification. Spend alerts cover reported usage observed by this app, not every provider charge. Large archives can exceed server save limits and should remain local exports.
+
+
+## V13 monitoring and service publication
+
+1. Use durable storage and exactly one application process. Keep `ACCOUNT_MODE=multi` for hosted guests plus private records.
+2. In Decisions → Services & approvals, select a team and service owner. Bind a team decision and completed benchmark with the same catalog pins. A distinct reviewer approves the exact decision and policy. Activate only after the displayed gates pass.
+3. Your application pulls `/integration/policies` with a scoped token. Enforce `gates.valid`, route shares and fallback rules in that application. Publication itself does not switch traffic.
+4. Create monitoring rules and paused schedules in Decisions → Monitoring & alerts. Set `SCHEDULER_ENABLED=1` in the host environment and restart; then explicitly enable the schedules you want. The default is off. Use Run once to check one saved schedule and inspect its run history.
+5. Integration tokens use `CONSTRAINT_API_TOKEN` in the adapter environment. Store them as secrets, not command-line arguments. They are shown once, hash-stored, scoped, revocable and expire.
+6. `OPENROUTER_METADATA_KEY` is optional if the provider endpoints metadata API rejects anonymous retrieval. It is used only for fixed metadata URLs, never for inference and never returned to clients. Inference keys are configured separately.
+
+The free Render trial cannot keep an always-running SQLite scheduler: its instance sleeps and its filesystem is ephemeral. Use a paid instance with persistent disk for durable team records and recurring checks, or run locally on a continuously available machine with backups. These limits were checked against [Render free instances](https://render.com/docs/free) and [persistent disks](https://render.com/docs/disks) on 12 December 2026. Review current charges on Render before enabling a paid plan.
+
+Private storage includes account/job/research/catalog databases. Backups contain private records; protect them and retain the matching key-encryption secret separately. Restart recovery preserves stored schedules and coalesces missed intervals. It does not replay a burst of every missed benchmark.
+
+Only a benchmark schedule's creator can enable or manually run its provider calls, using that creator's private dataset, key and quota. A team owner can pause that schedule. Metadata-only schedules can also be run by the team owner. Switching an existing local installation to `ACCOUNT_MODE=multi` disables legacy `local` schedules and integration tokens; recreate them under the intended authenticated account instead of transferring private credentials implicitly.
+
+### Final V13 checks on your chosen host
+
+- Confirm `/health` is 13.0, guest entry works, private routes remain protected and nested engine worker assets load.
+- Confirm the exact source/date/hash for a live catalog and provider route observation; test stale/error behavior.
+- Use two invited accounts to approve and activate a team service policy, then revoke a reviewer and confirm validity changes.
+- Exercise a low-quota free probe with your intended provider key, then inspect real failure/usage results.
+- Enable one metadata schedule, restart the process, and inspect preserved history/next-run state.
+- Test token scope, expiration/revocation, observation idempotency and the policy consumer's behavior when gates become invalid.
+
+No remote host was deployed or billed while preparing this release. Browser fixtures and native worker interaction timing still need to run where a browser is available.

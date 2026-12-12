@@ -1,14 +1,14 @@
-# Constraint First V12 — Auditable decisions
+# Constraint First V13 — Evidence to operation
 
-**Release:** 12 December 2026 · HTML/CSS/JavaScript + FastAPI + SQLite.
+**12 December 2026 · HTML/CSS/JavaScript + FastAPI + SQLite · no frontend build step**
 
-Choose an AI model from your budget, workload, quality evidence, response limit, context needs and open-weights preference. Hard constraints filter first; weighted preferences rank eligible candidates. Decisions preserve the evidence behind the result.
+Select models from real workload constraints, attach source-backed evidence, validate on your own tasks, preserve a reproducible decision, and publish a reviewed policy for your application to consume.
 
-No frontend build step, hosted LLM subscription or account is required for the calculator. Local calculation and imported-answer review cost **$0 in application/API fees**. This is a single-instance beta with explicit evidence and operating limits. Native browser rendering, real provider inference and deployment were not verified here. See [ACCEPTANCE.md](ACCEPTANCE.md) and [VERIFICATION.md](VERIFICATION.md).
+This release adds working workflows across all eight categories in the latest audit. It does not invent quality scores for a whole catalog, remove identity from independent approvals, or describe unfinished deployment checks as production certification. See [ACCEPTANCE.md](ACCEPTANCE.md) for the item-by-item implementation and boundaries.
 
-## Start on Windows
+## Run locally — no hosting or inference fee required
 
-Extract into a new folder. Open PowerShell there:
+Extract this release into a new folder. In PowerShell:
 
 ```powershell
 python -m venv .venv
@@ -17,72 +17,85 @@ Copy-Item backend\.env.example backend\.env
 .\.venv\Scripts\python.exe run.py
 ```
 
-Open **http://127.0.0.1:8000/**. Python serves the UI and API together. Python 3.12 is the tested configuration; Node is only needed for JavaScript development tests.
+Open **http://127.0.0.1:8000/**. Use Python 3.12. The same process serves the frontend and API; stop the old separate port-5500 server. Leave API keys empty to use the calculator, import supplied evidence, evaluate existing answers and export decisions. Public catalog discovery requests metadata, not inference.
 
-The default local mode needs no login. Leave provider keys empty for calculation, public catalog browsing, decision exports and local review of existing answers. Catalog discovery fetches metadata; it does not run inference. Stop older servers on port 8000 and use `run.py` instead of the old separate frontend server on port 5500.
+Local calculations and imported-answer review incur **$0 application/API fees**. No domain, subscription, JavaScript framework migration or paid model call is needed to exercise those paths.
 
-## Upgrade an existing installation
+## Upgrade safely
 
-1. Stop the application and back up the **existing private storage directory** and environment configuration. Retain the provider-key encryption secret separately if configured.
-2. Replace source files, preserving `backend/.env`, hosting settings, the private storage path and all databases. Never upload those private files to Git.
-3. Install the updated `backend/requirements.txt` and restart `run.py`.
-4. Verify `/health` reports **12.0** and hard-refresh the page.
+Back up your existing private storage and environment configuration. Replace the source, preserve your existing `backend/.env`, `CONSTRAINT_STORAGE_DIR`, databases and provider-key encryption secret, reinstall requirements, and restart. **Do not overwrite an existing environment file with the empty example.**
 
-New storage tables are created by the application. Existing browser workspace keys are retained. Old fictional examples do not become verified evidence. See [DEPLOYMENT.md](DEPLOYMENT.md) for Render, accounts and recovery.
+`/health` should report **13.0**; hard-refresh the page after updating. New tables are created without replacing the existing databases. Existing browser workspaces remain usable. V12 decision artifacts have a bundled frozen verifier and are reproduced with their original engine rather than silently re-scored as V13.
 
-## Where everything is
+## What changed in V13
 
-| View | Workflow |
+| Area | Implemented workflow |
 |---|---|
-| **Select** | Workload and hard limits; recommendation, score components, missing evidence, sensitivity, uncertainty and routing plans. |
-| **Compare** | Search/import public listings or cards, compare up to six candidates, edit evidence, inspect price/card history. |
-| **Playground** | Explicit live prompts, progress, readable responses, individual failures, timings and usage. Guest live trials depend on host configuration. |
-| **Evaluations** | Version golden sets, import actual outputs, exact/human grading, fixed judges and paired statistics. |
-| **Decisions** | Full evidence snapshots, locked links, memos, team comments/approvals and observed monitoring. |
+| **Evidence** | Central evidence dialog, exact model IDs, per-provider prices and native reported performance percentiles, observation time/hash, explicit tier/region unknowns, and a small historical publisher benchmark pack with one-click attachment. |
+| **Workload realism** | Visible cache-read, batch, retry, peak QPS and concurrency controls. Optional ownership costs, regional/FX profiles, empirical P50/P95 and explicitly accepted queue modeling remain separate from assumptions. |
+| **Multiple quality requirements** | Choose one ranking axis and enforce additional named quality minima simultaneously. Reasoning, coding, instruction-following, safety and custom dimensions keep distinct scales. |
+| **Validation** | Select/Decision → exact-model validation, dataset staging, an always-available supplied-output path, focused review/apply evidence, bounded free-endpoint load probes and explicit measurement scope. |
+| **Statistical review** | Completion counts, Wilson/seeded bootstrap intervals, paired comparisons, exact significance tests where appropriate, multi-judge disagreement, human agreement/calibration, and imported-output methodology labels. |
+| **Scenarios and routing** | Independently editable A/B constraint sets with a shared evidence set; exhaustive two-model allocation search on a declared grid for two workload classes, explicit fallback, alternatives and full evidence export. Manual split inspection is retained. |
+| **Teams and services** | Immutable records, independent decision/policy approval, service ownership and transfer, completed-run binding, current model pins, review gates and versioned approved pull policies. |
+| **Monitoring and integration** | Durable schedules, leases/restart recovery, threshold rules, acknowledged alert inbox, scoped expiring tokens, Prometheus metrics, observation ingestion and a runnable integration adapter. |
+| **Scale and interface** | Essential/Advanced modes, four-step workflow, paginated model discovery, worker-based large-set analysis with stale-job cancellation, responsive forms and keyboard-accessible controls. |
 
-Help contains the optional spotlight tour. A fresh workspace starts empty. **Load example models** is an explicit arithmetic-practice action: Atlas, Nova, Arc and Sage are invented and labeled accordingly.
+## First real decision
 
-## Your first real decision
+1. **Import.** Open Compare and load the live public catalog. Search by provider or exact model ID. No fixed count or generated model names are shipped as the real catalog.
+2. **Attach evidence.** Select → Resolve evidence gaps. Review source, observation date and identity. If a bundled published benchmark matches the exact checkpoint, choose its metric explicitly. Otherwise supply a measured score/source or use your dataset. Unknown values remain unknown.
+3. **Define traffic.** Enter monthly volume and hard limits. Set cache/batch/retry shares only where they describe your workload; applicable missing rates prevent a false cost estimate.
+4. **Validate.** Choose “Validate on selected golden set” or “Validate this exact recommendation.” The model and decision linkage are staged; an explicit Run starts provider calls. Guests can import actual outputs and grade locally. Host-enabled guest trials have visible limits.
+5. **Measure latency.** Evidence → Measure response times stages the fixed endpoint in Playground. Run or import a probe, inspect every attempt and accept its exact workload scope. P50/P95 remain unknown outside that scope.
+6. **Decide.** Capture the current decision. Download JSON/Markdown/CSV or share a hash-verified locked link. For server collaboration, select an authenticated team scope.
+7. **Operate.** Decisions → Services & approvals binds a team decision and completed benchmark to a service policy. A separate eligible reviewer must approve; activation publishes a pull configuration. Your application must consume it and enforce routing.
 
-1. Choose **Browse real models**, then add a provider listing. Prices/context have source and observation metadata; quality and speed may remain unknown.
-2. Choose **Add evidence**. Supply a measured score on a named evaluation scale, or identify it as an estimate. Add its source, method, date and conditions. Leave unsupported numbers blank.
-3. Create a representative golden set in **Evaluations**. Guests can paste/import actual outputs and review locally; configured accounts can run bounded live benchmarks.
-4. Review measurements before applying them. End-to-end timing can be accepted for a recorded workload; wall-time throughput is never disguised as decode speed.
-5. Adjust limits/preferences. Inspect **Score & evidence**, then **Decisions → Capture current decision**. Export the full JSON or share a locked snapshot.
+Atlas, Nova, Arc and Sage remain explicit **fictional practice models**. They are not benchmarked models, cannot gain real provenance by editing a number, and do not mix into the real recommendation pool.
 
-Missing required metrics, incompatible quality scales, unknown applicable pricing tiers and known expired availability prevent ranking. The UI explains which evidence or constraints need attention.
+## Evidence boundaries that matter
 
-## Main V12 additions
+The public benchmark pack contains named historical results for four checkpoint families from the [Qwen Team report published 19 September 2024](https://qwenlm.github.io/blog/qwen2.5-llm/). The app distinguishes publication/check dates from an unknown evaluation timestamp. It does not claim independent replication, hosted endpoint equivalence, sample size or confidence bounds that the report does not supply. It does not claim that these older checkpoints are currently offered by a provider.
 
-- **Evidence:** exact upstream names/IDs, source URLs, observation times, hashes, versions/history, raw conditional pricing, editable quality dimensions and measured workload scope.
-- **Pricing:** cache/batch/retry assumptions, tool/input overhead, request fees, discounts, volume scaling, fixed ownership costs, fine-tuning amortization and explicit regional/FX profiles. Non-USD scalar rates cannot silently enter a USD budget comparison.
-- **Selection:** exact component scores, sensitivity, objective ablation, efficient Pareto analysis, dominance explanations, supplied intervals, labeled compromise heuristic, structured constraint gaps, saved A/B scenarios and volume curves.
-- **Evaluation:** versioned datasets/run archives, imported-answer guest review, optional bounded guest live calls, benchmark handoff, fixed judges, human review, calibration, agreement, bootstrap/Wilson intervals and paired exact tests.
-- **Decision closure:** complete JSON/Markdown artifacts, verified locked links, team roles, immutable revisions, comments, independent approvals and audit events.
-- **Operations:** encrypted personal OpenRouter keys, observed-spend alerts, monitoring ingestion/reports, explicit scheduling CLI, Promptfoo/JSONL exports and disabled routing policy exports.
-- **Interaction:** keyboard chart selection, brushing, 3D orbit controls, responsive review panels, progress indicators and reduced-motion support.
+OpenRouter endpoint observations keep each route's prices, quantization, identity, TTFT percentiles and whole-response throughput together. **Whole-response TPS includes first-token delay; it is not decode speed.** Published P90/P99 are not converted into a fabricated P95. Provider aggregate latency does not establish your workload's end-to-end response distribution. See [the official latency guide](https://github.com/OpenRouterTeam/docs/blob/main/guides/best-practices/latency-and-performance.mdx).
 
-## Two corrections to the math audit
+The ranking formula is `100 × [wQ × Q/100 + wC × (1 − cost/budget) + wL × (1 − latency/limit)]`. It is not candidate-pool min/max normalization. Hard constraints filter first. Changing a soft weight cannot rescue a failed hard limit.
 
-The score is **not candidate-pool normalized**. It uses `quality/100`, `1 − cost/budget`, and `1 − latency/limit`, multiplied by normalized weights. Another candidate can change rank, but not an existing candidate's numerical score by itself.
+## Accounts, guest mode and data
 
-The support example changes average response length from **200 to 100 tokens**. That reduces estimated response time. Monthly output volume alone does not determine one answer's duration.
+Guest calculations, imported outputs, local datasets, human labels and portable decisions stay in the browser. They are usable without a cloud account but are not independently attributed team approvals. Clearing browser storage removes local-only work.
 
-Read [METHODOLOGY.md](METHODOLOGY.md), also available at `/methodology.html`. A fictional score has no measured confidence interval. A public benchmark claim is not automatically task accuracy.
+Set `ACCOUNT_MODE=multi` for optional guest access plus hosted invited accounts. Authenticated private/team records are stored in SQLite under `CONSTRAINT_STORAGE_DIR`. Team membership and roles are checked server-side. Authors cannot approve themselves; revoked members cannot retain policy publication or token access.
 
-## Accounts, privacy and storage
+Personal OpenRouter keys are stored encrypted only when the operator has configured `PROVIDER_KEY_ENCRYPTION_KEY`. Secrets are not returned to the browser or included in decision exports. Scoped integration tokens are shown once and stored as hashes. Freeform notes should still be reviewed before sharing.
 
-Set `ACCOUNT_MODE=multi` for optional guest access plus private hosted accounts. Create invitations using `backend/manage_accounts.py` or the deployment bootstrap setting in [DEPLOYMENT.md](DEPLOYMENT.md).
+Live prompts and judge material go through OpenRouter to the selected upstream provider. No claim of regional residency is inferred. All built-in inference is bounded and free-endpoint-only; free availability is not guaranteed.
 
-Guest drafts/reviews stay in the browser. Private saves, datasets, runs, reviews and decisions use the configured server SQLite directory. Clearing browser data removes local-only work. Anyone receiving a portable decision link can read its evidence; review freeform notes before sharing.
+Anonymous live trials remain off by default. `GUEST_LIVE_ENABLED=1` plus a server key enables the bounded trial path. Its quotas and limits appear before running. The full private benchmark/archive APIs remain authenticated. Importing existing outputs provides a non-inference guest path.
 
-Live prompts, judge references and responses pass through OpenRouter and the selected upstream provider. Private benchmark archives can retain prompts/answers. Personal keys are encrypted server-side only when `PROVIDER_KEY_ENCRYPTION_KEY` is configured; keys are not placed in browser storage or returned by the key-status endpoint.
+## Continuous monitoring
 
-Anonymous live generation is **off by default**. An operator may enable `GUEST_LIVE_ENABLED=1` with a server key. Its limits are two confirmed free models/run, 1,500 prompt characters, 512 output tokens, three calls/network/day and ten guest calls globally/day. Private live benchmark jobs remain authenticated. Failed provider calls count toward quotas.
+Create rules and paused schedules in Decisions → Monitoring & alerts. Enable a schedule explicitly. For background execution, the host must also set:
 
-All built-in live calls remain free-only and bounded. Spend reports distinguish known usage from unknown-cost attempts; they are not a provider billing reconciliation or financial cap. Optional sandbox billing is not a live payments implementation.
+```dotenv
+SCHEDULER_ENABLED=1
+```
 
-## Run checks
+Run one application process on durable storage. Metadata schedules use fixed provider URLs. Benchmark schedules validate dataset/version and free-call limits. Stored runs, leases, next-run times, failures and acknowledgements survive restart; missed intervals are coalesced. Sleeping or stopped hosting does not execute schedules. Alerts appear in the app; no external email/chat messages are sent.
+
+## Integration example
+
+Create an appropriately scoped token in Decisions → Integrations. Put it in `CONSTRAINT_API_TOKEN` in your environment, not in source code.
+
+```powershell
+python backend\integration_adapter.py --base-url https://YOUR-HOST policies --output approved-policy.json
+python backend\integration_adapter.py --base-url https://YOUR-HOST metrics
+python backend\integration_adapter.py --base-url https://YOUR-HOST ingest --file observations.json
+```
+
+The adapter verifies that published policy gates are valid before replacing its output. It does not change your production traffic. See [backend/V13-API.md](backend/V13-API.md) for all contracts, ownership and failure behavior. Promptfoo/lm-eval imports and existing exports provide evaluation interoperability; arbitrary provider secrets/configuration are not imported.
+
+## Run the checks
 
 ```powershell
 npm test
@@ -94,29 +107,22 @@ python -m unittest discover -p 'test_*.py'
 cd ..
 ```
 
-For native browser checks where Chromium installation is permitted:
+Browser-enabled CI/manual environments can run the included native Playwright fixtures and worker-interaction benchmark. This environment did **not** have usable Chromium, and the standard download failed. DOM-fixture checks do not prove visual overlap, contrast, mobile touch or screen-reader compatibility.
 
-```powershell
-python -m pip install playwright
-python -m playwright install chromium
-python tests/browser_v12_offline.py
-python tests/browser_v12_lab.py
-```
+Read [VERIFICATION.md](VERIFICATION.md) for actual results and [PERFORMANCE.md](PERFORMANCE.md) for full pipeline timings. The worst-case heavy computation exceeds 100 ms; it is moved off the interaction thread. No universal device-independent 100 ms SLA is claimed.
 
-GitHub Actions runs the V12 suites. DOM-double tests verify behavior, not rendered layout/contrast. Engine timings exclude rendering, API traffic and inference. See [PERFORMANCE.md](PERFORMANCE.md) and [VERIFICATION.md](VERIFICATION.md).
+## Hosting
 
-## Hosting and release limits
+The free Render blueprint is suitable for disposable trials. Render documents sleeping instances and ephemeral local files; it cannot provide dependable SQLite team history or continuous schedules without durable, awake hosting. Use the persistent example for real team use after reviewing current hosting charges. See [DEPLOYMENT.md](DEPLOYMENT.md) and [Render's free-service limits](https://render.com/docs/free).
 
-Local use has no hosting/domain fee and needs no inference. The free-host blueprint is for disposable trials. Real team persistence needs durable storage and backups; review current host charges before selecting the persistent example.
+This package does not deploy itself or create hosting accounts. The remaining release gates are native-browser checks, the actual HTTPS/durable-storage deployment and a small operator-authorized live provider check.
 
-This release does not deploy itself, purchase services, install a schedule, enable anonymous inference or switch production traffic. Routed quality remains unknown until the actual policy is evaluated. Provider-specific feature-flag/observability adapters and multi-instance infrastructure require a selected integration target. Hashes are integrity checks, not regulated digital signatures.
+## Documentation
 
-## Documents
-
-- [ACCEPTANCE.md](ACCEPTANCE.md): every audit item, implementation and boundaries.
-- [METHODOLOGY.md](METHODOLOGY.md): formulas, statistical methods and interpretation.
-- [DEPLOYMENT.md](DEPLOYMENT.md): startup, Render, account mode, keys and backups.
-- [PERFORMANCE.md](PERFORMANCE.md): measured engine results and scope.
-- [VERIFICATION.md](VERIFICATION.md): actual checks and outstanding environment gates.
-- [backend/RESEARCH-API.md](backend/RESEARCH-API.md): API contracts and limits.
+- [START-HERE.md](START-HERE.md): shortest upgrade and first-run path.
+- [ACCEPTANCE.md](ACCEPTANCE.md): every item in the latest audit, implementation and limits.
+- [METHODOLOGY.md](METHODOLOGY.md), also `/methodology.html`: formulas, source standards and statistical interpretation.
+- [DEPLOYMENT.md](DEPLOYMENT.md): startup, Render variables, authentication, persistence and backups.
+- [VERIFICATION.md](VERIFICATION.md), [PERFORMANCE.md](PERFORMANCE.md): actual checks and measurement scope.
+- [backend/V13-API.md](backend/V13-API.md), [engine/API.md](engine/API.md): new API and engine contracts.
 - [CHANGELOG.md](CHANGELOG.md): release history.

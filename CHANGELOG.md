@@ -1,3 +1,20 @@
+# Release notes
+
+## V13 — 12 December 2026
+
+- New evidence workspace: exact provider observations, native performance percentiles, source/time/hash, explicit tier uncertainty and four-checkpoint historical benchmark attachment.
+- Visible cache/batch/retry/load controls; multiple simultaneous named quality requirements; empirical P50/P95 at exact recorded load; optional explicit service-only M/M/c mean scenario.
+- Exact recommendation/decision validation handoff, supplied-output guest path, focused evidence application, bounded load probes and external evaluation imports.
+- Editable side-by-side scenarios, exhaustive bounded two-class routing optimization, alternatives, scope disclosure, frozen export and retained manual split analysis.
+- Background analysis workers with stale-job termination and pending-state recommendation suspension; progressive catalog rendering.
+- Team-owned services, ownership transfer, immutable policy revisions, independent review and activation gates with frozen evidence and grade revisions.
+- Durable monitoring schedules, leases/restart recovery, threshold rules, alert acknowledgements, scoped expiring integration tokens, Prometheus and adapter CLI.
+- Essential/Advanced workflow, four-step guidance, separate decision/operations tabs, responsive/accessibility extensions.
+- Frozen V12 artifact verifier retained; V13 snapshots record dimensional checks, measured samples, failure categories and queue assumptions.
+- Actual verification and external browser/provider/deployment gates are separately documented.
+
+---
+
 # Changelog
 
 ## 12.0.0 — Auditable decisions beta

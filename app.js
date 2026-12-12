@@ -1,13 +1,19 @@
 import { runCalculator, validateModel, DEFAULT_WEIGHTS, COST_DEFAULTS, REALISM_DEFAULTS, rowQuality, modelQuality, sensitivityCosts, calculateCost, validateWeights } from './engine/index.js';
+import { empiricalLatencyStatus } from './engine/latency.js';
+import { EngineClient } from './engine/client.js';
+import { mountWorkbench } from './assets/workbench.js';
+import { mountOperationsUI } from './assets/operations-ui.js';
+import { publisherMatch } from './data/publisher-evidence.js';
+import { benchmarkGradingMethod } from './assets/benchmark-provenance.js';
 import { createCalculator } from './engine/insights.js';
 import { createDecision, verifyDecision, decodeDecision, snapshotModel } from './assets/decision-artifact.js';
 import { mountResearchUI } from './assets/research-ui.js';
 import { mountReviewUI } from './assets/review-ui.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
-import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=12.0';
-import { TradeoffChart, constraintIssues } from './charts.js?v=12.0';
-import { mountOnboarding } from './assets/onboarding.js?v=12.0';
-import { initLab } from './lab.js?v=12.0';
+import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=13.0';
+import { TradeoffChart, constraintIssues } from './charts.js?v=13.0';
+import { mountOnboarding } from './assets/onboarding.js?v=13.0';
+import { initLab } from './lab.js?v=13.0';
 
 const $ = id => document.getElementById(id);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -31,7 +37,8 @@ if (!demoOptIn) models = models.filter(m=>!m.demo || isModifiedDemo(m,SAMPLE_MOD
 let shortlist = new Set(Array.isArray(saved?.shortlist) ? saved.shortlist.filter(id=>models.some(m=>m.id===id)) : []);
 let qualityHistory=Array.isArray(saved?.qualityHistory)?saved.qualityHistory.slice(-150):[];
 let candidatePage=0, scenarioRecords=Array.isArray(saved?.scenarioRecords)?saved.scenarioRecords.slice(0,12):[];
-let sharedLocked=false, sharedArtifact=null, lastCatalogMeta={}, researchTools=null, reviewTools=null, brushIds=null;
+let sharedLocked=false, sharedArtifact=null, lockedAnalysis=null, lastCatalogMeta={}, researchTools=null, reviewTools=null, workbenchTools=null, operationsTools=null, brushIds=null, engineDiagnostics=null;
+const asyncCalculator=new EngineClient();let analysisRevision=0,decisionImportRevision=0,workspaceSaveTimer=null,catalogVisible=75,catalogSignature='';
 const cachedCalculator=createCalculator();
 const ASSUMPTIONS={...COST_DEFAULTS,...REALISM_DEFAULTS};
 const activeModels=()=>models.some(m=>!m.demo)?models.filter(m=>!m.demo):models;
@@ -52,10 +59,11 @@ function qualityDescription(m) {
   if(m.demo)return 'Invented for arithmetic practice. No benchmark, measurement date, sample size or confidence interval exists.';
   const q=modelQuality(m,constraints), e=q.evidence||{};
   if(!finite(q.score))return 'Unknown '+q.dimension+' quality. Supply comparable evidence.';
-  return [QUALITY_KINDS[e.kind]||'User estimate (unverified)',e.scale||'Scale not supplied',e.source||'Source not supplied',e.method||'Method not supplied',e.date||'Date not supplied',finite(e.n)?`n=${e.n}`:'Sample size unknown',finite(e.ci_low)&&finite(e.ci_high)?`Interval ${number(e.ci_low)}–${number(e.ci_high)} (${e.ci_method||'method unknown'})`:'Interval not reported'].join(' · ');
+  return [QUALITY_KINDS[e.kind]||'User estimate (unverified)',e.scale||'Scale not supplied',e.source||'Source not supplied',e.method||'Method not supplied',e.date||'Measurement date not supplied',e.published_at?'Published '+e.published_at:'',e.checked_at?'Source checked '+e.checked_at:'',finite(e.n)?`n=${e.n}`:'Sample size unknown',finite(e.ci_low)&&finite(e.ci_high)?`Interval ${number(e.ci_low)}–${number(e.ci_high)} (${e.ci_method||'method unknown'})`:'Interval not reported'].join(' · ');
 }
 function latencyDescription(m){
   if(m.demo)return 'Invented TTFT and decode speed for arithmetic practice; not measured latency.';
+  if(m.latency_mode==='empirical_distribution'){const result=empiricalLatencyStatus(m,workload.avgResponseTokens,workload);return result.reason;}
   const e=m.latency_evidence||{},observed=m.latency_mode==='observed_workload';
   return [e.source||m.latency_source||'Source not supplied',e.date||'Date unknown',e.conditions||'Load/prompt/network conditions unknown',observed?`Observed mean ${seconds(e.mean_response_seconds)} · n=${e.n??'unknown'} · valid only for the recorded workload; no extrapolation`:'TTFT + average response tokens ÷ decode speed + declared additional overhead'].join(' · ');
 }
@@ -70,11 +78,11 @@ function evidenceCard(m){
   const records=qualityHistory.filter(r=>r.id===m.id).slice(-5).reverse();
   for(const [label,value] of [['Quality',qualityDescription(m)],['Price',priceDescription(m)],['Latency',latencyDescription(m)]]) {const el=node('div');el.append(node('strong',label),node('p',value,'field-hint'));wrap.append(el);}
   if(!m.demo){wrap.append(button('Observed price & card history',()=>showModelHistory(m),'text-button'));const source=m.pricing_source_url||(m.pricing_source==='OpenRouter public model API'?'https://openrouter.ai/api/v1/models':null);if(source){try{const url=new URL(source);if(['https:','http:'].includes(url.protocol)){const a=node('a','View pricing source ↗');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';wrap.append(a);}}catch{}}}
-  if(records.length){const h=node('div');h.append(node('strong','Local quality history'));for(const r of records)h.append(node('p',`${r.date}: ${number(r.before)} → ${number(r.after)} (${r.scale||'scale unspecified'})`,'field-hint'));wrap.append(h);}if(m.pricing_region)wrap.append(node('p','Pricing region: '+m.pricing_region,'field-hint'));if(m.model_version||m.catalog_version)wrap.append(node('p','Card version: '+(m.model_version||m.catalog_version),'field-hint'));if(m.provider_record_sha256||m.content_sha256)wrap.append(node('code',m.provider_record_sha256||m.content_sha256,'snapshot-hash'));if(m.governance){const g=node('details',undefined,'research-details');g.append(node('summary','Governance evidence'));for(const [k,v]of Object.entries(m.governance))g.append(node('p',k.replaceAll('_',' ')+': '+(v||'Unknown'),'field-hint'));wrap.append(g);}wrap.append(button('Edit evidence',()=>editModel(m),'text-button'));return wrap;
+  if(records.length){const h=node('div');h.append(node('strong','Local quality history'));for(const r of records)h.append(node('p',`${r.date}: ${number(r.before)} → ${number(r.after)} (${r.scale||'scale unspecified'})`,'field-hint'));wrap.append(h);}if(m.pricing_region)wrap.append(node('p','Pricing region: '+m.pricing_region,'field-hint'));if(m.model_version||m.catalog_version)wrap.append(node('p','Card version: '+(m.model_version||m.catalog_version),'field-hint'));if(m.provider_record_sha256||m.content_sha256)wrap.append(node('code',m.provider_record_sha256||m.content_sha256,'snapshot-hash'));if(m.governance){const g=node('details',undefined,'research-details');g.append(node('summary','Governance evidence'));for(const [k,v]of Object.entries(m.governance))g.append(node('p',k.replaceAll('_',' ')+': '+(v||'Unknown'),'field-hint'));wrap.append(g);}wrap.append(button('Attach or inspect evidence',()=>workbenchTools?.openEvidence(m),'text-button'));return wrap;
 }
 function decisionActions(row){const wrap=node('div',undefined,'research-actions decision-next');const id=row.model.id;
   wrap.append(button(shortlist.has(id)?'Remove from shortlist':'Add to shortlist',()=>{if(shortlist.has(id))shortlist.delete(id);else shortlist.add(id);saveWorkspace();renderCandidates();renderRecommendation();},'button secondary compact'),button('Export decision memo',exportMemo,'text-button'),button('Share full decision',shareScenario,'text-button'));
-  wrap.append(button('Save decision snapshot',()=>reviewTools?.capture(),'text-button'));if(!row.model.demo)wrap.append(button('Validate on selected golden set',async()=>{navigate('evaluations');await lab?.prepareBenchmark(row.model,{autoRun:true});},'button secondary compact'));if(researchTools)wrap.append(researchTools.scoreCard(row));
+  wrap.append(button('Save decision snapshot',()=>reviewTools?.capture(),'text-button'));if(!row.model.demo)wrap.append(button('Validate on selected golden set',()=>validateCandidate(row.model),'button secondary compact'));if(researchTools)wrap.append(researchTools.scoreCard(row));
   return wrap;
 }
 function snapshot(){return {constraints:{...constraints},workload:{...workload},weights:{...weights},priorityValues:readPriorityValues()};}
@@ -84,26 +92,31 @@ function setSharedLocked(locked){
   sharedLocked=locked;for(const e of $('calculator-form').querySelectorAll('input,select,button'))e.disabled=locked;
   for(const id of ['scenario','welcome-example','scenario-load','restore-demos','remove-demos','add-model','compare-add-model','catalog-import-matches','catalog-import-json'])$(id).disabled=locked;
   document.querySelectorAll('.relaxation-option button').forEach(b=>b.disabled=locked);const banner=$('shared-scenario-banner');if(banner)banner.hidden=!locked;
+  if(!locked){sharedArtifact=null;lockedAnalysis=null;workbenchTools?.writeExtras(constraints,workload);}
 }
-function researchState(){return {models:activeModels(),constraints,workload,weights,analysis,selectedId,priorities:readPriorityValues(),catalog:lastCatalogMeta,sharedLocked,guestMode,accountId};}
-async function importDecision(envelope){
-  const verified=await verifyDecision(envelope);const s=verified.snapshot;
-  sharedLocked=false;sharedArtifact=envelope;models=s.models.map(m=>JSON.parse(JSON.stringify(m)));demoOptIn=models.some(m=>m.demo);shortlist=new Set();comparison=new Set();inspectionActive=false;lastCatalogMeta=s.catalog||{};
+function researchState(){return {models:activeModels(),constraints,workload,weights,analysis,selectedId,priorities:readPriorityValues(),catalog:lastCatalogMeta,sharedLocked,lockedArtifact:sharedLocked?sharedArtifact:null,guestMode,accountId,diagnostics:engineDiagnostics,shortlist:[...shortlist]};}
+function patchEvidence(model){if(sharedLocked){toast('Unlock the snapshot to attach new evidence.');return false;}const errors=validateModel(model,{allowUnknown:true});if(errors.length){toast(errors.join(' '));return false;}const i=models.findIndex(m=>m.id===model.id);if(i<0){if(models.length>=5000){toast('Workspace limit reached.');return false;}models.push(model);}else models[i]=model;selectedId=model.id;inspectionActive=true;analyze();return true;}
+async function validateCandidate(model,context={}){if(!model||model.demo){toast('Choose a fixed real model before validation.');navigate('compare');return;}navigate('evaluations');await lab?.prepareValidation({model,evidence:snapshotModel(model),source:context.source||'select',start:false,...context});}
+
+async function importDecision(envelope,revision=++decisionImportRevision){
+  const verified=await verifyDecision(envelope);if(revision!==decisionImportRevision)return;const s=verified.snapshot;
+  sharedLocked=false;sharedArtifact={snapshot:s,sha256:verified.sha256};lockedAnalysis=verified.analysis;models=s.models.map(m=>JSON.parse(JSON.stringify(m)));demoOptIn=models.some(m=>m.demo);shortlist=new Set();comparison=new Set();inspectionActive=false;lastCatalogMeta=s.catalog||{};
   writeInputs(s.inputs.constraints,s.inputs.workload);writePriorityValues(s.inputs.priorities||Object.fromEntries(Object.entries(s.inputs.weights).map(([k,v])=>[k,v*100])));$('ranking-mode').value='custom';$('scenario').value='custom';
   setSharedLocked(true);analyze();navigate('select');const banner=$('shared-scenario-banner');if(banner)banner.firstChild.textContent='Locked decision · exact evidence · '+envelope.sha256.slice(0,12)+' · engine '+s.engine_version;
   toast('Snapshot hash and results verified. Live refresh cannot change this decision.');
 }
 async function readShared(){
-  if(location.hash.startsWith('#decision=')){try{await importDecision(await decodeDecision(location.hash.slice(10)));}catch(e){toast(e.message||'Invalid decision link.');}return;}
+  if(location.hash.startsWith('#decision=')){const revision=++decisionImportRevision;try{const envelope=await decodeDecision(location.hash.slice(10));if(revision===decisionImportRevision)await importDecision(envelope,revision);}catch(e){if(revision===decisionImportRevision)toast(e.message||'Invalid decision link.');}return;}
   if(!location.hash.startsWith('#shared='))return;
-  try{if(location.hash.length>18000)throw Error('Legacy link too large.');const raw=JSON.parse(decodeURIComponent(location.hash.slice(8)));if(!runCalculator([],raw.constraints,raw.workload,raw.weights).success)throw Error('invalid');const values=raw.priorityValues;if(!values||!PRIORITY_KEYS.every(k=>finite(values[k])&&values[k]>=0&&values[k]<=100)||!validateWeights(normalizePriorities(values))||PRIORITY_KEYS.some(k=>Math.abs(normalizePriorities(values)[k]-raw.weights[k])>1e-9))throw Error('invalid weights');writeInputs(raw.constraints,raw.workload);writePriorityValues(values);$('ranking-mode').value='custom';$('scenario').value='custom';setSharedLocked(true);analyze();toast('Legacy inputs-only link. It does not contain the sender’s model evidence; export a full decision to reproduce a frontier.');}catch{toast('Invalid shared scenario link.');}
+  decisionImportRevision++;
+  try{if(location.hash.length>18000)throw Error('Legacy link too large.');const raw=JSON.parse(decodeURIComponent(location.hash.slice(8)));if(!runCalculator([],raw.constraints,raw.workload,raw.weights).success)throw Error('invalid');const values=raw.priorityValues;if(!values||!PRIORITY_KEYS.every(k=>finite(values[k])&&values[k]>=0&&values[k]<=100)||!validateWeights(normalizePriorities(values))||PRIORITY_KEYS.some(k=>Math.abs(normalizePriorities(values)[k]-raw.weights[k])>1e-9))throw Error('invalid weights');sharedLocked=false;sharedArtifact=null;lockedAnalysis=null;writeInputs(raw.constraints,raw.workload);writePriorityValues(values);$('ranking-mode').value='custom';$('scenario').value='custom';setSharedLocked(true);analyze();toast('Legacy inputs-only link. It does not contain the sender’s model evidence; export a full decision to reproduce a frontier.');}catch{toast('Invalid shared scenario link.');}
 }
 function matchingCatalog(q=$('model-search').value.trim().toLowerCase()){return (catalogFilter==='workspace'?models:allModels()).filter(m=>catalogFilter!=='free'||(!m.demo&&m.free_to_run===true&&m.executable===true)).filter(m=>`${m.name} ${m.provider||''} ${m.id}`.toLowerCase().includes(q));}
 function importListings(rows){if(sharedLocked){toast('Unlock the snapshot before importing models.');return 0;}let count=0;const ids=new Set(models.map(m=>m.id));for(const m of rows){if(models.length>=5000)break;if(!m||ids.has(m.id)||m.demo||validateModel(m,{allowUnknown:true}).length)continue;models.push({...m,demo:false});ids.add(m.id);count++;}inspectionActive=false;candidatePage=0;analyze();return count;}
 function applyColumnVisibility(){for(const input of document.querySelectorAll('[data-column]')){const i=Number(input.dataset.column);for(const tr of document.querySelectorAll('.candidates-table tr'))if(tr.children[i])tr.children[i].hidden=!input.checked;}}
 function renderSensitivity(){const host=$('sensitivity-output');host.replaceChildren();if(!analysis?.success)return;const rows=analysis.rankedModels.length?analysis.rankedModels.slice(0,6):analysis.evaluatedModels.filter(r=>finite(r.monthlyCost)).slice(0,6);const chosen=analysis.evaluatedModels.find(r=>r.model.id===selectedId&&finite(r.monthlyCost));if(chosen&&!rows.includes(chosen))rows.unshift(chosen);host.append(node('p','Costs at 80%, 100% and 120% of monthly tokens and requests; all other assumptions unchanged. Quality and speed are held constant.','field-hint'));if(!rows.length){host.append(node('p','Add valid prices to see sensitivity.'));return;}const grid=node('div',undefined,'table-scroll'),table=node('table',undefined,'research-table'),head=node('tr');for(const text of ['Candidate','−20%','Base','+20%'])head.append(node('th',text));table.append(head);for(const row of rows){const tr=node('tr');tr.append(node('th',row.model.name));for(const x of sensitivityCosts(row.model,workload)){const td=node('td',money(x.cost));if(finite(x.cost)&&x.cost>constraints.budget)td.className='research-over';tr.append(td);}table.append(tr);}grid.append(table);host.append(grid);
   const graphRows=rows.map(r=>({name:r.model.name,values:sensitivityCosts(r.model,workload,[.5,.8,1,1.2,1.5,2]).map(x=>x.cost)})).filter(r=>r.values.every(finite));if(graphRows.length){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 320 128');svg.setAttribute('role','img');svg.setAttribute('aria-label','Estimated monthly cost versus volume, from half to twice baseline; exact 80, 100 and 120 percent readings in table.');svg.classList.add('research-curve');const max=Math.max(1,constraints.budget,...graphRows.flatMap(r=>r.values));const xs=[.5,.8,1,1.2,1.5,2];const X=f=>28+(f-.5)/1.5*276,Y=v=>102-v/max*84;function add(tag,attrs,text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);if(text)e.textContent=text;svg.append(e);return e;}add('path',{d:'M28 12V102H304',fill:'none',stroke:'currentColor',opacity:'.35'});add('line',{x1:28,x2:304,y1:Y(constraints.budget),y2:Y(constraints.budget),stroke:'currentColor','stroke-dasharray':'4 4',opacity:'.6'});add('text',{x:29,y:Math.max(10,Y(constraints.budget)-4),fill:'currentColor','font-size':'9'},'Budget');const palette=['#1b8dd0','#d88d38','#a783e5','#279b82','#d16a85','#8d9ba8','#889c36'];const legend=node('div',undefined,'research-curve-legend');graphRows.forEach((r,i)=>{const c=palette[i%palette.length];add('polyline',{points:r.values.map((v,j)=>`${X(xs[j])},${Y(v)}`).join(' '),fill:'none',stroke:c,'stroke-width':'2'});const l=node('span',r.name);l.style.borderLeft=`3px solid ${c}`;legend.append(l);});for(const x of [.5,1,1.5,2])add('text',{x:X(x),y:116,'text-anchor':'middle',fill:'currentColor','font-size':'10'},`${x}×`);host.append(svg,legend);}
-  if(workload.peakQps>0){const row=chosen||rows[0];if(finite(row.estimatedLatency))host.append(node('p',`At ${number(workload.peakQps)} peak requests/s and ${seconds(row.estimatedLatency)} estimated service time, roughly ${number(workload.peakQps*row.estimatedLatency)} simultaneous in-flight requests would be implied (${row.model.name}; steady-state approximation). Concurrent users entered: ${number(workload.concurrentUsers)}. Not a provider throughput or SLA guarantee.`,'field-hint'));}
+  if(workload.peakQps>0&&(workload.latencyStatistic||'mean')==='mean'){const row=chosen||rows[0];if(finite(row.estimatedLatency))host.append(node('p',`At ${number(workload.peakQps)} peak requests/s and ${seconds(row.estimatedLatency)} estimated mean response time, roughly ${number(workload.peakQps*row.estimatedLatency)} simultaneous in-flight requests would be implied (${row.model.name}; steady-state approximation). Concurrent users entered: ${number(workload.concurrentUsers)}. Not a provider throughput or SLA guarantee.`,'field-hint'));}
 }
 function refreshScenarioSelects(){for(const id of ['scenario-left','scenario-right']){const el=$(id),old=el.value;el.replaceChildren(new Option('Choose saved scenario',''));for(const [i,r]of scenarioRecords.entries())el.append(new Option(r.name,String(i)));el.value=old;}}
 function scenarioFromSelect(id){const v=$(id).value;return v===''?null:scenarioRecords[Number(v)];}
@@ -138,7 +151,7 @@ function compareScenarios(){
 function readStorage(key) { try { return JSON.parse((accountId && key===STORAGE ? sessionStorage : localStorage).getItem(key)); } catch { return null; } }
 function readTextStorage(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function storeText(key, value) { try { (accountId && key===STORAGE ? sessionStorage : localStorage).setItem(key, value); return true; } catch { return false; } }
-function saveWorkspace() { if(sharedLocked)return; storeText(STORAGE, JSON.stringify({ models, comparison: [...comparison], selectedId, constraints, workload, priority: $('ranking-mode').value, priorityValues: readPriorityValues(), scenario: $('scenario').value, exampleApplied, demoOptIn, shortlist:[...shortlist], scenarioRecords, qualityHistory })); }
+function saveWorkspace() { if(sharedLocked)return;clearTimeout(workspaceSaveTimer);const save=()=>{if(sharedLocked)return;const ok=storeText(STORAGE, JSON.stringify({ models, comparison: [...comparison], selectedId, constraints, workload, priority: $('ranking-mode').value, priorityValues: readPriorityValues(), scenario: $('scenario').value, exampleApplied, demoOptIn, shortlist:[...shortlist], scenarioRecords, qualityHistory }));if(!ok)$('workspace-status').textContent='Browser storage full · export your work';};if(models.length>=300)workspaceSaveTimer=setTimeout(save,400);else save(); }
 function toast(message) { clearTimeout(toastTimer); $('toast').textContent = message; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5200); }
 function announceChange() { window.dispatchEvent(new CustomEvent('constraint:statechange', { detail: { valid: analysis?.success === true, models: models.length } })); }
 
@@ -155,7 +168,7 @@ function navigate(view, focus = false) {
   try { if(!sharedLocked)history.replaceState(null, '', '#' + view); } catch { /* File previews may have restricted history. */ }
   if (view === 'select') chart.update({ mode: chartMode });
   if (view === 'compare') { renderCompare(); if (lab && !catalog.length) loadCatalog(); }
-  if (view === 'playground') lab?.enterPlayground?.();if(view==='decisions')reviewTools?.onEnter();
+  if (view === 'playground') lab?.enterPlayground?.();if(view==='decisions'){operationsTools?.showRecords();reviewTools?.onEnter();operationsTools?.onEnter();}
   if (focus) { $('page-title').tabIndex = -1; $('page-title').focus({ preventScroll: true }); }
 }
 document.querySelectorAll('[data-view]').forEach(control => control.addEventListener('click', () => navigate(control.dataset.view)));
@@ -188,7 +201,7 @@ function setPriorityPreset(preset) { writePriorityValues(Object.fromEntries(PRIO
 function readInputs() {
   constraints = { budget: $('budget').valueAsNumber, minQuality: $('quality').valueAsNumber, maxLatency: $('maxLatency').valueAsNumber, requiredContext: $('requiredContext').valueAsNumber, requiresOpenWeights: $('requireOpenWeights').checked, qualityScale:$('quality-scale').value.trim(),qualityDimension:$('quality-dimension').value };
   workload = { inputTokens: $('inputTokens').valueAsNumber, outputTokens: $('outputTokens').valueAsNumber, avgResponseTokens: $('avgRespTokens').valueAsNumber, ...Object.fromEntries(Object.keys(ASSUMPTIONS).map(key=>[key,$('assume-'+key).value===''&&ASSUMPTIONS[key]===null?null:$('assume-'+key).valueAsNumber])) };
-  weights = normalizePriorities(readPriorityValues());if(sharedLocked&&sharedArtifact){constraints=structuredClone(sharedArtifact.snapshot.inputs.constraints);workload=structuredClone(sharedArtifact.snapshot.inputs.workload);weights={...sharedArtifact.snapshot.inputs.weights};}
+  const extra=workbenchTools?.readExtras();if(extra){Object.assign(constraints,extra.constraints);Object.assign(workload,extra.workload);}weights = normalizePriorities(readPriorityValues());if(sharedLocked&&sharedArtifact){constraints=structuredClone(sharedArtifact.snapshot.inputs.constraints);workload=structuredClone(sharedArtifact.snapshot.inputs.workload);weights={...sharedArtifact.snapshot.inputs.weights};}
   for (const key of PRIORITY_KEYS) { const percent = number(weights[key] * 100) + '%'; $('weight-' + key + '-value').textContent = percent; $('summary-weight-' + key).textContent = percent; $('summary-bar-' + key).style.setProperty('--weight', (weights[key] * 100) + '%'); $('weight-' + key).style.setProperty('--range-progress', $('weight-' + key).value + '%'); }
   $('mobile-constraint-summary').textContent = `${money(constraints.budget)} / mo · Q ≥ ${number(constraints.minQuality)} · ≤ ${seconds(constraints.maxLatency)}`;
   $('quality-value').replaceChildren(document.createTextNode(number(constraints.minQuality) + ' '), node('span', '/ 100'));
@@ -199,13 +212,15 @@ function writeInputs(c, w) {
   if(sharedLocked)return;
   restoring = true; inspectionActive = false;
   for (const [id, key] of Object.entries({ budget: 'budget', quality: 'minQuality', maxLatency: 'maxLatency', requiredContext: 'requiredContext' })) $(id).value = c[key];
-  $('requireOpenWeights').checked = c.requiresOpenWeights; $('quality-scale').value=c.qualityScale||'';$('quality-dimension').value=c.qualityDimension||'overall';
+  $('requireOpenWeights').checked = c.requiresOpenWeights; $('quality-scale').value=c.qualityScale||'';if(c.qualityDimension&&![...$('quality-dimension').options].some(o=>o.value===c.qualityDimension))$('quality-dimension').append(new Option(c.qualityDimension,c.qualityDimension));$('quality-dimension').value=c.qualityDimension||'overall';
   for(const key of Object.keys(ASSUMPTIONS)) $('assume-'+key).value=w[key]??ASSUMPTIONS[key];
   for (const [id, key] of Object.entries({ inputTokens: 'inputTokens', outputTokens: 'outputTokens', avgRespTokens: 'avgResponseTokens' })) $(id).value = w[key];
-  restoring = false;
+  workbenchTools?.writeExtras(c,w);restoring = false;
 }
-researchTools=mountResearchUI({getState:researchState,editModel,navigate,toast,download,applyWeights:next=>{if(sharedLocked)return toast('Unlock this snapshot to change priorities.');writePriorityValues(Object.fromEntries(Object.entries(next).map(([k,v])=>[k,v*100])));$('ranking-mode').value='custom';analyze();},applyGap:g=>{if(sharedLocked)return toast('Unlock this snapshot first.');if(!confirm('Apply the displayed constraint changes for '+g.name+'?'))return;const next={...constraints};for(const x of g.gaps)next[x.constraint]=x.required;writeInputs(next,workload);analyze();},applyObservedScope:scope=>{if(sharedLocked)return toast('Unlock this decision first.');writeInputs(constraints,{...workload,...scope,additionalNetworkMs:0,additionalQueueMs:0});$('scenario').value='custom';analyze();},onSaveDecision:()=>reviewTools?.capture(),onShare:shareScenario,onExportMemo:exportMemo});
-reviewTools=mountReviewUI({getState:researchState,getApiBase:()=>apiBase,navigate,toast,download,importDecision,accountId,guestMode});
+researchTools=mountResearchUI({getState:researchState,editModel,navigate,toast,download,applyWeights:next=>{if(sharedLocked)return toast('Unlock this snapshot to change priorities.');writePriorityValues(Object.fromEntries(Object.entries(next).map(([k,v])=>[k,v*100])));$('ranking-mode').value='custom';analyze();},applyGap:g=>{if(sharedLocked)return toast('Unlock this snapshot first.');if(!confirm('Apply the displayed constraint changes for '+g.name+'?'))return;const next={...constraints};for(const x of g.gaps){if(x.constraint.startsWith('qualityMinimums.')){const dim=x.constraint.slice('qualityMinimums.'.length);next.qualityMinimums={...next.qualityMinimums,[dim]:{...next.qualityMinimums?.[dim],min:x.required}};}else next[x.constraint]=x.required;}writeInputs(next,workload);analyze();},applyObservedScope:scope=>{if(sharedLocked)return toast('Unlock this decision first.');const {queueScenario,latencyProfileId,...base}=workload;writeInputs(constraints,{...base,...scope,additionalNetworkMs:0,additionalQueueMs:0,latencyStatistic:'mean'});$('scenario').value='custom';analyze();},onSaveDecision:()=>reviewTools?.capture(),onShare:shareScenario,onExportMemo:exportMemo,renderOptimizer:(host,state)=>workbenchTools?.renderOptimizer(host,state)});
+reviewTools=mountReviewUI({getState:researchState,getApiBase:()=>apiBase,navigate,toast,download,importDecision,accountId,guestMode,onValidate:validateCandidate});
+workbenchTools=mountWorkbench({getState:researchState,getApiBase:()=>apiBase,navigate,toast,download,editModel,patchModel:patchEvidence,onValidate:validateCandidate,onMeasure:model=>lab?.prepareMeasurement(model),showDiagnostics:pane=>researchTools.focusPane(pane),applyInputs:(c,w,nextWeights)=>{if(sharedLocked)return toast('Unlock the snapshot first.');writeInputs(c,w);if(nextWeights){writePriorityValues(Object.fromEntries(Object.entries(nextWeights).map(([k,v])=>[k,v*100])));$('ranking-mode').value='custom';}$('scenario').value='custom';analyze();},onChange:()=>{researchTools?.render();workbenchTools?.renderScenarios();}});
+operationsTools=mountOperationsUI({getApiBase:()=>apiBase,guestMode,navigate,toast});
 
 if (saved?.constraints && saved?.workload && runCalculator([], saved.constraints, saved.workload).success) {
   writeInputs(saved.constraints, saved.workload);
@@ -213,7 +228,7 @@ if (saved?.constraints && saved?.workload && runCalculator([], saved.constraints
   if (['support', 'support50k', 'coding', 'research', 'custom'].includes(saved.scenario)) $('scenario').value = saved.scenario;
 }
 // One synchronous calculation per actual input edit; chart draws the same snapshot on the next frame.
-function inputSignature() { return JSON.stringify([...['budget','quality','maxLatency','requiredContext','inputTokens','outputTokens','avgRespTokens','ranking-mode','quality-scale','quality-dimension',...Object.keys(ASSUMPTIONS).map(key=>'assume-'+key),...PRIORITY_KEYS.map(key=>'weight-'+key)].map(id=>$(id).value),$('requireOpenWeights').checked]); }
+function inputSignature() { return JSON.stringify([...['budget','quality','maxLatency','requiredContext','inputTokens','outputTokens','avgRespTokens','ranking-mode','quality-scale','quality-dimension',...Object.keys(ASSUMPTIONS).map(key=>'assume-'+key),...PRIORITY_KEYS.map(key=>'weight-'+key)].map(id=>$(id).value),$('requireOpenWeights').checked,workbenchTools?.readExtras()]); }
 function queueAnalysis(event) {
   // Number fields also emit change on blur. Do not destroy freshly rendered clickable results twice.
   if (sharedLocked || restoring || inputSignature() === lastInputSignature) return;
@@ -266,27 +281,24 @@ document.querySelectorAll('[data-mode]').forEach(control => {
 });
 
 function analyze() {
-  brushIds=null;readInputs(); lastInputSignature = inputSignature(); syncExampleCard();
-  updateDemoNotice();
-  const started=performance.now(); analysis = cachedCalculator(activeModels(), constraints, workload, weights); $('compare-count').textContent=String(comparison.size); const elapsed=performance.now()-started;
-  $('input-errors').hidden = analysis.success;
-  $('input-errors').textContent = analysis.success ? '' : analysis.errors.join('\n');
-  $('workspace-status').textContent = analysis.success ? 'Analysis updated · Live' : 'Check your inputs';
-  $('live-update-status').textContent = analysis.success ? `Up to date · ${money(constraints.budget)} budget` : 'Waiting for valid inputs';
-  $('live-update-status').dataset.state = analysis.success ? 'ready' : 'invalid';
-  if (!analysis.success) {
-    $('candidate-rows').replaceChildren(); $('candidate-empty').hidden = false; $('candidate-empty').textContent = 'Correct the highlighted inputs to update your results.'; $('candidate-count').textContent = 'Check inputs'; $('rejected-details').hidden = true; $('analysis-summary').textContent = 'Waiting for valid inputs';
-    chart.update({ evaluatedModels: [], paretoFrontier: [], constraints: {}, selectedId: null });
-    $('recommendation-content').replaceChildren(node('div', 'Correct your inputs to calculate a recommendation.', 'empty-state')); $('recommendation-note').textContent = 'No recommendation is available for invalid inputs.';
-    renderCompare(); announceChange(); return;
-  }
-  if (!inspectionActive || !selectedId || !analysis.evaluatedModels.some(r => r.model.id === selectedId)) selectedId = analysis.rankedModels[0]?.model.id || null;
-  chart.update({ evaluatedModels: analysis.evaluatedModels, paretoFrontier: analysis.paretoFrontier, constraints, selectedId, mode: chartMode });
-  renderCandidates(); renderRecommendation(); if(currentView==='compare')renderCompare(); renderSensitivity();researchTools?.render();
-  updateDemoNotice();
-  $('analysis-summary').textContent = analysis.qualifiedModels.length + ' fit · ' + analysis.paretoFrontier.length + ' Pareto options' + (analysis.unknownModels.length ? ' · ' + analysis.unknownModels.length + ' incomplete' : '') + ` · ${elapsed.toFixed(1)} ms engine`;
-  saveWorkspace(); announceChange();
+  const revision=++analysisRevision;brushIds=null;readInputs();lastInputSignature=inputSignature();syncExampleCard();updateDemoNotice();engineDiagnostics=null;
+  $('compare-count').textContent=String(comparison.size);
+  if(sharedLocked&&lockedAnalysis){asyncCalculator.cancel();commitAnalysis(lockedAnalysis,0);return;}
+  if(activeModels().length<300){asyncCalculator.cancel();const started=performance.now();commitAnalysis(cachedCalculator(activeModels(),constraints,workload,weights),performance.now()-started);return;}
+  analysis=null;$('workspace-status').textContent='Recalculating catalog…';$('live-update-status').textContent='Updating constraints and recommendations…';$('live-update-status').dataset.state='pending';
+  $('recommendation-content').replaceChildren(node('div','Recalculating against your current constraints…','engine-pending'));$('recommendation-note').textContent='The previous recommendation is suspended while this update runs.';$('candidate-rows').replaceChildren();$('candidate-count').textContent='Updating…';$('candidate-empty').hidden=true;$('rejected-details').hidden=true;$('analysis-summary').textContent='Calculating in a background worker';
+  chart.update({evaluatedModels:[],paretoFrontier:[],constraints,selectedId:null});researchTools?.render();if(currentView==='compare')renderCompare();workbenchTools?.render();announceChange();
+  asyncCalculator.analyze({models:activeModels(),constraints,workload,weights,diagnostics:true}).then(result=>{if(revision!==analysisRevision)return;engineDiagnostics=result.diagnostics;commitAnalysis(result.analysis,result.timing.computeMs,result.timing.execution);}).catch(error=>{if(revision!==analysisRevision||error.name==='AbortError')return;commitAnalysis({success:false,errors:[error.message||'Unable to calculate. Refresh and retry.']},0);});
 }
+function commitAnalysis(next,elapsed=0,execution='main thread'){
+  analysis=next;$('input-errors').hidden=analysis.success;$('input-errors').textContent=analysis.success?'':analysis.errors.join('\n');
+  $('workspace-status').textContent=analysis.success?'Analysis updated · Live':'Check your inputs';$('live-update-status').textContent=analysis.success?`Up to date · ${money(constraints.budget)} budget`:'Waiting for valid inputs';$('live-update-status').dataset.state=analysis.success?'ready':'invalid';
+  if(!analysis.success){$('candidate-rows').replaceChildren();$('candidate-empty').hidden=false;$('candidate-empty').textContent='Correct the highlighted inputs to update your results.';$('candidate-count').textContent='Check inputs';$('rejected-details').hidden=true;$('analysis-summary').textContent='Waiting for valid inputs';chart.update({evaluatedModels:[],paretoFrontier:[],constraints:{},selectedId:null});$('recommendation-content').replaceChildren(node('div','Correct your inputs to calculate a recommendation.','empty-state'));$('recommendation-note').textContent='No recommendation is available for invalid inputs.';renderCompare();researchTools?.render();workbenchTools?.render();announceChange();return;}
+  if(!inspectionActive||!selectedId||!analysis.evaluatedModels.some(r=>r.model.id===selectedId))selectedId=analysis.rankedModels[0]?.model.id||null;
+  chart.update({evaluatedModels:analysis.evaluatedModels,paretoFrontier:analysis.paretoFrontier,constraints,selectedId,mode:chartMode});renderCandidates();renderRecommendation();if(currentView==='compare')renderCompare();renderSensitivity();researchTools?.render();workbenchTools?.render();workbenchTools?.renderScenarios();updateDemoNotice();
+  $('analysis-summary').textContent=analysis.qualifiedModels.length+' fit · '+analysis.paretoFrontier.length+' Pareto options'+(analysis.unknownModels.length?' · '+analysis.unknownModels.length+' incomplete':'')+` · ${Number(elapsed||0).toFixed(1)} ms compute`+(execution!=='main thread'?' · '+execution:'');saveWorkspace();announceChange();
+}
+
 function fitTag(row) {
   const unknown = row.unknownFields.length > 0;
   const failed=row.failedConstraints.length>0; const tag = node('span', undefined, 'fit-tag' + (failed ? ' bad' : unknown ? ' unknown' : row.qualified ? '' : ' bad'));
@@ -319,7 +331,7 @@ function renderCandidates() {
     }
     tr.append(status);
     const score = node('td', row.qualified && finite(row.weightedScore) ? number(row.weightedScore * 100) : '—', 'candidate-score'); score.title = row.qualified ? `Rank #${(rankIndex.get(row.model.id)??-1)+1} · Weighted fit, not accuracy` : 'Not ranked: hard limits or required evidence not satisfied'; score.setAttribute('aria-label', row.qualified ? `Weighted fit ${score.textContent} out of 100` : 'Not ranked'); tr.append(score);
-    const action = node('td'), edit = button(row.unknownFields.length?'Add evidence':'⋯', event => { event.stopPropagation(); editModel(row.model); }, 'row-action'); edit.title = 'Edit evidence for ' + row.model.name; edit.setAttribute('aria-label', 'Edit ' + row.model.name); action.append(edit); tr.append(action); host.append(tr);
+    const action = node('td'), edit = button(row.unknownFields.length?'Add evidence':'⋯', event => { event.stopPropagation(); if(row.unknownFields.length)workbenchTools.openEvidence(row.model);else editModel(row.model); }, 'row-action'); edit.title = 'Edit evidence for ' + row.model.name; edit.setAttribute('aria-label', 'Edit ' + row.model.name); action.append(edit); tr.append(action); host.append(tr);
   }
   $('candidate-empty').hidden = rows.length > 0;
   if (!rows.length) $('candidate-empty').textContent = analysis.evaluatedModels.length ? 'No models match this table filter.' : 'Import real listings or add a model to begin. Unknown quality and speed will not be invented.';
@@ -338,7 +350,7 @@ function renderCandidates() {
     if (r.context > 0) reasons.append(node('li', `Context: ${number(row.model.context_window)} tokens, ${number(r.context)} below your requirement.`));
     if (r.openWeights) reasons.append(node('li', 'Open weights are required; this model is listed as closed.'));
     if(row.costBreakdown?.missing.length) reasons.append(node('li','Missing cost inputs: '+row.costBreakdown.missing.join(', ')));
-    item.append(reasons, button(row.unknownFields.length ? 'Add missing evidence ↗' : 'Edit model evidence ↗', () => editModel(row.model))); $('rejected-models').append(item);
+    item.append(reasons, button(row.unknownFields.length ? 'Add missing evidence ↗' : 'Edit model evidence ↗', () => workbenchTools.openEvidence(row.model))); $('rejected-models').append(item);
   }
   if(analysis.unqualifiedModels.length>50)$('rejected-models').append(node('p','Showing first 50. Use the candidate filters for all rows or export CSV.','field-hint'));
 }
@@ -357,7 +369,7 @@ function renderRecommendation() {
       if (options.length) {
         const choices = node('div', undefined, 'relaxation-options'); choices.append(node('h3','Possible adjustments'));
         const labels = {budget:v=>`Raise monthly budget to ${money(v)}`,minQuality:v=>`Lower minimum quality to ${number(v)} / 100`,maxLatency:v=>`Allow response time of ${seconds(v)}`,requiredContext:v=>`Reduce required context to ${number(v)} tokens`,requiresOpenWeights:()=> 'Allow closed-weight models'};
-        for (const option of options) { const item = node('div',undefined,'relaxation-option'); item.append(node('strong',option.row.model.name + (option.row.model.demo ? ' · demo' : ''))); const list=node('ul'); for(const change of option.changes) list.append(node('li',labels[change.key](change.value))); item.append(list,button('Apply these changes',()=>{ writeInputs(option.next,workload); $('scenario').value='custom'; inspectionActive=false; analyze(); },'button secondary compact')); choices.append(item); }
+        for (const option of options) { const item = node('div',undefined,'relaxation-option'); item.append(node('strong',option.row.model.name + (option.row.model.demo ? ' · demo' : ''))); const list=node('ul'); for(const change of option.changes) list.append(node('li',change.key==='qualityMinimums'?Object.entries(change.value).map(([k,v])=>`${k.replaceAll('_',' ')} minimum ${number(v.min)}`).join('; '):labels[change.key]?labels[change.key](change.value):String(change.key))); item.append(list,button('Apply these changes',()=>{ writeInputs(option.next,workload); $('scenario').value='custom'; inspectionActive=false; analyze(); },'button secondary compact')); choices.append(item); }
         empty.append(choices,node('p','Options are ordered by fewest limits changed, then monthly cost. Changes are only applied when you choose them.','field-hint'));
       } else empty.append(node('p','Add missing quality, pricing or speed evidence before we can suggest a verified adjustment.','field-hint'));
       empty.append(button('Review all constraint gaps', () => { $('rejected-details').open = true; $('rejected-details').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 'text-button'));
@@ -396,7 +408,7 @@ function renderRecommendation() {
     const suggestion = relaxationOptions(analysis, constraints)[0];
     if (suggestion) {
       const labels = {budget:v=>`budget to ${money(v)}`,minQuality:v=>`minimum quality to ${number(v)}`,maxLatency:v=>`response limit to ${seconds(v)}`,requiredContext:v=>`required context to ${number(v)} tokens`,requiresOpenWeights:()=> 'the open-weights requirement'};
-      const summary = suggestion.changes.map(change=>labels[change.key](change.value)).join(' and ');
+      const summary = suggestion.changes.map(change=>change.key==='qualityMinimums'?Object.entries(change.value).map(([k,v])=>`${k.replaceAll('_',' ')} minimum ${number(v.min)}`).join('; '):labels[change.key]?labels[change.key](change.value):String(change.key)).join(' and ');
       const hint = node('div',undefined,'single-fit-tip'); hint.append(node('strong','Want more options?'),node('p',`If those limits are flexible, adjust ${summary} to also qualify ${suggestion.row.model.name}${suggestion.row.model.demo?' (demo)':''}.`),button('Review constraint gaps ↗',()=>{ $('rejected-details').open=true; $('rejected-details').scrollIntoView({behavior:'smooth',block:'nearest'}); },'text-button')); alternatives.append(hint);
     } else if (analysis.unknownModels.length) alternatives.append(node('p','Add missing evidence for other models to see more options.','field-hint'));
     else alternatives.append(button('Browse more real models ↗',browseRealModels,'text-button'));
@@ -413,7 +425,7 @@ function renderInspected(row, winner) {
   if(row.model.demo) panel.append(demoTag(row.model));panel.append(recommendationMetrics(row),evidenceCard(row.model),decisionActions(row));
   panel.append(node('p',row.qualified?`Meets your hard limits · Rank #${analysis.rankedModels.findIndex(r=>r.model.id===row.model.id)+1}`:row.unknownFields.length?'Incomplete evidence — cannot qualify yet.':'Outside your hard limits — not recommended.','recommendation-copy'));
   if(!row.qualified){const list=node('ul',undefined,'inspection-reasons');for(const explanation of row.explanations)list.append(node('li',explanation));panel.append(list);}
-  panel.append(button('Edit evidence',()=>editModel(row.model),'button secondary compact'));if(!winner)panel.append(button('Clear selection',followRecommendation,'text-button'));return panel;
+  panel.append(button('Attach or inspect evidence',()=>workbenchTools.openEvidence(row.model),'button secondary compact'));if(!winner)panel.append(button('Clear selection',followRecommendation,'text-button'));return panel;
 }
 
 function allModels() { const merged = new Map(catalog.map(model => [model.id, model])); models.forEach(model => merged.set(model.id, model)); return [...merged.values()]; }
@@ -447,13 +459,13 @@ function toggleComparison(model) {
 function renderCatalog() {
   const host = $('catalog-list'); host.replaceChildren();
   const q = $('model-search').value.trim().toLowerCase();
-  const list = matchingCatalog(q); const workspaceIds=new Set(models.map(m=>m.id));$('catalog-import-matches').disabled=sharedLocked||!list.some(m=>!m.demo&&!workspaceIds.has(m.id));
+  const signature=catalogFilter+'|'+q;if(signature!==catalogSignature){catalogVisible=75;catalogSignature=signature;}const list = matchingCatalog(q); const workspaceIds=new Set(models.map(m=>m.id));$('catalog-import-matches').disabled=sharedLocked||!list.some(m=>!m.demo&&!workspaceIds.has(m.id));
   if (!list.length) { const empty = node('div', undefined, 'empty-state'); empty.append(node('strong', q ? 'No matching models' : 'Discover real models'), node('p', q ? 'Try a shorter name or another provider.' : 'Load the public catalog to browse model providers and current listings.')); if (!q) empty.append(button('Load public catalog', loadCatalog, 'button secondary')); host.append(empty); return; }
-  for (const model of list.slice(0, 150)) {
+  for (const model of list.slice(0, catalogVisible)) {
     const control = button('', () => toggleComparison(model), 'catalog-item' + (comparison.has(model.id) ? ' selected' : '')); control.setAttribute('aria-pressed', String(comparison.has(model.id))); control.dataset.modelId = model.id;
-    const check = node('span', comparison.has(model.id) ? '✓' : '', 'catalog-check'), content = node('span'); content.append(node('strong', model.name), node('small', model.demo ? 'Fictional demo · ' + (model.provider || 'Example') : model.provider ? model.provider + ' · ' + model.id : model.id)); control.append(check, content, node('span', model.demo ? demoLabel(model) : model.free_to_run ? 'Free' : 'Listed', 'catalog-badge')); host.append(control);
+    const check = node('span', comparison.has(model.id) ? '✓' : '', 'catalog-check'), content = node('span'); if(!model.demo&&publisherMatch(model.id))content.append(node('small','Published checkpoint evidence available','catalog-evidence-tag'));content.append(node('strong', model.name), node('small', model.demo ? 'Fictional demo · ' + (model.provider || 'Example') : model.provider ? model.provider + ' · ' + model.id : model.id)); control.append(check, content, node('span', model.demo ? demoLabel(model) : model.free_to_run ? 'Free' : 'Listed', 'catalog-badge')); host.append(control);
   }
-  if (list.length > 150) host.append(node('p', 'Showing 150 matches. Narrow your search to find a specific model.', 'field-hint'));
+  if(list.length>catalogVisible)host.append(button(`Load next ${Math.min(75,list.length-catalogVisible)} · ${catalogVisible} of ${list.length}`,()=>{catalogVisible+=75;renderCatalog();},'button secondary compact catalog-load-more'));else host.append(node('p',`${list.length} matching listings · exact upstream IDs`,'field-hint'));
 }
 function renderCompare() { $('compare-count').textContent = String(comparison.size); $('comparison-count').textContent = `${comparison.size} / 6 selected`; renderCatalog(); renderComparisonTable(); }
 function renderComparisonTable() {
@@ -482,7 +494,7 @@ function renderComparisonTable() {
     ['Quality evidence',row=>qualityDescription(row.model)],['Latency evidence',row=>latencyDescription(row.model)],['Price source / date',row=>priceDescription(row.model)],['Cached read / 1M',row=>money(row.model.cached_read_price_per_million)],['Cached write / 1M',row=>money(row.model.cached_write_price_per_million)],['Input modalities',row=>(Array.isArray(row.model.input_modalities)?row.model.input_modalities:[]).join(', ')||'Unknown'],['Output modalities',row=>(Array.isArray(row.model.output_modalities)?row.model.output_modalities:[]).join(', ')||'Unknown'],['Max output tokens',row=>number(row.model.catalog_metadata?.max_completion_tokens)],['Rate limits / region / residency',row=>[row.model.rate_limits?'Supplied limits '+JSON.stringify(row.model.rate_limits):'Rate limits unknown',row.model.pricing_region||'Region unknown',row.model.governance?.data_residency||'Residency unknown'].join(' · ')],['Evidence', row => evidenceCard(row.model)]
   ];
   for (const [label, getter] of attributes) { const tr = node('tr'); const th = node('th', label); th.scope = 'row'; tr.append(th); for (const row of rows) { const td = node('td'); const value = getter(row); typeof value === 'string' ? td.textContent = value : td.append(value); tr.append(td); } body.append(tr); }
-  const actions = node('tr'); actions.append(node('th', 'Actions')); for (const model of selected) { const td = node('td'), buttons = node('div', undefined, 'table-actions'); buttons.append(button('Edit evidence ↗', () => editModel(model)), button('Inspect ↗', () => { selectModel(model.id); navigate('select'); })); if (!model.demo && model.free_to_run) buttons.append(button('Test live ↗', () => testModel(model))); td.append(buttons); actions.append(td); } body.append(actions); table.append(body); wrap.append(table); host.append(wrap);
+  const actions = node('tr'); actions.append(node('th', 'Actions')); for (const model of selected) { const td = node('td'), buttons = node('div', undefined, 'table-actions'); buttons.append(button('Inspect evidence ↗', () => workbenchTools.openEvidence(model)), button('Inspect ↗', () => { selectModel(model.id); navigate('select'); })); if (!model.demo && model.free_to_run) buttons.append(button('Test live ↗', () => testModel(model))); td.append(buttons); actions.append(td); } body.append(actions); table.append(body); wrap.append(table); host.append(wrap);
 }
 async function loadCatalog() { const control = $('catalog-refresh'); control.disabled = true;control.classList.add('is-loading');control.setAttribute('aria-busy','true'); $('catalog-status').textContent = 'Loading public model listings…'; try { const rows = await lab.refreshCatalog(); if (rows === null) $('catalog-status').textContent = catalog.length ? 'Refresh failed. Showing the last loaded catalog. Check the backend status in Playground.' : 'Catalog unavailable. Open Playground for the connection status, or start your FastAPI backend on port 8000.'; else if (catalog.length) { catalogFilter = 'all'; updateCatalogFilter(); renderCatalog(); } else $('catalog-status').textContent = 'The public catalog returned no models. Try refreshing later.'; } catch (error) { $('catalog-status').textContent = error.message || 'Cannot load the catalog. Check your backend connection.'; } finally { control.disabled = false;control.classList.remove('is-loading');control.removeAttribute('aria-busy'); } }
 function updateDemoNotice() {
@@ -511,7 +523,7 @@ $('replace-demo-confirm').onclick = () => { if (models.some(model=>!model.demo))
 $('replace-demo-cancel').onclick = () => { $('replace-demo-flow').hidden=true; };
 $('restore-demos').onclick = () => {
   const missing = SAMPLE_MODELS.filter(sample => !models.some(model => model.id === sample.id));
-  if (models.length + missing.length > 300) return toast('Your workspace is full. Remove a model before restoring examples.');
+  if (models.length + missing.length > 5000) return toast('Your workspace is full. Remove a model before restoring examples.');
   demoOptIn=true; models.push(...structuredClone(missing));
   if (!comparison.size) comparison = new Set(models.filter(model => model.demo).slice(0, 2).map(model => model.id));
   analyze(); toast(models.some(m=>!m.demo)?'Fictional examples loaded for comparison; real decision remains evidence-first.':'Fictional practice models loaded. All metrics are invented.');
@@ -544,12 +556,12 @@ $('model-form').addEventListener('submit', event => {
   if (!old && models.length >= 5000) { $('model-form-error').textContent = 'Your workspace can hold up to 5000 models. Remove one before adding another.'; $('model-form-error').hidden = false; return; }
   const model = { ...old, id: old?.id || 'custom/' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 8)), name: $('model-name').value.trim(), provider: $('model-provider').value.trim() || 'Custom', demo: old?.demo === true, source_note: $('model-source').value.trim() || (old?.demo ? 'Edited fictional sample' : 'User-supplied estimates') };
   for (const [id, key] of Object.entries(formModelKeys)) model[key] = $(id).value === '' ? null : $(id).valueAsNumber;
-  model.quality_evidence = {kind:$('model-quality-kind').value,...Object.fromEntries(Object.entries(QUALITY_FIELDS).map(([key,id])=>[key,['n','ci_low','ci_high'].includes(key)?($(id).value===''?null:$(id).valueAsNumber):$(id).value.trim()]))};
+  model.quality_evidence = {...old?.quality_evidence,kind:$('model-quality-kind').value,...Object.fromEntries(Object.entries(QUALITY_FIELDS).map(([key,id])=>[key,['n','ci_low','ci_high'].includes(key)?($(id).value===''?null:$(id).valueAsNumber):$(id).value.trim()]))};
   model.latency_source=$('model-latency-source').value.trim();
-  if(old && old.quality_score!==model.quality_score && JSON.stringify(old.quality_evidence||{})===JSON.stringify(model.quality_evidence||{})) { model.quality_evidence={kind:'user_estimate',scale:old.quality_evidence?.scale||'',source:'Manual score override',method:'User override; not a measured benchmark',date:new Date().toISOString().slice(0,10)}; }
+  if(old && old.quality_score!==model.quality_score && ['scale','source','method','date'].every(k=>(old.quality_evidence?.[k]||'')===(model.quality_evidence?.[k]||''))) { model.quality_evidence={kind:'user_estimate',scale:old.quality_evidence?.scale||'',source:'Manual score override',method:'User override; not a measured benchmark',date:new Date().toISOString().slice(0,10)}; }
   if(old?.pricing_source && PRICE_KEYS.some(key=>(old[key]??null)!==(model[key]??null))) {model.pricing_override=true; model.pricing_override_at=new Date().toISOString();}
   model.open_weights = $('model-open').value === '' ? null : $('model-open').value === 'true';
-  try{researchTools?.saveModel(model);}catch(error){$('model-form-error').textContent=error.message;$('model-form-error').hidden=false;return;}
+  try{researchTools?.saveModel(model);if(model.quality_dimensions?.overall&&(!old||model.quality_score!==old.quality_score||JSON.stringify(model.quality_evidence)!==JSON.stringify(old.quality_evidence)))model.quality_dimensions.overall={score:model.quality_score,evidence:model.quality_evidence};}catch(error){$('model-form-error').textContent=error.message;$('model-form-error').hidden=false;return;}
   const errors = validateModel(model, { allowUnknown: true }); const e=model.quality_evidence; if((e.ci_low!==null||e.ci_high!==null)&&(!finite(e.ci_low)||!finite(e.ci_high)||e.ci_low<0||e.ci_high>100||e.ci_low>e.ci_high||!e.ci_method))errors.push('Provide both ordered interval bounds and the interval method.'); if(e.n!==null&&(!Number.isSafeInteger(e.n)||e.n<=0))errors.push('Case count must be a positive integer.');
   if (errors.length) { $('model-form-error').textContent = errors.join(' '); $('model-form-error').hidden = false; return; }
   const index = models.findIndex(item => item.id === model.id); if(!model.demo && (old?.quality_score??null)!==(model.quality_score??null)){qualityHistory.push({id:model.id,before:old?.quality_score??null,after:model.quality_score??null,scale:model.quality_evidence?.scale||'',date:new Date().toISOString()});qualityHistory=qualityHistory.slice(-150);} if (index < 0) {if(models.length>=5000){$('model-form-error').textContent='Workspace limit reached (5000). Remove a model first.';$('model-form-error').hidden=false;return;}models.push(model);} else models[index] = model;
@@ -575,7 +587,7 @@ $('recommendation-panel').addEventListener('pointermove', event => { if (!matchM
 
 initializeResearch();
 analyze();
-lab = initLab({ guestMode, getApiBase: () => apiBase, getEvidence, getComparisonModels, onCatalog, onToast: toast, onBenchmarkEvidence: reviewBenchmarkEvidence });
+lab = initLab({ guestMode, getApiBase: () => apiBase, getEvidence, getComparisonModels, onCatalog, onToast: toast, onBenchmarkEvidence: reviewBenchmarkEvidence,onNavigate:navigate,onLatencyEvidence:applyLatencyEvidence });
 updateCatalogFilter();
 readShared().then(()=>{navigate(VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'select');if(!catalog.length&&!models.some(m=>!m.demo)&&!sharedLocked)loadCatalog();});
 
@@ -586,13 +598,26 @@ function reviewBenchmarkEvidence(row, data) {
   if (!listed || row.model === 'openrouter/free' || !row.eligible_for_ranking || !row.effective_models?.length || row.effective_models.some(id => id.replace(/:free$/, '') !== expected)) {
     toast('This run did not establish evidence for one fixed listed model. Choose a fixed endpoint and complete its benchmark.'); return;
   }
-  const note = `Benchmark ${data.dataset_name || 'golden set'}; ${row.completed}/${row.total} cases; ${new Date().toISOString().slice(0,10)}; subjective/mixed grade; judge: ${(row.judge_models || []).join(', ') || 'exact match'}; review metrics.`;
-  const exactOnly=row.exact_cases===row.total; const ev={kind:exactOnly?'exact_match':'golden_set',scale:(data.dataset_id||data.dataset_name||'golden-set')+':v'+(data.dataset_version||1)+' / '+(exactOnly?'exact match':'mixed/judge'),source:data.run_id||data.id||data.dataset_id||data.dataset_name||'User benchmark',method:note,date:new Date().toISOString().slice(0,10),n:row.total};
+  const measuredDate=(data.completed_at||data.finished_at||row.latency_measurements?.observed_at||data.created_at||'').slice(0,10)||null;
+  const grading=benchmarkGradingMethod(row,data);
+  const note = `Benchmark ${data.dataset_name || 'golden set'}; ${row.completed}/${row.total} cases; ${measuredDate||'measurement date unknown'}; ${grading.label}${grading.judges.length?'; judge: '+grading.judges.join(', '):''}. ${grading.note}`;
+  const exactOnly=grading.exactOnly; const ev={kind:grading.kind,scale:(data.dataset_id||data.dataset_name||'golden-set')+':v'+(data.dataset_version||1)+' / '+grading.label,source:data.run_id||data.id||data.dataset_id||data.dataset_name||'User benchmark',method:note,date:measuredDate,n:row.total};
   if(exactOnly&&Number.isInteger(row.exact_correct)&&row.total>0){const n=row.total,p=row.exact_correct/n,z=1.96,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;ev.ci_low=Math.max(0,(c-h)*100);ev.ci_high=Math.min(100,(c+h)*100);ev.ci_method='95% Wilson interval (binomial assumption; not population guarantee)';}
   const measured=row.latency_measurements;let observed={};
-  if(measured&&finite(measured.mean_seconds)&&measured.mean_seconds>0&&Number.isInteger(measured.n)&&measured.n>0&&finite(measured.mean_output_tokens)&&measured.mean_output_tokens>0){observed={latency_mode:'observed_workload',latency_measurements:measured,latency_evidence:{kind:'observed_workload',mean_response_seconds:measured.mean_seconds,n:measured.n,source:data.run_id||data.dataset_id||data.dataset_name||'User benchmark',date:(measured.observed_at||ev.date).slice(0,10),conditions:JSON.stringify(measured.conditions||{}),workload_scope:{avgResponseTokens:Math.max(1,Math.round(measured.mean_output_tokens)),promptP50Tokens:finite(measured.p50_input_tokens)?Math.round(measured.p50_input_tokens):null,promptP95Tokens:finite(measured.p95_input_tokens)?Math.round(measured.p95_input_tokens):null,peakQps:0,concurrentUsers:0}}};}
-  editModel({...listed,...observed, quality_evidence:ev,quality_score: row.mean_quality, ttft_ms: finite(row.mean_ttft_ms) ? row.mean_ttft_ms : null, output_tokens_per_second: finite(row.mean_decode_tokens_per_second)&&row.mean_decode_tokens_per_second>0?row.mean_decode_tokens_per_second:null, latency_source:`Observed streaming benchmark: ${row.ttft_samples||0} TTFT samples; ${row.total} cases; ${ev.date}. Decode speed supplied only when measured separately; total response throughput is not decode speed.`,source_note:note.slice(0,400)});
-  toast(observed.latency_mode?'Review the measured mean and apply its workload scope explicitly before saving. Other workloads remain unknown.':'Review the evidence before saving. Pure decode speed was not established; unknown values stay unknown.');
+  if(measured&&finite(measured.mean_seconds)&&measured.mean_seconds>0&&Number.isInteger(measured.n)&&measured.n>0&&finite(measured.mean_output_tokens)&&measured.mean_output_tokens>0){observed={latency_mode:'observed_workload',latency_measurements:measured,latency_evidence:{kind:'observed_workload',mean_response_seconds:measured.mean_seconds,n:measured.n,source:data.run_id||data.dataset_id||data.dataset_name||'User benchmark',date:(measured.observed_at||ev.date||'').slice(0,10)||null,conditions:JSON.stringify(measured.conditions||{}),workload_scope:{avgResponseTokens:Math.max(1,Math.round(measured.mean_output_tokens)),promptP50Tokens:finite(measured.p50_input_tokens)?Math.round(measured.p50_input_tokens):null,promptP95Tokens:finite(measured.p95_input_tokens)?Math.round(measured.p95_input_tokens):null,peakQps:0,concurrentUsers:0}}};}
+  const evidenceModel={...listed,quality_evidence:ev,quality_score:row.mean_quality,quality_dimensions:{...listed.quality_dimensions,overall:{score:row.mean_quality,evidence:ev}},source_note:note.slice(0,400)};
+  let dialog=$('benchmark-evidence-review');if(!dialog){dialog=node('dialog',undefined,'modal');dialog.id='benchmark-evidence-review';dialog.setAttribute('aria-labelledby','benchmark-evidence-heading');document.body.append(dialog);}dialog.replaceChildren();
+  const head=node('div',undefined,'modal-heading'),title=node('h2','Apply measured evidence');title.id='benchmark-evidence-heading';head.append(title,button('Close',()=>dialog.close(),'button secondary compact'));dialog.append(head,node('p',listed.name+' · '+listed.id,'muted'),node('p',`Quality ${number(row.mean_quality)} / 100 · ${row.completed}/${row.total} completed cases · ${ev.scale}`,'operation-state'),node('p',ev.method,'field-hint'),node('p',finite(ev.ci_low)?`95% interval ${number(ev.ci_low)}–${number(ev.ci_high)}. ${ev.ci_method}`:'No interval is attached unless its method is established. Inspect the evaluation statistics for descriptive and paired uncertainty.','field-hint'));
+  const scopeLabel=node('label',undefined,'checkbox-field'),accept=node('input');accept.type='checkbox';accept.id='benchmark-accept-scope';scopeLabel.append(accept,node('span','Also use the observed mean and its exact test workload.'));
+  if(observed.latency_mode){dialog.append(node('p',`Observed response mean ${seconds(observed.latency_evidence.mean_response_seconds)} · n=${observed.latency_evidence.n}. This is a bounded test, not peak-load evidence.`,'field-hint'),scopeLabel,node('pre',JSON.stringify(observed.latency_evidence.workload_scope,null,2),'json-preview'));}
+  const actions=node('div',undefined,'research-actions');actions.append(button('Apply evidence in Select',()=>{const next=accept.checked?{...evidenceModel,...observed}:evidenceModel;if(!patchEvidence(next))return;const c={...constraints,qualityDimension:'overall',qualityScale:ev.scale};const w=accept.checked?{...workload,...observed.latency_evidence.workload_scope,additionalNetworkMs:0,additionalQueueMs:0,latencyStatistic:'mean'}:{...workload};if(accept.checked){delete w.latencyProfileId;delete w.queueScenario;}writeInputs(c,w);analyze();dialog.close();navigate('select');toast('Benchmark evidence applied. Ranking uses its named scale; other missing evidence stays visible.');},'button primary compact'),button('Advanced evidence editor',()=>{dialog.close();editModel({...evidenceModel,...observed});},'text-button'));dialog.append(actions);dialog.showModal();
+
+}
+
+function applyLatencyEvidence(modelId,profile,probe){
+  const model=allModels().find(m=>m.id===modelId)||lab?.getCatalog().find(m=>m.id===modelId);if(!model){toast('Import this exact model before attaching its measurement.');return;}
+  const next={...model,latency_mode:'empirical_distribution',latency_profiles:[...(model.latency_profiles||[]).filter(p=>p.id!==profile.id),profile]};
+  if(patchEvidence(next)){const {queueScenario,...base}=workload;writeInputs(constraints,{...base,...profile.workload_scope,latencyStatistic:'p95',latencyProfileId:profile.id,additionalNetworkMs:0,additionalQueueMs:0});analyze();navigate('select');toast('Measured P95 attached for the accepted workload. Failed responses and sample size remain visible in Evaluations.');}
 }
 
 // V10: additional workflow controls, deliberately using the existing design system.

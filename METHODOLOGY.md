@@ -1,6 +1,6 @@
 # Constraint First: decision methodology
 
-**Engine 12.0.0 · Artifact schema 1 · Research-methods note, not a peer-reviewed paper**
+**Engine 13.0.0 · Artifact schema 1 · Research-methods note, not a peer-reviewed paper**
 
 Constraint First estimates which supplied model candidates satisfy a workload's hard limits, then ranks the eligible candidates by stated preferences. It cannot establish production accuracy, availability or an SLA from a catalog listing.
 
@@ -16,7 +16,13 @@ The four opt-in practice candidates—Atlas, Nova, Arc and Sage—are invented a
 
 Every supplied score has a type, scale/dataset version, source, method, date and optional sample count/interval. Evidence types distinguish estimates, public benchmark claims, exact-match tests, judge assessments and human grading. Imported or manually entered claims are not independently verified by the application.
 
-Choose one dimension: overall, reasoning, coding, instruction-following or safety. Scores on different dimensions or benchmark scales are not averaged or silently compared. Multiple real candidates with missing or incompatible scale identifiers cannot rank together until a common scale is selected. A 92/100 judge rubric score is not 92% task accuracy; an arena Elo is not directly a 0–100 score. Import the metric with its actual method rather than inventing a conversion.
+Choose one ranking dimension: overall, reasoning, coding, instruction-following, safety or a supplied named axis. Additional hard minima can require several dimensions simultaneously, each with its own exact scale. A missing dimension or scale mismatch blocks eligibility; a weight does not override it. Scores on different dimensions or benchmark scales are not averaged or silently compared. Multiple real candidates with missing or incompatible scale identifiers cannot rank together until a common scale is selected. A 92/100 judge rubric score is not 92% task accuracy; an arena Elo is not directly a 0–100 score. Import the metric with its actual method rather than inventing a conversion.
+
+### Reviewed public evidence pack
+
+V13 includes named historical HumanEval, MATH, strict-prompt IFEval and MMLU-Pro values for four checkpoint families in the [Qwen Team report dated 19 September 2024](https://qwenlm.github.io/blog/qwen2.5-llm/). Exact model-ID aliases are explicitly listed; there is no fuzzy matching by similar names. Publication and source-check dates are separate from an unknown measurement timestamp. Sample size and intervals stay absent. Results describe that publisher comparison; they do not establish hosted quantization/settings equivalence or current catalog availability. Applying a metric is an explicit user action and chooses its exact comparison scale.
+
+Provider endpoint metadata is observed separately using the [OpenRouter endpoints API](https://openrouter.ai/docs/api/api-reference/endpoints/list-all-endpoints-for-a-model). A route keeps its own prices, provider/tag, quantization, reported region and native percentiles; the app never combines one route's lowest price with another route's fastest timing. Provider-defined whole-response throughput includes TTFT, as explained in the [official performance guide](https://github.com/OpenRouterTeam/docs/blob/main/guides/best-practices/latency-and-performance.mdx). It is not invertible into a workload response time or usable as pure decode speed. Unreported P95, confidence bounds, sample size and region remain unknown.
 
 ## 2. Hard limits precede preferences
 
@@ -49,7 +55,7 @@ Missing applicable cache/batch rates leave cost unknown. Unknown extra request f
 
 Volume curves and ±20% scenarios hold quality and speed fixed. They are cost sensitivities, not evidence that quality or latency stays constant under increased load. Taxes and unspecified fees remain excluded. Open weights do not imply zero hosting cost.
 
-## 5. Latency: two distinct modes
+## 5. Latency: estimates, measured distributions and queue scenarios
 
 ### Parametric estimate
 
@@ -69,6 +75,20 @@ Output tokens divided by the complete request duration is wall-time throughput, 
 A completed benchmark records end-to-end timings, sample counts, token distributions, source/run ID, observation time and concurrency conditions. A user can explicitly accept its mean for a declared workload scope. The calculator uses it only while average output tokens, prompt percentiles, peak QPS and concurrent-user assumptions exactly match that scope. Additional network/queue inputs must be zero because observed total time already includes them. Any scope change makes latency unknown; it is not extrapolated.
 
 Null prompt percentiles and zero QPS/concurrency record unknown or unmodeled load; they are not evidence of measured capacity. A sample mean or a P95 from a handful of cases is not a production tail-latency guarantee. Prompt length, caching, provider load, routing and concurrency require representative load testing. The rough relation QPS × mean duration gives an implied number of requests in flight, not a provider capacity limit.
+
+### Empirical P50/P95 at an accepted load stratum
+
+An empirical profile contains actual response samples, successful/failed/unattempted categories, token counts, requested/effective IDs, source/date and conditions. Profiles are grouped by exact average response length, prompt P50/P95, target QPS and concurrency cap. A user may choose a profile ID when several match. Observed mean, P50 and P95 use successful timed responses only; failures and attempted counts remain visible.
+
+Quantiles use the nearest observed rank `ceil(p × n)`. A bounded probe with fewer than 100 successes has fewer than five observations supporting its upper 5% tail. Its P95 is descriptive, not a population guarantee. A seeded percentile bootstrap can resample the stored successes for an uncertainty diagnostic; seed, repetitions, statistic, confidence and sample size are returned. IID/representativeness assumptions can fail with correlated load and drift. Failed responses do not become zero-duration successes.
+
+Provider aggregate P90/P99 are not interpolated into P95. A parametric mean cannot satisfy a measured-P95 requirement. Changing the accepted workload/load stratum makes the empirical estimate unknown rather than extrapolating.
+
+### Explicit M/M/c mean queue scenario
+
+A separate assumption-based queue model is available only for service-only samples explicitly marked as excluding both network and queue. The user must accept Poisson arrivals, exponential service duration and identical service slots. Let mean service time be `S`, arrival rate `lambda`, slots `c`, offered load `a = lambda × S`, and utilization `rho = a/c`. If `rho >= 1`, the scenario is unstable and no latency estimate is returned.
+
+The implementation uses the Erlang-C wait probability and `mean_wait = P(wait) × S / (c − a)`. Total modeled mean is service time + mean wait + explicitly additional network delay. Entered peak QPS and concurrent slots must agree with the scenario. Real burstiness, time-varying routing and heavy-tailed service may invalidate these assumptions. This model does not infer P50/P95, provider quotas or sustained capacity. Tests check known M/M/1 and M/M/2 arithmetic and rejection of end-to-end samples as service-only evidence.
 
 ## 6. Pareto analysis and uncertainty
 
@@ -97,21 +117,25 @@ See the primary descriptions of [paired bootstrap](https://docs.scipy.org/doc/sc
 
 ## 8. Decisions, collaboration and monitoring
 
-A decision artifact includes every candidate, source metadata, constraints, workload, weights, component scores, outcomes, artifact version and engine version. SHA-256 detects content changes. It is not a digital signature or proof of an honest author. Verification recomputes the full result with the indicated engine. An engine-version mismatch requires the matching release; it is not silently reinterpreted.
+A decision artifact includes every candidate, source metadata, constraints, workload, weights, component scores, outcomes, artifact version and engine version. SHA-256 detects content changes. It is not a digital signature or proof of an honest author. Verification recomputes the full result with the indicated engine. V12 artifacts are checked by the bundled frozen V12 engine and serializer. V13 records additional quality checks and empirical/queue summaries. Other unsupported versions require their matching release; they are not silently reinterpreted.
 
 Locked links include full evidence, subject to URL-size limits; larger decisions use JSON files. They do not upload to a public service. Anyone receiving a link can read it, including freeform evidence notes. Review those notes before sharing. API keys and prompt/response fields are excluded by allowlists; a secret manually pasted into prose cannot be recognized reliably.
 
 Team owners manage roles, editors submit decisions, and reviewers/owners approve another author's version. Revisions do not overwrite prior decisions. A server administrator can still alter its SQLite database; the audit trail is not independently notarized or compliance-certified.
 
-Monitoring compares observed values only within model, quality scale and measurement-source groups. It needs enough observations for separate baseline/recent windows. A quality drop or cost/latency rise produces a descriptive alert, not a causal attribution. The operator can explicitly schedule bounded benchmark commands; the app does not install a schedule or run paid background calls automatically.
+Monitoring compares observed values only within model, quality scale and measurement-source groups. It needs enough observations for separate baseline/recent windows. A quality drop or cost/latency rise produces a descriptive alert, not a causal attribution. Durable schedules, leases, next-run times and run records live in SQLite. Scheduled metadata/benchmark work requires both an enabled schedule and operator `SCHEDULER_ENABLED=1`; missed intervals coalesce. Rules have thresholds and minimum samples; alerts have audited acknowledgements. A sleeping host does not execute checks. No paid inference or external email/chat is started automatically.
+
+A service policy binds an exact team decision, completed run, model catalog pins and frozen human grade revisions. Publishing requires a current independent approval for both decision and policy, authorized ownership, intact evidence, eligible reviewers and fresh model pins. Role revocation, stale/mismatched cards or changed grade revisions invalidate gates. Catalog hashes pin observed metadata, not immutable vendor weights. The approved endpoint returns a pull configuration with validity gates; consumers must enforce them before using the policy.
 
 ## 9. Integration and operating limits
 
 JSON/CSV/Markdown artifacts, Promptfoo configuration and JSONL exports support other engineering workflows. Promptfoo makes its own calls using the operator's environment key; review its configuration, exact matching conventions and grading providers first. Human cases are excluded from automatic assertions and remain explicit manual-review records. See [Promptfoo configuration](https://www.promptfoo.dev/docs/configuration/reference/) and [its OpenRouter provider](https://www.promptfoo.dev/docs/providers/openrouter/).
 
-Routing simulation includes a primary share, a serial fallback rate and costs of fully billed failed attempts, with fixed ownership costs counted once. Routed quality remains unknown until measured. Exported policy JSON is disabled by default and requires an adapter to a specific router/feature-flag platform. The existing live route is an explicit bounded free-model call, not deployment of a traffic router.
+A bounded optimizer enumerates every unordered candidate pair and both workload-class allocation grids among at most 40 explicitly selected models. It minimizes expected monthly USD subject to per-class quality/scale, global additional quality minima/context/openness, cost and latency constraints. It reports search counts, grid spacing, alternatives, gaps and a single-model baseline. It is optimal only over that declared search space, not every possible router. Each class has explicit minimum quality; the planner never averages incomparable quality into a routing score.
 
-Engine timing results are measurements on one runtime, excluding DOM, networking and inference. They are not universal sub-100-ms guarantees. Large evidence files and hosted calls have intentional bounds. Production operations require durable storage, backups, valid TLS/proxy configuration, provider availability checks and review of the current hosting/privacy requirements.
+Routing simulation includes a primary share, a serial fallback rate and costs of fully billed failed attempts, with fixed ownership costs counted once. Routed quality remains unknown until measured. Exported planning JSON is disabled by default. Approved service policies can be pulled through scoped bearer tokens. The included adapter writes only valid policy documents and supports Prometheus scraping and batched observation ingestion. Tokens expire, can be revoked, store hashes only, and recheck team membership. The consuming router/feature-flag integration remains explicit. The existing live route is an explicit bounded free-model call, not deployment of a traffic router.
+
+Core and heavy-pipeline engine timing results are measurements on one runtime, excluding DOM, networking and inference. Large-set analysis and the optimizer use a worker with latest-job-wins cancellation; stale results cannot replace newer inputs. Full worst-case diagnostics exceed 100 ms. Native browser input/animation timing is a separately runnable measurement, not established by Node CPU timings. They are not universal sub-100-ms guarantees. Large evidence files and hosted calls have intentional bounds. Production operations require durable storage, backups, valid TLS/proxy configuration, provider availability checks and review of the current hosting/privacy requirements.
 
 ## Primary data and tool references
 

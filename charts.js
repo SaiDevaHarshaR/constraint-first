@@ -31,8 +31,8 @@ export function constraintIssues(row) {
     requiresOpenWeights: 'Open weights required'
   };
   const fields = {input_price_per_million:'input price',output_price_per_million:'output price',quality_score:'quality',ttft_ms:'first-token time',output_tokens_per_second:'generation speed',context_window:'context',open_weights:'open-weights status',monthlyCost:'cost',estimatedLatency:'latency',quality_scale:'comparable evaluation scale'};
-  const issues = (row.failedConstraints || []).map(key=>known[key] || key);
-  if (row.unknownFields?.length) issues.push('Missing: ' + row.unknownFields.map(key=>fields[key] || key).join(', '));
+  const issues = (row.failedConstraints || []).map(key=>{if(key.startsWith('quality:')){const dim=key.slice(8),check=row.qualityChecks?.find(x=>x.dimension===dim);return `${dim.replaceAll('_',' ')}: ${formatNumber(check?.gap)} points below its minimum`;}return known[key]||key;});
+  if (row.unknownFields?.length) issues.push('Missing: ' + row.unknownFields.map(key=>fields[key] || (key.startsWith('quality_dimensions.')?key.replace('quality_dimensions.','').replace('.scale',' evidence scale').replaceAll('_',' '):key)).join(', '));
   return issues;
 }
 
@@ -373,7 +373,7 @@ export class TradeoffChart {
     this.tooltip.replaceChildren();
     const name = document.createElement('strong'); name.textContent = (row.model.name || row.model.id) + (row.model.demo ? ' · DEMO' : '');
     const list = document.createElement('dl');
-    const entries = [['Monthly cost', money(row.monthlyCost)], ['Quality', finite(qualityValue(row)) ? formatNumber(qualityValue(row)) + ' / 100' : 'Unknown'], ['Response', finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
+    const entries = [['Monthly cost', money(row.monthlyCost)], ['Quality', finite(qualityValue(row)) ? formatNumber(qualityValue(row)) + ' / 100' : 'Unknown'], [(row.latencyDistribution?.statistic||'Response').toUpperCase(), finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
     for (const [key, value] of entries) { const term = document.createElement('dt'), detail = document.createElement('dd'); term.textContent = key; detail.textContent = value; list.append(term, detail); }
     const note = document.createElement('p');
     note.textContent = (row.model.demo ? 'Fictional demo. ' : '') + (row.qualified ? 'Meets all configured constraints.' : row.unknownFields?.length ? 'Incomplete evidence.' : 'Outside limits.');
@@ -382,7 +382,7 @@ export class TradeoffChart {
     if (issues.length) { const failures = document.createElement('ul'); failures.className='chart-violations'; for (const issue of issues) { const item=document.createElement('li'); item.textContent=issue; failures.append(item); } this.tooltip.append(failures); }
     const e=row.qualityEvidence||row.model.quality_evidence||{};
     if(finite(e.ci_low)&&finite(e.ci_high)){const ci=document.createElement('p');ci.textContent=`Supplied quality interval: ${formatNumber(e.ci_low)}–${formatNumber(e.ci_high)}. ${e.ci_method||'Confidence method not supplied.'}`;this.tooltip.append(ci);}
-    this.tooltip.append(list, note);
+    if(row.latencyDistribution?.summary){const evidence=document.createElement('p'),m=row.latencyDistribution.summary;evidence.textContent=`${m.n} successful / ${m.attempts} attempts · observed ${m.date}. ${m.tailSampleWarning||'Empirical samples; not an SLA.'}`;this.tooltip.append(evidence);}this.tooltip.append(list, note);
     this.tooltip.hidden = false;
     const bounds = this.container.getBoundingClientRect();
     const x = event ? event.clientX - bounds.left : position.x;
