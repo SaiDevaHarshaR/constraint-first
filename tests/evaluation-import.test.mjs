@@ -1,0 +1,13 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeEvaluationCSV, wilsonInterval} from '../engine/evaluation-import.js';
+const args={modelId:'provider/real',scale:'support-v3/exact',sourceUrl:'https://example.org/run/123',observedAt:'2026-12-12',runId:'run-123'};
+const csv=(n=40)=>'case_id,passed,latency_ms\n'+Array.from({length:n},(_,i)=>`case-${i},${i%4===0?0:1},${1000+i*2}`).join('\n');
+test('Computes case-level exact pass rate and Wilson interval',()=>{const r=analyzeEvaluationCSV(csv(),args);assert.equal(r.total_cases,40);assert.equal(r.passed_cases,30);assert.equal(r.quality_score,75);assert.equal(r.latency_distribution,null);assert.ok(r.interval.low<75&&r.interval.high>75);});
+test('With 100 samples emits descriptive p50 and p95, never an SLA',()=>{const r=analyzeEvaluationCSV(csv(100),args);assert.equal(r.latency_distribution.n,100);assert.ok(r.latency_distribution.p95_seconds>r.latency_distribution.p50_seconds);assert.match(r.limitations.join(' '),/not added to model ranking/);});
+test('Rejects duplicate case ids rather than inflating samples',()=>{assert.throws(()=>analyzeEvaluationCSV('case_id,passed,latency_ms\na,1,100\na,1,100',args),/Duplicate/);});
+test('Rejects invalid grading',()=>{assert.throws(()=>analyzeEvaluationCSV(csv().replace('case-2,1','case-2,maybe'),args),/passed must be/);});
+test('Rejects missing provenance',()=>{assert.throws(()=>analyzeEvaluationCSV(csv(),{...args,sourceUrl:'not-a-url'}),/HTTPS/);});
+test('Rejects too-small sample',()=>{assert.throws(()=>analyzeEvaluationCSV(csv(12),args),/At least 30/);});
+test('Parses quoted case IDs and escaped quotes',()=>{const data='case_id,passed,latency_ms\n'+Array.from({length:40},(_,i)=>`"case ""${i}""",1,100`).join('\n');assert.equal(analyzeEvaluationCSV(data,args).total_cases,40);});
+test('Handles zero or full success Wilson bounds',()=>{const z=wilsonInterval(0,30),o=wilsonInterval(30,30);assert.equal(z.low,0);assert.ok(Math.abs(o.high-100)<1e-9);});

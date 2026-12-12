@@ -2,6 +2,8 @@ import { runCalculator, validateModel, DEFAULT_WEIGHTS, COST_DEFAULTS, REALISM_D
 import { empiricalLatencyStatus } from './engine/latency.js';
 import { EngineClient } from './engine/client.js';
 import { mountWorkbench } from './assets/workbench.js';
+import { mountTrustAudit } from './assets/trust-audit-ui.js';
+import { mountEvaluationImport } from './assets/evaluation-import-ui.js';
 import { mountOperationsUI } from './assets/operations-ui.js';
 import { mountAssuranceUI } from './assets/assurance-ui.js';
 import { publisherMatch } from './data/publisher-evidence.js';
@@ -39,7 +41,7 @@ if (!demoOptIn) models = models.filter(m=>!m.demo || isModifiedDemo(m,SAMPLE_MOD
 let shortlist = new Set(Array.isArray(saved?.shortlist) ? saved.shortlist.filter(id=>models.some(m=>m.id===id)) : []);
 let qualityHistory=Array.isArray(saved?.qualityHistory)?saved.qualityHistory.slice(-150):[];
 let candidatePage=0, scenarioRecords=Array.isArray(saved?.scenarioRecords)?saved.scenarioRecords.slice(0,12):[];
-let sharedLocked=false, sharedArtifact=null, lockedAnalysis=null, lastCatalogMeta={}, researchTools=null, reviewTools=null, workbenchTools=null, operationsTools=null, assuranceTools=null, brushIds=null, engineDiagnostics=null;
+let sharedLocked=false, sharedArtifact=null, lockedAnalysis=null, trustAuditTools=null, evaluationImportTools=null, lastCatalogMeta={}, researchTools=null, reviewTools=null, workbenchTools=null, operationsTools=null, assuranceTools=null, brushIds=null, engineDiagnostics=null;
 const asyncCalculator=new EngineClient();let analysisRevision=0,decisionImportRevision=0,workspaceSaveTimer=null,catalogVisible=75,catalogSignature='';
 const cachedCalculator=createCalculator();
 const ASSUMPTIONS={...COST_DEFAULTS,...REALISM_DEFAULTS};
@@ -228,6 +230,9 @@ workbenchTools=mountWorkbench({getState:researchState,getApiBase:()=>apiBase,nav
 const publicEvidenceButton=button('Find benchmarked models',()=>workbenchTools.openBenchmarkLibrary(),'button secondary compact');publicEvidenceButton.id='catalog-public-evidence';$('catalog-import-matches').before(publicEvidenceButton);
 assuranceTools=mountAssuranceUI({getState:researchState,getApiBase:()=>apiBase,onChange:()=>analyze(),onEvidence:model=>workbenchTools.openEvidence(model),onValidate:validateCandidate,onShortlist:()=>validateShortlist(),navigate});
 operationsTools=mountOperationsUI({getApiBase:()=>apiBase,guestMode,navigate,toast,download,accountId});
+trustAuditTools=mountTrustAudit({host:$('evidence-readiness'),getState:researchState,onEdit:id=>{const m=models.find(x=>x.id===id);if(m)editModel(m);},onCatalog:browseRealModels,onValidate:validateShortlist,onDecisions:()=>navigate('decisions'),onAssumptions:()=>{const e=$('cost-assumptions');e.open=true;e.scrollIntoView({behavior:'smooth',block:'center'});e.querySelector('summary')?.focus();}});
+evaluationImportTools=mountEvaluationImport({getModels:()=>activeModels(),onApply:patchEvidence,onToast:toast});
+$('open-local-evidence-import').addEventListener('click',()=>evaluationImportTools.open());
 
 if (saved?.constraints && saved?.workload && runCalculator([], saved.constraints, saved.workload).success) {
   writeInputs(saved.constraints, saved.workload);
@@ -294,16 +299,16 @@ function analyze() {
   if(activeModels().length<300){asyncCalculator.cancel();const started=performance.now();commitAnalysis(cachedCalculator(activeModels(),constraints,workload,weights),performance.now()-started);return;}
   analysis=null;$('workspace-status').textContent='Recalculating catalog…';$('live-update-status').textContent='Updating constraints and recommendations…';$('live-update-status').dataset.state='pending';
   $('recommendation-content').replaceChildren(node('div','Recalculating against your current constraints…','engine-pending'));$('recommendation-note').textContent='The previous recommendation is suspended while this update runs.';$('candidate-rows').replaceChildren();$('candidate-count').textContent='Updating…';$('candidate-empty').hidden=true;$('rejected-details').hidden=true;$('analysis-summary').textContent='Calculating in a background worker';
-  chart.update({evaluatedModels:[],paretoFrontier:[],constraints,selectedId:null});researchTools?.render();if(currentView==='compare')renderCompare();workbenchTools?.render();assuranceTools?.render();announceChange();
+  chart.update({evaluatedModels:[],paretoFrontier:[],constraints,selectedId:null});researchTools?.render();if(currentView==='compare')renderCompare();workbenchTools?.render();assuranceTools?.render();trustAuditTools?.render();announceChange();
   asyncCalculator.analyze({models:activeModels(),constraints,workload,weights,diagnostics:true}).then(result=>{if(revision!==analysisRevision)return;engineDiagnostics=result.diagnostics;commitAnalysis(result.analysis,result.timing.computeMs,result.timing.execution);}).catch(error=>{if(revision!==analysisRevision||error.name==='AbortError')return;commitAnalysis({success:false,errors:[error.message||'Unable to calculate. Refresh and retry.']},0);});
 }
 function commitAnalysis(next,elapsed=0,execution='main thread'){
   analysis=next;$('input-errors').hidden=analysis.success;$('input-errors').textContent=analysis.success?'':analysis.errors.join('\n');
   $('workspace-status').textContent=analysis.success?'Analysis updated · Live':'Check your inputs';$('live-update-status').textContent=analysis.success?`Up to date · ${money(constraints.budget)} budget`:'Waiting for valid inputs';$('live-update-status').dataset.state=analysis.success?'ready':'invalid';
-  if(!analysis.success){$('candidate-rows').replaceChildren();$('candidate-empty').hidden=false;$('candidate-empty').textContent='Correct the highlighted inputs to update your results.';$('candidate-count').textContent='Check inputs';$('rejected-details').hidden=true;$('analysis-summary').textContent='Waiting for valid inputs';chart.update({evaluatedModels:[],paretoFrontier:[],constraints:{},selectedId:null});$('recommendation-content').replaceChildren(node('div','Correct your inputs to calculate a recommendation.','empty-state'));$('recommendation-note').textContent='No recommendation is available for invalid inputs.';renderCompare();researchTools?.render();workbenchTools?.render();assuranceTools?.render();announceChange();return;}
+  if(!analysis.success){$('candidate-rows').replaceChildren();$('candidate-empty').hidden=false;$('candidate-empty').textContent='Correct the highlighted inputs to update your results.';$('candidate-count').textContent='Check inputs';$('rejected-details').hidden=true;$('analysis-summary').textContent='Waiting for valid inputs';chart.update({evaluatedModels:[],paretoFrontier:[],constraints:{},selectedId:null});$('recommendation-content').replaceChildren(node('div','Correct your inputs to calculate a recommendation.','empty-state'));$('recommendation-note').textContent='No recommendation is available for invalid inputs.';renderCompare();researchTools?.render();workbenchTools?.render();assuranceTools?.render();trustAuditTools?.render();announceChange();return;}
   if(!inspectionActive||!selectedId||!analysis.evaluatedModels.some(r=>r.model.id===selectedId))selectedId=analysis.rankedModels[0]?.model.id||null;
   chart.update({evaluatedModels:analysis.evaluatedModels,paretoFrontier:analysis.paretoFrontier,constraints,selectedId,mode:chartMode});renderCandidates();renderRecommendation();if(currentView==='compare')renderCompare();renderSensitivity();researchTools?.render();workbenchTools?.render();assuranceTools?.render();workbenchTools?.renderScenarios();updateDemoNotice();
-  $('analysis-summary').textContent=analysis.qualifiedModels.length+' fit · '+analysis.paretoFrontier.length+' Pareto options'+(analysis.unknownModels.length?' · '+analysis.unknownModels.length+' incomplete':'')+` · ${Number(elapsed||0).toFixed(1)} ms compute`+(execution!=='main thread'?' · '+execution:'');saveWorkspace();announceChange();
+  $('analysis-summary').textContent=analysis.qualifiedModels.length+' fit · '+analysis.paretoFrontier.length+' Pareto options'+(analysis.unknownModels.length?' · '+analysis.unknownModels.length+' incomplete':'')+` · ${Number(elapsed||0).toFixed(1)} ms compute`+(execution!=='main thread'?' · '+execution:'');saveWorkspace();trustAuditTools?.render();announceChange();
 }
 
 function fitTag(row) {

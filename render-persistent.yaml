@@ -1,0 +1,36 @@
+# OPTIONAL PAID, SINGLE-INSTANCE Render Blueprint.
+# Do not apply blindly to an existing service: plan, disk and migration cost money.
+# Back up hosted SQLite and restore it before switching from /tmp storage.
+services:
+  - type: web
+    name: constraint-first-persistent
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: python run.py
+    healthCheckPath: /health
+    disk:
+      name: constraint-storage
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: CONSTRAINT_DEPLOYMENT
+        value: '1'
+      - key: ACCOUNT_MODE
+        value: multi
+      - key: CONSTRAINT_STORAGE_DIR
+        value: /var/data
+      - key: BOOTSTRAP_INVITE
+        generateValue: true
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: PROVIDER_KEY_ENCRYPTION_KEY
+        sync: false
+      - key: JUDGE_MODEL
+        value: openrouter/free
+      - key: DAILY_CALL_LIMIT
+        value: '40'
+      - key: PYTHON_VERSION
+        value: '3.12.12'
+      - key: SCHEDULER_ENABLED
+        value: '0'
