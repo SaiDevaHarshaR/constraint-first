@@ -1,0 +1,132 @@
+{
+  "checked_on": "2026-12-12",
+  "release": "14.0",
+  "source_commit": "b00b8e868bd3d96dfd6a8f59c3572d6fdea0f252",
+  "workflow_url": "https://github.com/SaiDevaHarshaR/constraint-first/actions/runs/48957270551",
+  "overall_conclusion": "failure",
+  "jobs": [
+    {
+      "name": "browser",
+      "id": 150578085120,
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install native browser test dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Chromium from the normal Playwright distribution",
+          "conclusion": "success"
+        },
+        {
+          "name": "V14 application in Chromium with offline API fixtures",
+          "conclusion": "success"
+        },
+        {
+          "name": "V14 local and private evaluation workflows in Chromium",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Native worker interaction timing",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Retain generated UI evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "tests",
+      "id": 150578085343,
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install backend test dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Engine, evidence, artifact and statistics tests",
+          "conclusion": "success"
+        },
+        {
+          "name": "Actual frontend modules in DOM fixtures",
+          "conclusion": "success"
+        },
+        {
+          "name": "Frontend structure, assets and JavaScript syntax",
+          "conclusion": "success"
+        },
+        {
+          "name": "Backend contracts, privacy and quota tests",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "relevant_log": [
+    "2026-12-12T09:22:34.7680859Z PASS: actual V14 frontend and native engine worker, offline mocked API, empty-first, live constraints, optional blanks, charts, diagnostics, local golden sets/reviews, immutable decision lock, light theme and five-view mobile overflow.",
+    "2026-12-12T09:22:36.8298616Z   File \"/home/runner/work/constraint-first/constraint-first/tests/browser_v12_lab.py\", line 58, in <module>",
+    "2026-12-12T09:22:36.8301694Z     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+2'),page.evaluate('document.documentElement.scrollWidth');assert not errors,errors;page.close()",
+    "2026-12-12T09:22:36.8304468Z AssertionError: 477"
+  ],
+  "scope": "Remote V14 baseline only; not execution of the local V15 update.",
+  "v15_response": "Targeted validation-origin hash wrapping and shrinkable form controls; three evaluation steps; native fixture now checks both Validate and Review at 390px and records overflow offenders/screenshots on failure.",
+  "v15_native_verified": false
+}

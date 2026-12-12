@@ -37,7 +37,7 @@ def connect():
         ''')
         # Application-level append-only enforcement. A database administrator can
         # drop triggers; retain exported checkpoints outside this database.
-        for table in ('decisions','comments','approvals','audit','runs','reviews'):
+        for table in ('decisions','comments','approvals','audit','runs','reviews','observations'):
             for operation in ('UPDATE','DELETE'):
                 db.execute(f"CREATE TRIGGER IF NOT EXISTS immutable_{table}_{operation.lower()} BEFORE {operation} ON {table} BEGIN SELECT RAISE(ABORT, 'immutable record; append a revision'); END")
         yield db

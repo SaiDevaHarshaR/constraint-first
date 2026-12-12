@@ -1,0 +1,180 @@
+{
+  "snapshot": {
+    "catalog": {
+      "fetched_at": null,
+      "snapshot_sha256": null,
+      "source": "Unverified or user-supplied",
+      "stale": null
+    },
+    "created_at": "2026-12-12T09:37:17.925Z",
+    "engine_version": "14.0.0",
+    "includes_fictional": true,
+    "inputs": {
+      "constraints": {
+        "budget": 100,
+        "maxLatency": 5,
+        "minQuality": 80,
+        "qualityDimension": "coding",
+        "qualityScale": "fixture-coding-v1",
+        "requiredContext": 32000,
+        "requiresOpenWeights": false
+      },
+      "priorities": {
+        "cost": 30,
+        "latency": 30,
+        "quality": 40
+      },
+      "weights": {
+        "cost": 0.3,
+        "latency": 0.3,
+        "quality": 0.4
+      },
+      "workload": {
+        "avgResponseTokens": 200,
+        "inputTokens": 10000000,
+        "outputTokens": 1000000
+      }
+    },
+    "models": [
+      {
+        "context_window": 128000,
+        "demo": true,
+        "id": "demo/atlas",
+        "input_price_per_million": 3.5,
+        "latency_evidence": {
+          "concurrency": null,
+          "date": null,
+          "method": "Fictional single-request example",
+          "prompt_tokens": null,
+          "region": null,
+          "source": "data/models.js",
+          "throughput_kind": "decode"
+        },
+        "latency_source": "Hand-authored TTFT and decode-speed values for arithmetic tests; no provider or load measurement.",
+        "model_card_version": "fictional-practice-v1",
+        "name": "Atlas",
+        "observed_at": null,
+        "open_weights": false,
+        "output_price_per_million": 10,
+        "output_tokens_per_second": 50,
+        "pricing_currency": "USD",
+        "pricing_source": "Fictional test fixture · data/models.js",
+        "provider": "Example",
+        "quality_dimensions": {
+          "coding": {
+            "evidence": {
+              "date": "2026-12-12",
+              "kind": "user_estimate",
+              "method": "Fixed test value; no public benchmark claim",
+              "n": 10,
+              "scale": "fixture-coding-v1",
+              "source": "Explicit V14 compatibility test fixture"
+            },
+            "score": 84
+          }
+        },
+        "quality_evidence": {
+          "authored_on": "2026-12-12",
+          "ci_high": null,
+          "ci_low": null,
+          "confidence": "Not applicable: invented example",
+          "date": null,
+          "kind": "fictional",
+          "method": "Hand-authored arithmetic and UI fixture. No benchmark was run; the score is not measured accuracy.",
+          "scale": "fictional-practice-v1",
+          "source": "data/models.js"
+        },
+        "quality_score": 92,
+        "source": "Illustrative sample",
+        "ttft_ms": 100
+      }
+    ],
+    "notes": "",
+    "result": {
+      "candidates": [
+        {
+          "cost_breakdown": {
+            "assumptions": {
+              "cacheShares": "Shares of realtime INPUT TOKEN volume, not per-request hit rates",
+              "discount": "User-supplied discount applies only to token usage",
+              "region": null,
+              "requestFees": "No per-request fee assumed; verify provider terms",
+              "retry": "Extra attempts billed at the same token mix"
+            },
+            "billedInput": 10000000,
+            "billedOutput": 1000000,
+            "billedRequests": 0,
+            "components": {
+              "additional fees": 0,
+              "amortized fine-tuning": 0,
+              "batch input": 0,
+              "batch output": 0,
+              "cached input read": 0,
+              "cached input write": 0,
+              "listed request fees": 0,
+              "monthly compliance": 0,
+              "monthly evaluation": 0,
+              "monthly infrastructure": 0,
+              "monthly operations": 0,
+              "negotiated usage discount": 0,
+              "realtime input": 35,
+              "realtime output": 10
+            },
+            "currency": "USD",
+            "missing": [],
+            "total": 45,
+            "usageDiscount": 0,
+            "usageSubtotal": 45
+          },
+          "failed_constraints": [],
+          "id": "demo/atlas",
+          "latency_seconds": 4.1,
+          "monthly_cost_usd": 45,
+          "qualified": true,
+          "quality": 84,
+          "score_breakdown": {
+            "components": [
+              {
+                "contribution": 33.6,
+                "key": "quality",
+                "normalized": 0.84,
+                "raw": 84,
+                "weight": 0.4
+              },
+              {
+                "contribution": 16.5,
+                "key": "cost",
+                "normalized": 0.55,
+                "raw": 45,
+                "weight": 0.3
+              },
+              {
+                "contribution": 5.400000000000001,
+                "key": "latency",
+                "normalized": 0.18000000000000005,
+                "raw": 4.1,
+                "weight": 0.3
+              }
+            ],
+            "eligible": true,
+            "formula": "100 × [w_quality × (quality / 100) + w_cost × (1 − monthly_cost / budget) + w_latency × (1 − response_seconds / response_limit)]",
+            "normalization": "Fixed quality scale and headroom relative to your hard limits. No candidate-pool min/max normalization.",
+            "reason": "Hard limits passed before scoring.",
+            "score": 55.50000000000001
+          },
+          "unknown_fields": [],
+          "weighted_score": 0.555
+        }
+      ],
+      "pareto_model_ids": [
+        "demo/atlas"
+      ],
+      "recommended_model_id": "demo/atlas"
+    },
+    "schema": "constraint-decision",
+    "schema_version": 1,
+    "service": "",
+    "title": "Frozen V14 compatibility test fixture"
+  },
+  "sha256": "4adbaa2be509942772ac9fa06e40f18e2f41c71bbb203cae5091fad578e09cb7"
+}

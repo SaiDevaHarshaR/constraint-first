@@ -1,0 +1,296 @@
+{
+  "schema": "constraint-evidence-map/v1",
+  "checked_at": "2026-12-12T09:31:16.222474+00:00",
+  "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+  "rule": "Explicit source-label/checkpoint correspondence. No fuzzy family matching, :free suffix substitution, latest alias substitution or multi-model result attachment. An exact current catalog ID match is also required in the UI.",
+  "models": {
+    "gpt-4o-mini-2024-07-18": {
+      "catalog_ids": [
+        "openai/gpt-4o-mini-2024-07-18"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "gpt-4o-2024-11-20": {
+      "catalog_ids": [
+        "openai/gpt-4o-2024-11-20"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "gpt-4o-2024-08-06": {
+      "catalog_ids": [
+        "openai/gpt-4o-2024-08-06"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "Qwen2.5-Coder-32B-Instruct": {
+      "catalog_ids": [
+        "qwen/qwen-2.5-coder-32b-instruct"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "gemma-3-27b-it": {
+      "catalog_ids": [
+        "google/gemma-3-27b-it"
+      ],
+      "match_kind": "reported_catalog_id",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "Qwen3 32B": {
+      "catalog_ids": [
+        "qwen/qwen3-32b"
+      ],
+      "match_kind": "reported_catalog_id",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "DeepSeek V3 (0324)": {
+      "catalog_ids": [
+        "deepseek/deepseek-chat-v3-0324"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "DeepSeek R1 (0528)": {
+      "catalog_ids": [
+        "deepseek/deepseek-r1-0528"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "DeepSeek-V3.2-Exp (Reasoner)": {
+      "catalog_ids": [
+        "deepseek/deepseek-v3.2-exp"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "The named V3.2-Exp checkpoint matches; Chat and Reasoner are different source configurations. Confirm the intended thinking mode and current provider before applying."
+    },
+    "DeepSeek-V3.2-Exp (Chat)": {
+      "catalog_ids": [
+        "deepseek/deepseek-v3.2-exp"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "The named V3.2-Exp checkpoint matches; Chat and Reasoner are different source configurations. Confirm the intended thinking mode and current provider before applying."
+    },
+    "gpt-5 (high)": {
+      "catalog_ids": [
+        "openai/gpt-5"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "The source uses an unversioned GPT-5 ID. Its high/medium/low reasoning setting is part of the result; a current endpoint revision is not pinned by this report."
+    },
+    "gpt-5 (medium)": {
+      "catalog_ids": [
+        "openai/gpt-5"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "The source uses an unversioned GPT-5 ID. Its high/medium/low reasoning setting is part of the result; a current endpoint revision is not pinned by this report."
+    },
+    "gpt-5 (low)": {
+      "catalog_ids": [
+        "openai/gpt-5"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "The source uses an unversioned GPT-5 ID. Its high/medium/low reasoning setting is part of the result; a current endpoint revision is not pinned by this report."
+    },
+    "gpt-4.1": {
+      "catalog_ids": [
+        "openai/gpt-4.1"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Unversioned model name from the source; current provider revision and benchmark conditions need review."
+    },
+    "gpt-4.1-mini": {
+      "catalog_ids": [
+        "openai/gpt-4.1-mini"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Unversioned model name from the source; current provider revision and benchmark conditions need review."
+    },
+    "gpt-4.1-nano": {
+      "catalog_ids": [
+        "openai/gpt-4.1-nano"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Unversioned model name from the source; current provider revision and benchmark conditions need review."
+    },
+    "gpt-oss-120b (high)": {
+      "catalog_ids": [
+        "openai/gpt-oss-120b"
+      ],
+      "match_kind": "reported_catalog_id",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Named checkpoint correspondence only; the current hosting endpoint and Aider settings have not been independently reproduced."
+    },
+    "Llama 4 Maverick": {
+      "catalog_ids": [
+        "meta-llama/llama-4-maverick"
+      ],
+      "match_kind": "checkpoint_match",
+      "version_pinned": true,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "The source ran the NVIDIA-hosted Llama-4-Maverick-17B-128E-Instruct checkpoint. This does not verify a different provider route."
+    },
+    "o1-2024-12-17 (high)": {
+      "catalog_ids": [
+        "openai/o1"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "o3-mini (medium)": {
+      "catalog_ids": [
+        "openai/o3-mini"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "o3-mini (high)": {
+      "catalog_ids": [
+        "openai/o3-mini"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "o4-mini (high)": {
+      "catalog_ids": [
+        "openai/o4-mini"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "o3 (high)": {
+      "catalog_ids": [
+        "openai/o3"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "o3": {
+      "catalog_ids": [
+        "openai/o3"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "o3-pro (high)": {
+      "catalog_ids": [
+        "openai/o3-pro"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "grok-4 (high)": {
+      "catalog_ids": [
+        "x-ai/grok-4"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "Kimi K2": {
+      "catalog_ids": [
+        "moonshotai/kimi-k2"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "Grok 3 Beta": {
+      "catalog_ids": [
+        "x-ai/grok-3-beta"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "Grok 3 Mini Beta (low)": {
+      "catalog_ids": [
+        "x-ai/grok-3-mini-beta"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "Grok 3 Mini Beta (high)": {
+      "catalog_ids": [
+        "x-ai/grok-3-mini-beta"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "openhands-lm-32b-v0.1": {
+      "catalog_ids": [
+        "all-hands/openhands-lm-32b-v0.1"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    },
+    "gpt-4.5-preview": {
+      "catalog_ids": [
+        "openai/gpt-4.5-preview"
+      ],
+      "match_kind": "reported_model_id",
+      "version_pinned": false,
+      "source_url": "https://raw.githubusercontent.com/Aider-AI/aider/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml",
+      "note": "Historical named API ID. No current availability or exact deployed revision is asserted; compare only if this exact listing is present and its source settings are appropriate."
+    }
+  }
+}

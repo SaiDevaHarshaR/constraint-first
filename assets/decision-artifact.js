@@ -10,8 +10,8 @@ export const ARTIFACT_SCHEMA = 'constraint-decision';
 export const ENGINE_VERSION = '14.0.0';
 const MAX_BYTES = 6_000_000;
 const PRICE_KEYS=['input_price_per_million','output_price_per_million','cached_read_price_per_million','cached_write_price_per_million','batch_input_price_per_million','batch_output_price_per_million','request_price_usd'];
-const MODEL_SCALARS=['id','name','provider','demo',...PRICE_KEYS,'quality_score','ttft_ms','output_tokens_per_second','latency_mode','latency_source','context_window','open_weights','pricing_source','pricing_source_url','pricing_override','pricing_override_at','observed_at','source_note','source','model_version','model_card_version','catalog_version','catalog_sha256','catalog_snapshot_id','last_seen','content_sha256','snapshot_sha256','currency','expiration_date','availability','pricing_currency','pricing_region','executable','free_to_run','pricing_scope','pricing_unit','provider_created_at','canonical_slug','provider_record_sha256','lifecycle_status','note','is_router'];
-const QUALITY_KEYS=['kind','scale','source','source_url','method','date','n','ci_low','ci_high','ci_method','confidence_level','confidence','authored_on','dataset_id','dataset_version','dataset_hash','dataset_sha256','run_id','judge_model','measured_at','grading','passed','total','score_type','split','metric','unit','published_at','checked_at','publisher','checkpoint','endpoint_verified','model_id','endpoint','requested_model','source_verified','reviewed_by','reviewer','review_id','review_status'];
+const MODEL_SCALARS=['id','name','provider','demo',...PRICE_KEYS,'quality_score','ttft_ms','output_tokens_per_second','latency_mode','latency_source','context_window','open_weights','pricing_source','pricing_source_url','pricing_override','pricing_override_at','observed_at','source_note','source','model_version','model_card_version','catalog_version','catalog_sha256','catalog_snapshot_id','last_seen','content_sha256','snapshot_sha256','currency','expiration_date','availability','pricing_currency','pricing_region','pricing_service_tier','executable','free_to_run','pricing_scope','pricing_unit','provider_created_at','canonical_slug','provider_record_sha256','lifecycle_status','note','is_router','identity_status','identity_source_url','identity_note'];
+const QUALITY_KEYS=['kind','scale','source','source_url','method','date','n','ci_low','ci_high','ci_method','confidence_level','confidence','authored_on','dataset_id','dataset_version','dataset_hash','dataset_sha256','run_id','judge_model','measured_at','grading','passed','total','score_type','split','metric','unit','published_at','checked_at','publisher','checkpoint','endpoint_verified','model_id','endpoint','requested_model','source_verified','reviewed_by','reviewer','review_id','review_status','record_id','source_snapshot_sha256','source_record_sha256','source_revision','catalog_match_kind','catalog_mapping_note','catalog_version_pinned'];
 const LATENCY_KEYS=['kind','mean_response_seconds','n','source','source_url','method','date','conditions','throughput_kind','response_ci_low','response_ci_high','ci_method','confidence_level','confidence','concurrency','prompt_tokens','output_tokens','avg_response_tokens','region','endpoint','network','sample_count','run_id','dataset_id','dataset_version','model_id','requested_model','reviewed_by','reviewer','review_id','review_status'];
 const COST_KEYS=['ci_low','ci_high','method','confidence_level','source','date','workload_hash','currency'];
 const GOVERNANCE_KEYS=['license','data_residency','safety','bias','red_team','red_team_status','reviewed_at','verification','source','source_url','reviewer','status'];
@@ -32,6 +32,14 @@ function pickScalars(value,keys,label='evidence'){
   const out={};for(const key of keys)if(Object.hasOwn(value,key)&&value[key]!==undefined){if(!scalar(value[key]))throw Error('Invalid scalar '+label+'.'+key+'.');out[key]=value[key];}return out;
 }
 function optionalRecord(value,keys,label){return value===null?null:pickScalars(value,keys,label);}
+function qualityRecord(value,label){
+  const clean=optionalRecord(value,QUALITY_KEYS,label);
+  if(value?.retrieval!==undefined){
+    clean.retrieval=optionalRecord(value.retrieval,['observed_at','content_sha256','origin'],'benchmark retrieval');
+    for(const [key,max]of [['observed_at',100],['content_sha256',128],['origin',64]]){const v=clean.retrieval?.[key];if(v!==undefined&&v!==null&&(typeof v!=='string'||v.length>max))throw Error('Invalid benchmark retrieval '+key+'.');}
+  }
+  return clean;
+}
 function primitiveList(value,label){if(!Array.isArray(value)||value.length>1000||!value.every(scalar))throw Error('Invalid '+label+' list.');return [...value];}
 function profiles(value,label){if(!Array.isArray(value)||value.length>100)throw Error('Invalid '+label+' list.');return value.map(p=>pickScalars(p,PROFILE_KEYS,label));}
 function cleanInputs(inputs){
@@ -77,7 +85,8 @@ export async function sha256(value) {
 
 export function snapshotModel(model) {
   const result=pickScalars(model,MODEL_SCALARS,'model');
-  for(const [key,allowed]of [['quality_evidence',QUALITY_KEYS],['latency_evidence',LATENCY_KEYS],['cost_evidence',COST_KEYS],['governance',GOVERNANCE_KEYS],['rate_limits',RATE_KEYS],['pricing_evidence',PROFILE_KEYS]])if(model[key]!==undefined)result[key]=optionalRecord(model[key],allowed,key);
+  if(model.quality_evidence!==undefined)result.quality_evidence=qualityRecord(model.quality_evidence,'quality evidence');
+  for(const [key,allowed]of [['latency_evidence',LATENCY_KEYS],['cost_evidence',COST_KEYS],['governance',GOVERNANCE_KEYS],['rate_limits',RATE_KEYS],['pricing_evidence',PROFILE_KEYS]])if(model[key]!==undefined)result[key]=optionalRecord(model[key],allowed,key);
   if(model.latency_evidence?.workload_scope!==undefined)result.latency_evidence.workload_scope=pickScalars(model.latency_evidence.workload_scope,LATENCY_SCOPE_KEYS,'latency workload scope');
   if(model.latency_measurements!==undefined){
     if(model.latency_measurements===null)result.latency_measurements=null;else{
@@ -104,7 +113,12 @@ export function snapshotModel(model) {
   }
   if(model.provider_observation!==undefined){
     const p=model.provider_observation;
-    result.provider_observation=pickScalars(p,['provider_name','tag','quantization','region','data_residency','source_url','observed_at','content_sha256','raw_response_sha256','version','uptime','throughput_kind'],'provider observation');
+    result.provider_observation=pickScalars(p,['provider_name','tag','quantization','region','data_residency','service_tier','source_url','observed_at','content_sha256','raw_response_sha256','version','uptime','throughput_kind'],'provider observation');
+    if(p.performance_provenance!==undefined){
+      const provenance=optionalRecord(p.performance_provenance,['observed_at','measured_at','sample_size','applies_to_workload'],'provider performance provenance');
+      if(p.performance_provenance?.workload_scope!==undefined)provenance.workload_scope=optionalRecord(p.performance_provenance.workload_scope,LATENCY_SCOPE_KEYS,'provider performance scope');
+      result.provider_observation.performance_provenance=provenance;
+    }
     for(const key of ['ttft_seconds','throughput_tokens_per_second'])if(p[key]!==undefined)result.provider_observation[key]=pickScalars(p[key],['p50','p75','p90','p95','p99'],'provider percentile');
   }
   if(model.quality_dimensions!==undefined){
@@ -113,7 +127,7 @@ export function snapshotModel(model) {
     for(const [dimension,entry]of Object.entries(model.quality_dimensions||{})){
       if(unsafeKeys.has(dimension)||!/^[a-zA-Z0-9 _.-]{1,80}$/.test(dimension))throw Error('Invalid quality dimension name.');
       const item=pickScalars(entry,['score'],'quality dimension');
-      if(entry.evidence!==undefined)item.evidence=optionalRecord(entry.evidence,QUALITY_KEYS,'dimension evidence');
+      if(entry.evidence!==undefined)item.evidence=qualityRecord(entry.evidence,'dimension evidence');
       dimensions[dimension]=item;
     }
     result.quality_dimensions=dimensions;

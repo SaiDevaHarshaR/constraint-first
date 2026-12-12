@@ -1,19 +1,18 @@
 {
-  "application_version": "14.0",
-  "server_boot": "passed",
-  "guest_html": "passed",
+  "release": "15.0",
+  "status": "passed",
+  "derived_from": "verification/http-persistence.json",
+  "static_paths": [
+    "/",
+    "/app.js",
+    "/style.css",
+    "/lab.css",
+    "/assets/benchmark-library.js",
+    "/data/aider-evidence.json"
+  ],
+  "public_benchmark_runs": 69,
+  "private_guest_routes": "401",
   "cache_control": "no-store",
-  "assets": {
-    "/app.js": 200,
-    "/assets/assurance-ui.js": 200,
-    "/assets/governance-controls.js": 200,
-    "/assets/operations-ui.js": 200,
-    "/engine/worker.js": 200,
-    "/methodology.html": 200
-  },
-  "private_operations_without_account": 401,
-  "provider_calls": 0,
-  "paid_calls": 0,
-  "storage": "isolated temporary directory; removed after test",
-  "browser_rendered": false
+  "transport": "real loopback HTTP, three synthetic authenticated identities",
+  "external_calls": 0
 }

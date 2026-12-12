@@ -42,8 +42,9 @@ def safe_text(value, limit=300):
 def age_seconds(timestamp):
     try:
         stamp=datetime.fromisoformat(timestamp.replace('Z','+00:00'))
-        if stamp.tzinfo is None: return None
-        return max(0,(datetime.now(timezone.utc)-stamp).total_seconds())
+        current=datetime.now(timezone.utc)
+        if stamp.tzinfo is None or stamp>current: return None
+        return (current-stamp).total_seconds()
     except (TypeError, ValueError, AttributeError): return None
 
 
@@ -92,7 +93,7 @@ def normalize_endpoint(raw,model_id,source_url,observed_at):
     if raw.get('model_id') not in (None,model_id):
         raise ValueError('Provider response model identity mismatch')
     pricing=raw.get('pricing') if isinstance(raw.get('pricing'),dict) else {}
-    identity={k:safe_text(raw.get(k)) for k in ('provider_name','tag','name','quantization','region')}
+    identity={k:safe_text(raw.get(k)) for k in ('provider_name','tag','name','quantization','region','service_tier')}
     if not identity['provider_name'] and not identity['tag']: return None
     def price(key):
         v=number(pricing.get(key)); return number(v*1_000_000) if v is not None else None
@@ -112,6 +113,10 @@ def normalize_endpoint(raw,model_id,source_url,observed_at):
             'ttft_seconds':percentiles(raw.get('latency_last_30m')),
             'throughput_tokens_per_second':percentiles(raw.get('throughput_last_30m')),
             'measurement_window':'last_30m','measurement_sample_size':None,
+            'performance_provenance':{'source_url':source_url,'observed_at':observed_at,
+                                      'measured_at':None,'sample_size':None,'confidence_interval':None,
+                                      'methodology_url':PERFORMANCE_DOC_URL,'window':'provider-reported last_30m aggregates',
+                                      'workload_scope':None,'applies_to_workload':False},
             'throughput_definition':'Provider aggregate whole-response tokens per second, including first-token time. Not decoding speed and not an invertible request-latency predictor.',
             'latency_definition':'Provider-reported first-token latency distribution. Not end-to-end response latency for your workload.',
             'uptime_percent':{k:number(raw.get(k),100) for k in ('uptime_last_5m','uptime_last_30m','uptime_last_1d')},
@@ -161,7 +166,9 @@ async def get_evidence(model_id,refresh=False):
         if len(_attempts)>=1024:_attempts.pop(next(iter(_attempts)))
         _attempts[attempt_key]=time.monotonic()
         headers={}
-        key=os.getenv('OPENROUTER_METADATA_KEY','').strip()
+        # Both keys go only to the same fixed OpenRouter metadata origin. This
+        # read-only request does not perform inference or incur token charges.
+        key=(os.getenv('OPENROUTER_METADATA_KEY','') or os.getenv('OPENROUTER_API_KEY','')).strip()
         if key: headers['Authorization']='Bearer '+key
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(20,connect=8),follow_redirects=False) as client:
@@ -179,6 +186,7 @@ async def get_evidence(model_id,refresh=False):
             if len(ids)!=len(set(ids)):raise ValueError('Duplicate endpoint identities')
             digest=content_hash(data)
             record={'model_id':model_id,'source_url':url,'observed_at':observed_at,
+                    'measured_at':None,'sample_size':None,'endpoint_validation':'catalog_metadata_only',
                     'raw_response_sha256':hashlib.sha256(response.content).hexdigest(),'content_sha256':digest,
                     'endpoints':endpoints,'benchmark_evidence':benchmark_evidence(data.get('benchmarks') or listed.get('public_benchmarks'),url if data.get('benchmarks') else registry.MODELS_URL,observed_at if data.get('benchmarks') else listed.get('observed_at')),
                     'warnings':['Percentiles describe mixed upstream requests; workload distribution and measurement sample counts are not supplied.','No quality/100 or pure decoding speed is inferred from these metrics.']}
@@ -192,7 +200,7 @@ async def get_evidence(model_id,refresh=False):
             return public_record(record)
         except (httpx.HTTPError,ValueError,TypeError) as exc:
             unauthorized=isinstance(exc,httpx.HTTPStatusError) and exc.response.status_code in (401,403)
-            message='Provider metadata requires an operator-configured metadata key or permission.' if unauthorized else 'Provider endpoint metadata could not be refreshed.'
+            message='Provider metadata requires an operator-configured OpenRouter key with metadata access (OPENROUTER_METADATA_KEY or OPENROUTER_API_KEY).' if unauthorized else 'Provider endpoint metadata could not be refreshed.'
             if cached:return public_record(cached,message+' Showing the original observation timestamp.')
             raise ServiceError('endpoint_metadata_auth_required' if unauthorized else 'endpoint_metadata_unavailable',message,
                                'No metrics were synthesized. Retry later or add your own measured evidence.',http_status=503) from None

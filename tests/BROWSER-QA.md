@@ -1,38 +1,33 @@
-# V14 browser acceptance
+# V15 native browser acceptance
 
-## Current verification boundary
+## What is verified
 
-On December 12, 2026, the V14 native browser fixture was attempted with the installed `/usr/bin/chromium`. Its launcher exited with code 127 because `/usr/lib/chromium/chromium` is absent. No replacement download was attempted. V14 layout, focus behavior, animation, rendered overlap and browser input-to-paint performance are **not verified in this environment**. The DOM fixtures execute the actual application modules with explicit API fixtures; they do not render CSS or establish browser timing.
+The supplied live app and GitHub main at `b00b8e868bd3d96dfd6a8f59c3572d6fdea0f252` were V14. [Its GitHub Actions run](https://github.com/SaiDevaHarshaR/constraint-first/actions/runs/48957270551) passed the full main-page Chromium fixture, but failed the lab guest-flow mobile check: document width 477px at viewport 390px. The worker timing stage was skipped. `verification/native-baseline.json` records the source, step outcomes and relevant log. This is not a V15 browser pass.
 
-The separately inspected public V13 deployment is not evidence that this V14 build has been browser tested. `browser-engine-performance.json` deliberately contains no invented timing records.
+The build environment has a Chromium launcher with its target binary missing. A normal Playwright Chromium installation was attempted and returned HTTP403. No alternate proxy or bypass was attempted. **V15 native rendering, mobile layout, contrast, real focus and input-to-paint performance remain unverified here.** DOM fixtures execute real application modules but do not paint CSS.
 
-## Run where Chromium is installed
+V15 fixes specific shrink/wrap rules, including the 64-character decision hash in `#validation-origin`. It does not hide page overflow. The fixture now checks both Validate and Review tabs at 390px, including the same guest two-model imported-answer path that failed before, and captures offending element bounds and a screenshot when an assertion fails.
 
-Use an existing local Chromium/Chrome installation via `CHROMIUM_PATH`, or the Chromium already installed for Playwright in your development/CI environment. The fixtures use local modules and explicit mock API data. They do not make real inference calls.
+## Execute with a normal browser installation
 
-```bash
+```sh
+python -m pip install playwright
+python -m playwright install chromium
 python tests/browser_v12_offline.py
 python tests/browser_v12_lab.py
 python tests/benchmark-browser-engine.py tests/browser-engine-performance.json
 ```
 
-The historical `v12` filenames are retained for compatibility; the first two scripts now load the current V14 source. Optionally set `UI_QA_OUTPUT` to a local folder to save the full-page mobile screenshot. Set `CHROMIUM_PATH` to the actual browser executable, not a launcher pointing to a missing binary. The worker benchmark reports observed compute/round-trip costs and main-thread scheduling; it does not promise universal sub-100 ms completion or render the full application.
+The historical v12 filenames load current V15 source. Set `CHROMIUM_PATH` if using an existing actual browser executable. Set `UI_QA_OUTPUT` to an artifact directory to retain screenshots and overflow diagnostics. The packaged GitHub workflow installs Chromium normally and runs these gates after your manual commit. Its timing step runs even if a preceding UI assertion fails, so a layout defect does not hide performance evidence.
 
-Run module and API-fixture regressions separately:
+## Manual acceptance
 
-```bash
-npm test
-npm run test:ui
-```
+1. Start as a guest in a clean profile. Confirm Frontend 15.0 / API 15.0 and empty-first behavior. The real catalog and public benchmark library must not require inference or manufacture missing speed.
+2. Inspect a published run, its exact mapping, date, source and historical acknowledgment. Attach it and confirm only its coding scale changes. Export a decision and inspect retained source hashes.
+3. Change hard limits, cache/batch/retries/QPS/concurrency and weights while typing. Chart, candidates, recommendation and assumptions summary must agree. Missing rates/evidence must show actionable blockers.
+4. Stage two exact candidates and a selected saved set. Check Dataset/Validate/Review tabs, keyboard arrows/Home/End, preserved per-model answer drafts, explicit incomplete/failed cases, original measurement dates and zero calls until Run.
+5. Attach a measured response interval explicitly. Check it appears only under its recorded scope. Use PageUp/PageDown and previous/next chart buttons to select coincident points in both 2D and 3D.
+6. Check Select/Compare/Playground/Evaluations/Decisions, benchmark dialog, validation long IDs, and monitoring forms at 1440px and 390px, in dark/light and reduced-motion modes. Test keyboard focus return, tooltip placement and a screen reader independently.
+7. In an authenticated team, exercise ownership, independent reviews, scope switching and member revocation. Inspect a real submitted series, capture a baseline, evaluate alerts and inspect receipt/recovery state.
 
-## Short manual release check
-
-1. Open the V14 app in a clean browser profile. Confirm the footer reports **Frontend 14.0 · API 14.0**. A different API release must show the mismatch. Start as a guest; Select and local Decisions must be usable.
-2. Import two exact real model cards, or deliberately load the labeled fictional examples. Change the budget while typing. The chart, eligibility and recommendation must update together. Change **Decision standard** from exploration to strict: missing sources, dates, intervals or load evidence must block qualification with a specific explanation.
-3. Enable a named safety requirement and adjust the evidence sample threshold. Apply the support workload. The quality requirement and review policy must remain. Capture a decision, open its locked snapshot, confirm controls are read-only, then unlock a copy.
-4. Shortlist two fixed model IDs and save a small exact-match golden set. Choose **Validate shortlist**. Every model and the same dataset version/hash must be visible. Staging alone must make no inference request. In the guest actual-output editor, switch between models and confirm drafts remain; mark a case failed. The failed model must remain incomplete and cannot supply a quality score. Original measurement date is optional and must remain unknown when absent.
-5. For a measured latency profile, compute a P95 interval. Confirm the model is unchanged until **Attach this interval** is clicked. After attachment, sample count, method, confidence, seed and repetitions are recorded while original source/date/samples stay unchanged. A locked snapshot must prevent attachment.
-6. In Decisions, select a team you belong to. Evaluations and Operations must follow the same authorized team. Inspect service readiness and independent approval requirements. A missing quorum must prevent activation. Guest **Continue local decision work** must return to visible local records.
-7. Inspect Select, Compare, Playground, Evaluations and Decisions at 1440 px and 390 px, in light and dark themes. Check overflow, popovers, visible loading states and tooltip placement. Tab through controls; use the chart's keyboard candidate controls and return focus after closing dialogs. Enable reduced motion and confirm that information is still available without animation.
-
-A live provider smoke test is a separate explicit action with a configured key, model availability and an approved call budget. Passing offline fixtures does not prove live provider availability, cost completeness, organizational readiness or an SLA.
+Offline fixtures do not establish hosted TLS/cookies, persistent-disk durability, representative workload evidence, current provider availability or an SLA. Those remain explicit checks on the chosen host.

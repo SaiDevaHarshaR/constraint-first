@@ -94,7 +94,7 @@ export function mountAssuranceUI({ getState, getApiBase, onChange, onEvidence, o
   dialog.append(heading, chooser.wrap, body); document.body.append(dialog);
 
   const build = el('section', undefined, 'build-status'); build.id = 'build-status';
-  const buildText = el('span', 'Frontend 14.0 · checking API'); buildText.setAttribute('role', 'status');
+  const buildText = el('span', 'Frontend 15.0 · checking API'); buildText.setAttribute('role', 'status');
   const buildCheck = action('Check connection', checkBuild, 'text-button');
   build.append(buildText, buildCheck); $('main').append(build);
 
@@ -161,15 +161,15 @@ export function mountAssuranceUI({ getState, getApiBase, onChange, onEvidence, o
     actions.append(action('Open decision reviews', () => { dialog.close(); navigate('decisions'); }, 'text-button')); body.append(actions);
   }
   async function checkBuild() {
-    buildCheck.disabled = true; buildText.textContent = 'Frontend 14.0 · checking API';
+    buildCheck.disabled = true; buildText.textContent = 'Frontend 15.0 · checking API';
     try {
       const health = await request(getApiBase(), '/health', undefined, { timeout: 12000 });
       const version = String(health.version || 'unknown');
-      const match = version === '14.0' || version.startsWith('14.0.');
+      const match = version === '15.0' || version.startsWith('15.0.');
       build.dataset.state = match ? 'ready' : 'mismatch';
-      buildText.textContent = match ? `Frontend 14.0 · API ${version} · same release` : `Frontend 14.0 · API ${version}. Update the backend to the matching release, then hard-refresh.`;
+      buildText.textContent = match ? `Frontend 15.0 · API ${version} · same release` : `Frontend 15.0 · API ${version}. Update the backend to the matching release, then hard-refresh.`;
     } catch {
-      build.dataset.state = 'offline'; buildText.textContent = 'Frontend 14.0 · API unavailable. Local analysis works; check the server address in Settings.';
+      build.dataset.state = 'offline'; buildText.textContent = 'Frontend 15.0 · API unavailable. Local analysis works; check the server address in Settings.';
     } finally { buildCheck.disabled = false; }
   }
   writePolicy(policy); render(); checkBuild();

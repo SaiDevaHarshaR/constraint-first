@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "api_version": "15.0",
+  "transport": "real loopback HTTP, three synthetic authenticated identities",
+  "checks": [
+    "guest page and static resources with no-store",
+    "guest public benchmark API with 69 attributed runs",
+    "independent reviewer comments and two approvals",
+    "author self-approval rejected",
+    "guest private access rejected",
+    "process restart preserves sessions, records, dataset hash and audit events",
+    "verified backup restores unchanged records, comments, approvals, roles, sessions and audit history",
+    "membership revocation remains enforced after restore"
+  ],
+  "database_count": 4,
+  "static_paths": [
+    "/",
+    "/app.js",
+    "/style.css",
+    "/lab.css",
+    "/assets/benchmark-library.js",
+    "/data/aider-evidence.json"
+  ],
+  "public_benchmark_runs": 69,
+  "external_calls": 0,
+  "scope_limit": "Local filesystem restart/restore; does not establish persistence of Render temporary storage, provider availability or a hosted SLA."
+}

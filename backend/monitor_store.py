@@ -5,8 +5,14 @@ from statistics import mean
 from datetime import datetime,timezone,timedelta
 import operations_store as ops
 import review_store as store
+import monitor_baselines
 from errors import ServiceError
 from provenance import canonical, content_hash, now
+
+CATALOG_PRICE_FIELDS = ('input_price_per_million', 'output_price_per_million',
+                        'cached_read_price_per_million', 'cached_write_price_per_million',
+                        'batch_input_price_per_million', 'batch_output_price_per_million',
+                        'request_price_usd')
 
 
 def decode_rule(row):
@@ -24,6 +30,15 @@ def create_rule(data):
         if team:store.team_role(db,team,{'owner','editor'})
         if len(ops.list_scoped(db,'monitor_rules',team))>=100:raise ServiceError('rule_limit','A workspace supports 100 monitoring rules.',http_status=409)
         body={k:v for k,v in data.items() if k not in ('team_id','name','enabled')}
+        if data.get('baseline_id'):
+            baseline=monitor_baselines.get_baseline(db,data['baseline_id'],team)
+            reference=baseline['evidence']
+            for key in ('metric','model_id','source','quality_scale'):
+                expected=reference[key]
+                if body.get(key) is not None and body[key]!=expected:
+                    raise ServiceError('baseline_series_mismatch','Rule metric, model, source and quality scale must match the captured baseline.',http_status=409)
+                body[key]=expected
+            body['baseline_sha256']=baseline['content_sha256']
         db.execute('INSERT INTO monitor_rules VALUES(?,?,?,?,?,?,?)',(identifier,store.actor(),team,data['name'],now(),int(data['enabled']),canonical(body)))
         store.audit_event(db,'monitor.rule_created',{'rule_id':identifier,'name':data['name'],'enabled':data['enabled']},team)
     evaluate_rules(team)
@@ -57,7 +72,7 @@ def _record_state(db,rule,team_id,group,detail,crossed,status='ok'):
                    (alert_id,rule['owner'],team_id,rule['id'],detail.get('model_id') or '*',rule['metric'],now(),fingerprint,canonical(detail)))
         store.audit_event(db,'monitor.alert_opened',{'alert_id':alert_id,'rule_id':rule['id'],'metric':rule['metric']},team_id)
         created.append(alert_id);active=True
-    elif not crossed and active and status!='insufficient_data':
+    elif not crossed and active and status not in ('insufficient_data','stale_data','integrity_error','capacity_blocked'):
         resolution={'rule_id':rule['id'],'state_key':key,'value':detail.get('recent'),'threshold':rule['threshold'],
                     'note':'The currently observed window no longer crosses this rule. This is not a guarantee of future recovery.'}
         db.execute('INSERT OR IGNORE INTO monitor_alert_resolutions VALUES(?,?,?)',(alert_id,now(),canonical(resolution)))
@@ -65,9 +80,82 @@ def _record_state(db,rule,team_id,group,detail,crossed,status='ok'):
         active=False
     state='alerting' if crossed else status
     if status=='insufficient_data':detail['note']='Not enough measurements to evaluate this rule. Prior active alerts are not cleared by missing data.'
+    if status=='stale_data':detail['note']='The most recent measurement is older than this rule permits. Prior alerts remain active until fresh observations establish recovery.'
     db.execute('INSERT INTO monitor_rule_states VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(state_key) DO UPDATE SET status=excluded.status,active=excluded.active,last_alert_id=excluded.last_alert_id,updated_at=excluded.updated_at,body=excluded.body',
                (key,rule['id'],rule['owner'],team_id,state,int(active),alert_id,now(),canonical(detail)))
     return created
+
+
+def _stale(rule,stamp):
+    minutes=rule.get('max_observation_age_minutes')
+    if not minutes:return False
+    try:return (datetime.now(timezone.utc)-datetime.fromisoformat(stamp.replace('Z','+00:00'))).total_seconds()>minutes*60
+    except (ValueError,TypeError,AttributeError):return True
+
+
+def _crossed(rule,before,after):
+    pct=(after-before)/abs(before)*100 if before else None
+    direction=rule['direction'];threshold=rule['threshold']
+    return ((direction=='increase_percent' and pct is not None and pct>threshold) or
+            (direction=='decrease_points' and before-after>threshold) or
+            (direction=='above' and after>threshold) or (direction=='below' and after<threshold)),pct
+
+
+def _rolling_groups(db,rule,team_id):
+    """Query each exact series; busy series cannot evict quiet ones from a global tail."""
+    metric=rule['metric']
+    if metric not in monitor_baselines.METRICS:
+        raise ServiceError('unsupported_monitor_metric','This rule uses an unsupported metric.',http_status=409)
+    where=['team_id=?'] if team_id else ['team_id IS NULL','owner=?'];args=[team_id or store.actor()]
+    where.append(metric+' IS NOT NULL')
+    for field in ('model_id','source'):
+        if rule.get(field):where.append(field+'=?');args.append(rule[field])
+    if metric=='quality':where.append('quality_scale=?');args.append(rule['quality_scale'])
+    clause=' AND '.join(where)
+    found=db.execute('SELECT model_id,source,COALESCE(quality_scale,\'\') series_scale FROM observations WHERE '+clause+
+                     ' GROUP BY model_id,source,COALESCE(quality_scale,\'\') LIMIT 1001',args).fetchall()
+    if len(found)>1000:return None
+    groups={};take=max(2*rule['window_size'],rule['minimum_samples'])
+    for group in found:
+        key=(group['model_id'],group['source'],group['series_scale'])
+        rows=[dict(r) for r in db.execute('SELECT * FROM observations WHERE '+clause+
+            ' AND model_id=? AND source=? AND COALESCE(quality_scale,\'\')=? ORDER BY observed_at DESC,rowid DESC LIMIT ?',
+            [*args,*key,take])]
+        rows.reverse();groups[key]=rows
+    return groups
+
+
+def _fixed_reference(db,rule,team_id):
+    baseline=monitor_baselines.get_baseline(db,rule['baseline_id'],team_id)
+    ref=baseline['evidence'];metric=rule['metric']
+    if rule.get('baseline_sha256')!=baseline['content_sha256']:
+        raise ServiceError('baseline_integrity','This rule no longer matches its frozen reference hash.',http_status=409)
+    group={'model_id':ref['model_id'],'source':ref['source'],'quality_scale':ref['quality_scale'] or ''}
+    where=['team_id=?'] if team_id else ['team_id IS NULL','owner=?'];args=[team_id or store.actor()]
+    where+=['model_id=?','source=?','observed_at>?',metric+' IS NOT NULL']
+    args+=[ref['model_id'],ref['source'],ref['last_observed_at']]
+    if metric=='quality':where.append('quality_scale=?');args.append(ref['quality_scale'])
+    rows=[dict(r) for r in db.execute('SELECT * FROM observations WHERE '+' AND '.join(where)+
+          ' ORDER BY observed_at DESC,rowid DESC LIMIT ?',[*args,rule['window_size']])]
+    rows.reverse()
+    detail={'rule_name':rule['name'],'model_id':ref['model_id'],'source':ref['source'],
+            'quality_scale':ref['quality_scale'],'metric':metric,'baseline_id':baseline['id'],
+            'baseline_sha256':baseline['content_sha256'],'baseline':ref['mean'],'baseline_n':ref['n'],
+            'baseline_last_observed_at':ref['last_observed_at'],'recent_n':len(rows),
+            'required':rule['minimum_samples'],'recent':mean(r[metric] for r in rows) if rows else None,
+            'direction':rule['direction'],'threshold':rule['threshold'],
+            'last_observed_at':rows[-1]['observed_at'] if rows else None,
+            'last_observation_id':rows[-1]['id'] if rows else None,'observation_ids':[r['id'] for r in rows],
+            'note':'Descriptive change from an immutable captured reference to later observations in the same series. It is not a causal or significance test.'}
+    if len(rows)<rule['minimum_samples']:
+        return _record_state(db,rule,team_id,group,detail,False,'insufficient_data')
+    if _stale(rule,rows[-1]['observed_at']):
+        return _record_state(db,rule,team_id,group,detail,False,'stale_data')
+    if rule['direction']=='increase_percent' and ref['mean']==0:
+        detail['calculation_issue']='Percentage increase from a zero baseline is undefined. Use an absolute threshold.'
+        return _record_state(db,rule,team_id,group,detail,False,'insufficient_data')
+    crossed,pct=_crossed(rule,ref['mean'],detail['recent']);detail['change_pct']=pct
+    return _record_state(db,rule,team_id,group,detail,crossed)
 
 
 def _spend(db,rule,team_id):
@@ -100,21 +188,20 @@ def evaluate_rules(team_id=None):
     with ops.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         configured=[decode_rule(r) for r in ops.list_scoped(db,'monitor_rules',team_id) if r['enabled']]
-        if team_id:
-            store.team_role(db,team_id)
-            observations=[dict(r) for r in db.execute('SELECT * FROM observations WHERE team_id=? ORDER BY observed_at DESC,id DESC LIMIT 5000',(team_id,))]
-        else:
-            observations=[dict(r) for r in db.execute('SELECT * FROM observations WHERE owner=? AND team_id IS NULL ORDER BY observed_at DESC,id DESC LIMIT 5000',(store.actor(),))]
+        if team_id:store.team_role(db,team_id)
         for rule in configured:
             if rule['metric']=='cumulative_cost_usd':
                 created+=_spend(db,rule,team_id);continue
-            groups={};metric=rule['metric']
-            for row in reversed(observations):
-                if row.get(metric) is None:continue
-                if rule.get('model_id') and row['model_id']!=rule['model_id']:continue
-                if rule.get('source') and row['source']!=rule['source']:continue
-                if metric=='quality' and row['quality_scale']!=rule['quality_scale']:continue
-                groups.setdefault((row['model_id'],row['source'],row['quality_scale'] or ''),[]).append(row)
+            if rule.get('baseline_id'):
+                created+=_fixed_reference(db,rule,team_id);continue
+            groups=_rolling_groups(db,rule,team_id);metric=rule['metric']
+            if groups is None:
+                created+=_record_state(db,rule,team_id,{'series_capacity':True},
+                    {'rule_name':rule['name'],'model_id':rule.get('model_id'),'recent':None,
+                     'note':'This rule matches more than 1,000 separate series. Add an exact model/source filter; no truncated comparison was made.'},False,'capacity_blocked')
+                continue
+            db.execute('DELETE FROM monitor_rule_states WHERE state_key=? AND active=0',
+                       (content_hash({'rule_id':rule['id'],'group':{'series_capacity':True}}),))
             for (model,source,scale),rows in groups.items():
                 group={'model_id':model,'source':source,'quality_scale':scale}
                 if len(rows)<rule['minimum_samples']:
@@ -123,15 +210,26 @@ def evaluate_rules(team_id=None):
                 width=min(rule['window_size'],len(rows)//2)
                 recent=rows[-width:];baseline=rows[-2*width:-width]
                 before=mean(r[metric] for r in baseline);after=mean(r[metric] for r in recent)
-                change_pct=(after-before)/abs(before)*100 if before else None
+                crossed,change_pct=_crossed(rule,before,after)
                 direction=rule['direction'];threshold=rule['threshold']
-                crossed=(direction=='increase_percent' and change_pct is not None and change_pct>threshold) or (direction=='decrease_points' and before-after>threshold) or (direction=='above' and after>threshold) or (direction=='below' and after<threshold)
                 detail={'rule_name':rule['name'],'model_id':model,'metric':metric,'source':source,'quality_scale':scale or None,
                         'baseline':before,'recent':after,'change_pct':change_pct,'direction':direction,'threshold':threshold,
                         'baseline_n':len(baseline),'recent_n':len(recent),'first_baseline_at':baseline[0]['observed_at'],
                         'last_observed_at':rows[-1]['observed_at'],'last_observation_id':rows[-1]['id'],'observation_ids':[r['id'] for r in baseline+recent],
                         'note':'Descriptive threshold crossing in adjacent disjoint windows. This does not establish causality or statistical significance; workload changes can explain it.'}
-                created+=_record_state(db,rule,team_id,group,detail,crossed)
+                if direction=='increase_percent' and before==0:
+                    detail['calculation_issue']='Percentage increase from zero is undefined. Use an absolute threshold.'
+                    created+=_record_state(db,rule,team_id,group,detail,False,'insufficient_data')
+                elif _stale(rule,rows[-1]['observed_at']):created+=_record_state(db,rule,team_id,group,detail,False,'stale_data')
+                else:created+=_record_state(db,rule,team_id,group,detail,crossed)
+            pending_group={'pending_series':True}
+            if not groups:
+                created+=_record_state(db,rule,team_id,pending_group,{'rule_name':rule['name'],
+                    'model_id':rule.get('model_id'),'source':rule.get('source'),'recent':None,
+                    'required':rule['minimum_samples']},False,'insufficient_data')
+            else:
+                db.execute('DELETE FROM monitor_rule_states WHERE state_key=? AND active=0',
+                    (content_hash({'rule_id':rule['id'],'group':pending_group}),))
     return created
 
 
@@ -145,13 +243,15 @@ def status(team_id=None):
         states=[]
         for r in rows:
             entry=dict(r);entry['active']=bool(entry['active']);entry['details']=json.loads(entry.pop('body'));states.append(entry)
-        schedules=[scheduler.decode(r) for r in ops.list_scoped(db,'monitor_schedules',team_id)]
+        schedules=[scheduler.decode(r,db) for r in ops.list_scoped(db,'monitor_schedules',team_id)]
         observed=db.execute('SELECT MAX(observed_at) stamp,COUNT(*) n FROM observations WHERE '+where,(param,)).fetchone()
     return {'runtime_enabled':scheduler.runtime_enabled(),'worker_last_tick_at':scheduler.last_tick_at,'worker_last_error':scheduler.last_error,'rules':configured,'states':states,'schedules':schedules,
             'observations':{'count':observed['n'],'last_observed_at':observed['stamp']},
             'summary':{'configured_rules':len(configured),'enabled_rules':sum(r['enabled'] for r in configured),
                        'alerting_groups':sum(r['active'] for r in states),'insufficient_groups':sum(r['status']=='insufficient_data' for r in states),
+                       'stale_groups':sum(r['status']=='stale_data' for r in states),
                        'enabled_schedules':sum(r['enabled'] for r in schedules),'failed_schedules':sum(r['last_status'] in ('failed','interrupted','disabled') and r.get('last_error') is not None for r in schedules)},
+            'baselines':monitor_baselines.list_baselines(team_id),
             'note':'Persisted observations, rule episodes and schedule outcomes. An enabled setting is not proof that an external endpoint or sleeping host is healthy.'}
 
 
@@ -182,13 +282,21 @@ def acknowledge(identifier,note):
 
 def record_schedule_alert(schedule,message,run_id):
     """Persist failed scheduled operations in the same inbox without outbound messaging."""
+    import scheduler
     ident=uuid.uuid4().hex
     with ops.connect() as db:
         db.execute('BEGIN IMMEDIATE')
+        state=scheduler.runtime_state(db,schedule['id'])
+        if state.get('failure_alert_id') and not db.execute('SELECT 1 FROM monitor_alert_resolutions WHERE alert_id=?',(state['failure_alert_id'],)).fetchone():return
+        count=db.execute('SELECT COUNT(*) FROM monitor_alerts WHERE team_id IS ? AND (team_id IS NOT NULL OR owner=?)',(schedule['team_id'],schedule['owner'])).fetchone()[0]
+        if count>=5000:
+            state['alert_capacity_blocked']=True;scheduler.save_runtime(db,schedule['id'],state);return
         details={'schedule_id':schedule['id'],'schedule_name':schedule['name'],'run_id':run_id,'message':message,
-                 'note':'No automatic notification was sent. Inspect the schedule record before enabling another run.'}
+                 'consecutive_failures':state['consecutive_failures'],'backoff_seconds':state['backoff_seconds'],
+                 'note':'One alert per failure episode. Inspect current schedule state for later failed attempts and backoff. No external notification was sent.'}
         digest=content_hash({'schedule_run':run_id})
         db.execute('INSERT OR IGNORE INTO monitor_alerts VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,NULL)',(ident,schedule['owner'],schedule['team_id'],None,'','schedule_failure',now(),digest,canonical(details)))
+        state['failure_alert_id']=ident;state['alert_capacity_blocked']=False;scheduler.save_runtime(db,schedule['id'],state)
         store.audit_event(db,'monitor.schedule_alert',{'alert_id':ident,'schedule_id':schedule['id'],'run_id':run_id},schedule['team_id'])
 
 
@@ -199,15 +307,29 @@ def catalog_changes_alert(schedule,before,after,run_id):
     for mid in watched:
         a=old.get(mid);b=new.get(mid)
         if a and (b is None or a.get('catalog_sha256')!=b.get('catalog_sha256')):
+            prices={}
+            for field in CATALOG_PRICE_FIELDS:
+                old_price=a.get(field);new_price=b.get(field) if b else None
+                if old_price!=new_price:
+                    prices[field]={'before':old_price,'after':new_price,
+                         'change_percent':(new_price-old_price)/old_price*100 if isinstance(old_price,(int,float)) and not isinstance(old_price,bool) and old_price>0 and isinstance(new_price,(int,float)) and not isinstance(new_price,bool) else None}
             changes.append({'model_id':mid,'before_version':a.get('catalog_version'),'after_version':b.get('catalog_version') if b else None,
                             'before_sha256':a.get('catalog_sha256'),'after_sha256':b.get('catalog_sha256') if b else None,
+                            'price_changes':prices,'currency':(b or a).get('currency') or 'USD',
                             'change':'metadata_changed' if b else 'absent_from_observed_catalog'})
     if not changes:return
     with ops.connect() as db:
         db.execute('BEGIN IMMEDIATE');ident=uuid.uuid4().hex
+        if db.execute('SELECT COUNT(*) FROM monitor_alerts WHERE team_id IS ? AND (team_id IS NOT NULL OR owner=?)',(schedule['team_id'],schedule['owner'])).fetchone()[0]>=5000:
+            import scheduler
+            state=scheduler.runtime_state(db,schedule['id']);state['alert_capacity_blocked']=True
+            scheduler.save_runtime(db,schedule['id'],state);return
         details={'schedule_id':schedule['id'],'run_id':run_id,'changes':changes,
                  'note':'Observed metadata changed. Missing listing is not a confirmed deprecation. Review active policy pins before consuming the new record.'}
-        db.execute('INSERT OR IGNORE INTO monitor_alerts VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,NULL)',(ident,schedule['owner'],schedule['team_id'],None,'','catalog_change',now(),content_hash({'catalog_schedule_run':run_id}),canonical(details)))
+        inserted=db.execute('INSERT OR IGNORE INTO monitor_alerts VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,NULL)',
+            (ident,schedule['owner'],schedule['team_id'],None,'','catalog_change',now(),
+             content_hash({'catalog_schedule':schedule['id'],'changes':changes}),canonical(details)))
+        if not inserted.rowcount:return
         store.audit_event(db,'monitor.catalog_changed',{'alert_id':ident,'schedule_id':schedule['id'],'changed_models':[c['model_id'] for c in changes]},schedule['team_id'])
 
 

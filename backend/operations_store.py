@@ -25,10 +25,15 @@ def connect():
         CREATE TABLE IF NOT EXISTS monitor_schedules(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,name TEXT,kind TEXT,interval_minutes INTEGER,enabled INTEGER,payload TEXT,created_at TEXT,next_run_at TEXT,last_started_at TEXT,last_finished_at TEXT,last_status TEXT,last_error TEXT,lease_until TEXT,lease_id TEXT,last_run_id TEXT);
         CREATE TABLE IF NOT EXISTS schedule_runs(id TEXT PRIMARY KEY,schedule_id TEXT,owner TEXT,team_id TEXT,started_at TEXT,finished_at TEXT,status TEXT,body TEXT);
         CREATE TABLE IF NOT EXISTS integration_tokens(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,name TEXT,secret_hash TEXT UNIQUE,scopes TEXT,created_at TEXT,expires_at TEXT,revoked_at TEXT,last_used_at TEXT);
+        CREATE TABLE IF NOT EXISTS integration_receipts(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,token_id TEXT,created_at TEXT,batch_sha256 TEXT,body TEXT);
+        CREATE TABLE IF NOT EXISTS integration_events(event_key TEXT PRIMARY KEY,owner TEXT,team_id TEXT,token_id TEXT,payload_sha256 TEXT,observation_id TEXT,created_at TEXT);
+        CREATE TABLE IF NOT EXISTS monitor_baselines(id TEXT PRIMARY KEY,owner TEXT,team_id TEXT,name TEXT,created_at TEXT,content_sha256 TEXT,body TEXT);
+        CREATE TABLE IF NOT EXISTS schedule_runtime(schedule_id TEXT PRIMARY KEY,body TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS policies_by_service ON service_policies(service_id,version);
         CREATE INDEX IF NOT EXISTS alerts_by_scope ON monitor_alerts(team_id,owner,acknowledged_at);
+        CREATE INDEX IF NOT EXISTS observations_by_series ON observations(team_id,owner,model_id,source,quality_scale,observed_at);
         ''')
-        for table in ('service_governance','service_policies','policy_reviews'):
+        for table in ('service_governance','service_policies','policy_reviews','integration_receipts','integration_events','monitor_baselines'):
             for operation in ('UPDATE','DELETE'):
                 db.execute(f"CREATE TRIGGER IF NOT EXISTS immutable_{table}_{operation.lower()} BEFORE {operation} ON {table} BEGIN SELECT RAISE(ABORT, 'immutable record; append a revision'); END")
         legacy=db.execute('SELECT * FROM services WHERE id NOT IN (SELECT service_id FROM service_governance)').fetchall()

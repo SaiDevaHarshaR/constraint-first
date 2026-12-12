@@ -1,8 +1,8 @@
 """V13 evidence, operational review, monitoring and scoped integration routes."""
 from typing import Literal
 from datetime import datetime,timezone,timedelta
-from fastapi import APIRouter,Query,Request
-from fastapi.responses import PlainTextResponse
+from fastapi import APIRouter,Query,Request,Body
+from fastapi.responses import PlainTextResponse,JSONResponse
 from pydantic import Field,model_validator
 from schemas import StrictModel
 from research_api import Observation,ApprovalCreate
@@ -15,6 +15,10 @@ import integrations
 import governance as governance_rules
 import operations_status
 import review_store
+import monitor_baselines
+import telemetry_store
+import otlp_import
+from errors import ServiceError
 
 
 class Pin(StrictModel):
@@ -93,6 +97,8 @@ class RuleCreate(StrictModel):
     threshold:float=Field(ge=0,le=1e12)
     minimum_samples:int=Field(default=4,ge=4,le=100)
     window_size:int=Field(default=20,ge=2,le=100)
+    baseline_id:str|None=Field(default=None,min_length=1,max_length=100)
+    max_observation_age_minutes:int|None=Field(default=1440,ge=1,le=525600,strict=True)
     enabled:bool=True
 
     @model_validator(mode='after')
@@ -100,6 +106,23 @@ class RuleCreate(StrictModel):
         if self.metric=='cumulative_cost_usd' and self.direction!='above':raise ValueError('Cumulative spend rules use an above threshold.')
         if self.metric=='quality' and not self.quality_scale:raise ValueError('Quality monitoring needs an exact named evaluation scale.')
         if self.direction=='decrease_points' and self.metric!='quality':raise ValueError('Point-drop rules apply only to quality scores.')
+        if self.baseline_id and self.metric=='cumulative_cost_usd':raise ValueError('Cumulative spend uses its time window, not a reference baseline.')
+        if self.baseline_id and self.window_size<self.minimum_samples:raise ValueError('A fixed-reference window must hold at least minimum_samples recent observations.')
+        return self
+
+
+class BaselineCreate(StrictModel):
+    name:str=Field(min_length=1,max_length=120)
+    team_id:str|None=Field(default=None,max_length=100)
+    model_id:str=Field(min_length=1,max_length=200)
+    source:str=Field(min_length=1,max_length=300)
+    metric:Literal['quality','latency_seconds','cost_usd']
+    quality_scale:str|None=Field(default=None,max_length=160)
+    sample_size:int=Field(default=20,ge=4,le=100,strict=True)
+
+    @model_validator(mode='after')
+    def scale(self):
+        if self.metric=='quality' and not self.quality_scale:raise ValueError('Quality reference windows need the exact scale.')
         return self
 
 
@@ -143,6 +166,21 @@ def build_router(manager):
 
     @router.get('/monitor/status')
     def monitoring_status(team_id:str|None=Query(default=None,max_length=100)):return monitor_store.status(team_id)
+
+    @router.get('/monitor/series')
+    def observed_series(team_id:str|None=Query(default=None,max_length=100)):return monitor_baselines.series(team_id)
+
+    @router.get('/monitor/baselines')
+    def baselines(team_id:str|None=Query(default=None,max_length=100)):return {'baselines':monitor_baselines.list_baselines(team_id)}
+
+    @router.post('/monitor/baselines',status_code=201)
+    def capture_baseline(body:BaselineCreate):return monitor_baselines.capture(body.model_dump())
+
+    @router.post('/monitor/evaluate')
+    def evaluate_rules(team_id:str|None=Query(default=None,max_length=100)):
+        if team_id:
+            with ops.connect() as db:review_store.team_role(db,team_id,{'owner','editor'})
+        return {'new_alert_ids':monitor_store.evaluate_rules(team_id),'status':monitor_store.status(team_id)}
 
     @router.get('/audit/verify')
     def verify_audit(team_id:str|None=Query(default=None,max_length=100),checkpoint_sha256:str|None=Query(default=None,pattern=r'^[0-9a-f]{64}$'),checkpoint_count:int|None=Query(default=None,ge=1)):
@@ -229,6 +267,9 @@ def build_router(manager):
     @router.get('/integrations/tokens')
     def tokens(team_id:str|None=Query(default=None,max_length=100)):return {'tokens':integrations.list_tokens(team_id)}
 
+    @router.get('/integrations/receipts')
+    def receipts(team_id:str|None=Query(default=None,max_length=100)):return telemetry_store.receipts(team_id)
+
     @router.post('/integrations/tokens',status_code=201)
     def token(body:TokenCreate):return integrations.create_token(body.model_dump())
 
@@ -251,5 +292,19 @@ def build_router(manager):
     def ingest(request:Request,body:ObservationBatch):
         token=integrations.require_scope(request,'observations:write')
         return integrations.ingest(token,body.observations)
+
+    @router.post('/integration/otlp/v1/traces')
+    def ingest_otlp(request:Request,body:dict=Body(...)):
+        token=integrations.require_scope(request,'observations:write')
+        if request.headers.get('content-encoding') not in (None,'identity') or not request.headers.get('content-type','').lower().startswith('application/json'):
+            raise ServiceError('otlp_encoding_unsupported','This bounded adapter accepts uncompressed OTLP/HTTP JSON traces only.',http_status=415)
+        rows,summary=otlp_import.convert(body)
+        result=telemetry_store.ingest(token,rows,'otlp_json_traces',summary)
+        response={}
+        if summary['rejected_spans']:
+            response['partialSuccess']={'rejectedSpans':str(summary['rejected_spans']),
+                'errorMessage':'Non-model spans were not imported. Failed model attempts retain cost coverage, but their durations are not successful latency samples.'}
+        return JSONResponse(response,headers={'X-Constraint-Receipt':result['receipt_id'],
+                            'X-Constraint-Created':str(result['created']),'X-Constraint-Duplicates':str(result['duplicates'])})
 
     return router

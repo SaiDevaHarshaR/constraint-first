@@ -18,7 +18,7 @@ def report(team_id=None):
         else:role=None
         where='team_id=?' if team_id else 'team_id IS NULL AND owner=?';param=team_id or store.actor()
         counts={table:db.execute('SELECT COUNT(*) FROM '+table+' WHERE '+where,(param,)).fetchone()[0]
-                for table in ('decisions','runs','observations','monitor_rules','monitor_schedules','integration_tokens')}
+                for table in ('decisions','runs','observations','monitor_rules','monitor_schedules','integration_tokens','integration_receipts','monitor_baselines')}
         integrity=store.audit_integrity(db,team_id)
         services=[dict(r) for r in db.execute('SELECT * FROM services WHERE team_id=?',(team_id,))] if team_id else []
     monitor=monitor_store.status(team_id)
@@ -40,7 +40,7 @@ def report(team_id=None):
          'active_policies':len(policies),'invalid_policies':sum(not p['gates']['valid'] for p in policies)},
         {'code':'deployment_acceptance','status':'needs_verification','message':'Browser, HTTPS/cookie, restart/restore and actual provider checks are not established by configuration or an offline test suite.'}
     ]
-    return {'version':'14.0','scope':{'team_id':team_id,'role':role,'authenticated':store.actor()!='local'},
+    return {'version':'15.0','scope':{'team_id':team_id,'role':role,'authenticated':store.actor()!='local'},
             'checked_at':now(),'counts':{**counts,'services':len(services)},'checks':checks,
             'audit':integrity,'quota':quota,'monitoring':monitor,'active_policies':[{'id':p['id'],'service_id':p['service_id'],'gates':p['gates']} for p in policies],
             'production_certified':False,'note':'Observed setup and enforceable gates. This endpoint cannot certify a host, benchmark representativeness, independent data accuracy or production availability.'}

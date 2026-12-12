@@ -1,0 +1,16 @@
+Aider polyglot source results
+
+Copyright Aider / Paul Gauthier and contributors.
+Licensed under the Apache License, Version 2.0; see LICENSE-aider.txt.
+
+Source:
+https://github.com/Aider-AI/aider/blob/cb6a152e5ee27fbc77ac499d5e628ccd74a5fa2a/aider/website/_data/polyglot_leaderboard.yml
+
+The included aider-polyglot.yml is the source file downloaded without modification.
+The app's aider-evidence.json is an adaptation: selected source fields, explicit
+catalog checkpoint correspondences, provenance, and a conditional Wilson interval
+computed from the integer source counts for complete, consistent 225-case runs.
+Those intervals were not reported by the publisher. No endorsement is implied.
+
+Benchmark dates and configurations remain historical. Downloading or refreshing
+the data does not verify a current hosting endpoint or make it a workload SLA.

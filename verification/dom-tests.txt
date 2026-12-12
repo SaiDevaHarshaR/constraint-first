@@ -1,7 +1,7 @@
 npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
 
-> constraint-first-workspace@14.0.0 test:ui
-> node tests/ui-v12-root-dom.mjs && node tests/ui-v13-workbench-dom.mjs && node tests/ui-v13-state-dom.mjs && node tests/lab-v12-dom.mjs && node tests/lab-v13-dom.mjs && node tests/lab-v14-dom.mjs && node tests/ui-v14-assurance-dom.mjs && node tests/ui-v14-operations-dom.mjs && node tests/ui-v14-review-dom.mjs && node tests/chart-dom.mjs
+> constraint-first-workspace@15.0.0 test:ui
+> node tests/ui-v12-root-dom.mjs && node tests/ui-v13-workbench-dom.mjs && node tests/ui-v13-state-dom.mjs && node tests/lab-v12-dom.mjs && node tests/lab-v13-dom.mjs && node tests/lab-v14-dom.mjs && node tests/ui-v14-assurance-dom.mjs && node tests/ui-v14-operations-dom.mjs && node tests/ui-v14-review-dom.mjs && node tests/ui-v15-workflow-dom.mjs && node tests/ui-v15-monitor-dom.mjs && node tests/chart-dom.mjs
 
 PASS DOM double: real V14 modules, startup/reactivity, diagnostics/scenarios, exact 35/65 routing-plan export with 15% fallback and verified evidence/plan hashes, snapshot/link lock/unlock, governance/model edits, dimension-specific evidence coverage, no-winner template guard and JSON export. Chart rendering was stubbed; no browser-layout or external-inference claim.
 PASS V13 DOM double: public-evidence attachment, immediate cost levers with unknown-price handling, named quality gates, parallel scenarios, guest operations boundary, decision-hash validation handoff, supplied-answer grading/evidence application and explicit measured P95 scope. No real browser, catalog or provider calls.
@@ -13,12 +13,12 @@ PASS DOM double: a decision handoff keeps exact model/set identity; optional gue
 PASS V13 lab DOM double: exact validation handoff, dataset version/hash, editor/viewer scope, explicit judge ensemble, visible statistics/evidence, bounded timing-job progress and poll contract, actual sample provenance, Promptfoo team import and safe timing export. Network and model outputs were mocked.
 PASS V14 lab DOM double: exact 2-model same-set validation, fixed pin/decision lineage, guest per-model drafts with explicit failures, unknown/import-time distinction, applicable intervals, selected-model apply, authorized shared-team events and full-call cap without dropping models. No real inference or browser layout claim.
 PASS V14 assurance DOM double: immediate evidence-mode filtering, explicit missing provenance, no synthetic reviewer, shortlist staging, release mismatch, policy/gates through preset and lock, explicit bootstrap interval attach with unchanged provenance and stale/locked guards. No native layout or provider claims.
-✔ Guest Continue local decision work actually reveals the records pane without private requests (1375.49687ms)
-✔ Authenticated decision, operations and evaluation scopes follow the same authorized workspace (1426.428313ms)
-✔ A delayed operation load follows the latest authorized shared workspace without leaving stale content (1085.915331ms)
-✔ Service governance create/revise payloads, API field ranges and independent quorum render (1247.013671ms)
-✔ Workspace readiness, audit verification failure and scoped archive download use actual handlers (988.622395ms)
-✔ Cumulative monthly/24-hour spend rules force absolute thresholds and retain unknown-charge guidance (1090.943873ms)
+✔ Guest Continue local decision work actually reveals the records pane without private requests (1306.384709ms)
+✔ Authenticated decision, operations and evaluation scopes follow the same authorized workspace (1451.767185ms)
+✔ A delayed operation load follows the latest authorized shared workspace without leaving stale content (1156.604642ms)
+✔ Service governance create/revise payloads, API field ranges and independent quorum render (1326.355201ms)
+✔ Workspace readiness, audit verification failure and scoped archive download use actual handlers (1232.457145ms)
+✔ Cumulative monthly/24-hour spend rules force absolute thresholds and retain unknown-charge guidance (1132.767933ms)
 ℹ tests 6
 ℹ suites 0
 ℹ pass 6
@@ -26,11 +26,11 @@ PASS V14 assurance DOM double: immediate evidence-mode filtering, explicit missi
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 7221.062256
-✔ Team roles govern capture, revisions, comments, independent approvals and membership controls (1700.980117ms)
-✔ Permitted writes stay scoped and a current server authorization denial is visible (1198.308734ms)
-✔ Queued authorized scope drains after the current request, without re-entering Decisions (1123.255343ms)
-✔ A newly created team emits the actual verified workspace and refreshes peer scopes (1016.045982ms)
+ℹ duration_ms 7611.655706
+✔ Team roles govern capture, revisions, comments, independent approvals and membership controls (1883.896833ms)
+✔ Permitted writes stay scoped and a current server authorization denial is visible (1315.62287ms)
+✔ Queued authorized scope drains after the current request, without re-entering Decisions (1088.575567ms)
+✔ A newly created team emits the actual verified workspace and refreshes peer scopes (1086.362319ms)
 ℹ tests 4
 ℹ suites 0
 ℹ pass 4
@@ -38,7 +38,10 @@ PASS V14 assurance DOM double: immediate evidence-mode filtering, explicit missi
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 5043.124453
+ℹ duration_ms 5379.459732
+PASS V15 workflow DOM: published source attachment, current catalog match, historical acknowledgement, preserved unknown speed, visible scenario/dimension/assumption controls, focused evaluation tabs and exact-set handoff with explicit execution blockers.
+PASS V15 monitoring DOM: actual-series selection, immutable baseline capture payload, fixed-baseline rule and freshness gate, explicit rule evaluation, OTLP receipt inspection; no telemetry or inference sent automatically.
 PASS (DOM double): V11.5 chart tooltip and keyboard label include all violated hard constraints.
 PASS: actual SVG renderer (DOM double), live budget line position/value, point status, selection callback, chart modes, invalid-state clearing.
 PASS: V12 chart bounds DOM to800/5000, preserves selected candidate, retains all brushable positions, renders supplied intervals and accessible orbit controls.
+PASS: V15 coincident-point keyboard traversal in 2D/3D, model selection controls, exact-statistic response confidence bands and workload mismatch rejection.

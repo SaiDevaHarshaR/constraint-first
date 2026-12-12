@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "source": "explicit disposable fixture path",
+  "checks": [
+    "V15 backup --source selects existing storage",
+    "manifest verified",
+    "restore creates new directory",
+    "fixture row preserved"
+  ],
+  "external_calls": 0
+}

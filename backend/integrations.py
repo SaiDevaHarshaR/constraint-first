@@ -78,37 +78,33 @@ def require_scope(request,scope):
 
 
 def ingest(token,rows):
-    results=[]
-    for item in rows:
-        row=item.model_dump() if hasattr(item,'model_dump') else dict(item)
-        if row.get('team_id') not in (None,token['team_id']):raise ServiceError('scope_mismatch','Observation scope is fixed by the integration token.',http_status=403)
-        row['team_id']=token['team_id']
-        row['source']='integration:'+token['id']+':'+row['source']
-        if row.get('external_id'):row['external_id']='integration:'+token['id']+':'+row['external_id']
-        results.append(store.observe(row))
-    created=monitor_store.evaluate_rules(token['team_id'])
-    with ops.connect() as db:
-        db.execute('BEGIN IMMEDIATE');store.audit_event(db,'integration.observations_ingested',{'token_id':token['id'],'count':len(rows),'new_alerts':len(created)},token['team_id'])
-    return {'accepted':len(results),'results':results,'new_alert_ids':created,'source_prefix':'integration:'+token['id']+':',
-            'note':'Caller-submitted observations, not independently verified provider measurements. Duplicate external IDs are idempotent for this token.'}
+    from telemetry_store import ingest as atomic_ingest
+    return atomic_ingest(token,rows)
 
 
 def prom_escape(value):return str(value).replace('\\','\\\\').replace('\n','\\n').replace('"','\\"')
 
 
 def prometheus(team_id=None):
+    counts={};latest={};truncated=False
     with ops.connect() as db:
         if team_id:store.team_role(db,team_id)
         where='team_id=?' if team_id else 'team_id IS NULL AND owner=?';params=(team_id or store.actor(),)
-        observations=[dict(r) for r in db.execute('SELECT * FROM observations WHERE '+where+' ORDER BY observed_at DESC LIMIT 20000',params)]
-        active_alerts=db.execute('SELECT COUNT(*) FROM monitor_alerts WHERE '+where+' AND acknowledged_at IS NULL',params).fetchone()[0]
-        enabled_schedules=db.execute('SELECT COUNT(*) FROM monitor_schedules WHERE '+where+' AND enabled=1',params).fetchone()[0]
-    counts={};latest={}
-    for r in observations:
         for metric in ('quality','latency_seconds','cost_usd'):
-            if r[metric] is None:continue
-            key=(r['model_id'],r['source'],r['quality_scale'] or '',metric)
-            counts[key]=counts.get(key,0)+1;latest.setdefault(key,r[metric])
+            series=db.execute('SELECT * FROM (SELECT model_id,source,COALESCE(quality_scale,\'\') scale,'+metric+' value,'+
+                'COUNT(*) OVER (PARTITION BY model_id,source,COALESCE(quality_scale,\'\')) n,'+
+                'ROW_NUMBER() OVER (PARTITION BY model_id,source,COALESCE(quality_scale,\'\') ORDER BY observed_at DESC,rowid DESC) rank '+
+                'FROM observations WHERE '+where+' AND '+metric+' IS NOT NULL) WHERE rank=1 ORDER BY model_id,source,scale LIMIT 1001',params).fetchall()
+            truncated=truncated or len(series)>1000
+            for r in series[:1000]:
+                key=(r['model_id'],r['source'],r['scale'],metric)
+                counts[key]=r['n'];latest[key]=r['value']
+        active_alerts=db.execute('SELECT COUNT(*) FROM monitor_alerts WHERE '+where+' AND acknowledged_at IS NULL AND id NOT IN (SELECT alert_id FROM monitor_alert_resolutions)',params).fetchone()[0]
+        unresolved_alerts=db.execute('SELECT COUNT(*) FROM monitor_alerts WHERE '+where+' AND id NOT IN (SELECT alert_id FROM monitor_alert_resolutions)',params).fetchone()[0]
+        enabled_schedules=db.execute('SELECT COUNT(*) FROM monitor_schedules WHERE '+where+' AND enabled=1',params).fetchone()[0]
+        month=datetime.now(timezone.utc).replace(day=1,hour=0,minute=0,second=0,microsecond=0).isoformat()
+        spend=db.execute('SELECT SUM(cost_usd) total,COUNT(cost_usd) known,COUNT(*) n FROM observations WHERE '+where+' AND observed_at>=? AND observed_at<=?',(*params,month,now())).fetchone()
+        receipts=db.execute('SELECT COUNT(*) n,MAX(created_at) stamp FROM integration_receipts WHERE '+where,params).fetchone()
     lines=['# HELP constraint_observation_count Stored observation count in this workspace (bounded by archive retention).','# TYPE constraint_observation_count gauge']
     for (model,source,scale,metric),value in counts.items():
         labels=f'model_id="{prom_escape(model)}",source="{prom_escape(source)}",quality_scale="{prom_escape(scale)}",metric="{metric}"'
@@ -119,7 +115,16 @@ def prometheus(team_id=None):
         lines.append(f'constraint_observed_value{{{labels}}} {value}')
     policies=ops.active_policies(team_id)
     lines.extend(['# TYPE constraint_open_alerts gauge',f'constraint_open_alerts {active_alerts}',
+                  '# HELP constraint_active_alerts Unrecovered alert episodes, including acknowledged episodes.',
+                  '# TYPE constraint_active_alerts gauge',f'constraint_active_alerts {unresolved_alerts}',
                   '# TYPE constraint_enabled_schedules gauge',f'constraint_enabled_schedules {enabled_schedules}',
                   '# TYPE constraint_published_policies gauge',f'constraint_published_policies {len(policies)}',
                   '# TYPE constraint_invalid_published_policies gauge',f'constraint_invalid_published_policies {sum(not p["gates"]["valid"] for p in policies)}'])
+    lines.extend(['# HELP constraint_monthly_known_cost_usd Submitted known cost in the current UTC month; unreported charges are excluded.',
+                  '# TYPE constraint_monthly_known_cost_usd gauge',
+                  f'constraint_monthly_known_cost_usd {spend["total"] if spend["known"] else "NaN"}',
+                  '# TYPE constraint_monthly_unknown_cost_observations gauge',f'constraint_monthly_unknown_cost_observations {spend["n"]-spend["known"]}',
+                  '# TYPE constraint_ingestion_receipts gauge',f'constraint_ingestion_receipts {receipts["n"]}',
+                  '# HELP constraint_metrics_series_truncated One when a metric has more than the 1000-series export bound; workspace totals still include all rows.',
+                  '# TYPE constraint_metrics_series_truncated gauge',f'constraint_metrics_series_truncated {int(truncated)}'])
     return '\n'.join(lines)+'\n'

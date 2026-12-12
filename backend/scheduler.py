@@ -28,6 +28,7 @@ _tasks=set()
 last_tick_at=None
 last_error=None
 _last_rule_tick=0.0
+MAX_CONSECUTIVE_FAILURES=5
 
 
 def runtime_enabled():return os.getenv('SCHEDULER_ENABLED','0')=='1'
@@ -36,15 +37,30 @@ def runtime_enabled():return os.getenv('SCHEDULER_ENABLED','0')=='1'
 def later(seconds):return (datetime.now(timezone.utc)+timedelta(seconds=seconds)).isoformat()
 
 
-def decode(row):
+def runtime_state(db,identifier):
+    row=db.execute('SELECT body FROM schedule_runtime WHERE schedule_id=?',(identifier,)).fetchone()
+    return {'consecutive_failures':0,'backoff_seconds':0,'last_success_at':None,'failure_alert_id':None,
+            'paused_after_failures':False,**(json.loads(row['body']) if row else {})}
+
+
+def save_runtime(db,identifier,state):
+    db.execute('INSERT INTO schedule_runtime VALUES(?,?) ON CONFLICT(schedule_id) DO UPDATE SET body=excluded.body',
+               (identifier,canonical(state)))
+
+
+def decode(row,db=None):
     item=dict(row);payload=json.loads(item.pop('payload'));item['enabled']=bool(item['enabled'])
     item['payload']=payload.get('request',payload);item['dataset_pin']=payload.get('dataset_pin')
     item['runtime_enabled']=runtime_enabled()
+    if db is not None:
+        state=runtime_state(db,item['id'])
+        item['reliability']={k:v for k,v in state.items() if k!='catalog_baseline'}
+        item['reliability']['maximum_consecutive_failures']=MAX_CONSECUTIVE_FAILURES
     return item
 
 
 def schedules(team_id=None):
-    with ops.connect() as db:return [decode(r) for r in ops.list_scoped(db,'monitor_schedules',team_id)]
+    with ops.connect() as db:return [decode(r,db) for r in ops.list_scoped(db,'monitor_schedules',team_id)]
 
 
 def create(data):
@@ -81,6 +97,10 @@ def enable(identifier,enabled):
         if enabled and row['kind']=='benchmark' and row['owner']!=store.actor():
             raise ServiceError('schedule_creator_required','Only the creator can enable calls that use their private dataset, provider key and quota. Team owners can pause them.',http_status=403)
         db.execute('UPDATE monitor_schedules SET enabled=?,next_run_at=?,last_status=? WHERE id=?',(int(enabled),later(row['interval_minutes']*60),'scheduled' if enabled else 'disabled',identifier))
+        if enabled:
+            state=runtime_state(db,identifier)
+            state.update(consecutive_failures=0,backoff_seconds=0,paused_after_failures=False)
+            save_runtime(db,identifier,state)
         store.audit_event(db,'monitor.schedule_enabled' if enabled else 'monitor.schedule_disabled',{'schedule_id':identifier},row['team_id']);team=row['team_id']
     return next(r for r in schedules(team) if r['id']==identifier)
 
@@ -125,6 +145,27 @@ def finish(schedule,status,result,error=None,disable=False):
         db.execute('BEGIN IMMEDIATE');stamp=now()
         row=db.execute('SELECT lease_id FROM monitor_schedules WHERE id=?',(schedule['id'],)).fetchone()
         if not row or row['lease_id']!=schedule['lease_id']:return
+        state=runtime_state(db,schedule['id'])
+        if status in ('failed','interrupted'):
+            failures=state['consecutive_failures']+1
+            base=schedule['interval_minutes']*60
+            delay=max(base,min(base*2**min(failures,8),86400))
+            paused=failures>=MAX_CONSECUTIVE_FAILURES
+            state.update(consecutive_failures=failures,backoff_seconds=delay,paused_after_failures=paused)
+            disable=disable or paused
+            db.execute('UPDATE monitor_schedules SET next_run_at=? WHERE id=?',(later(delay),schedule['id']))
+            if paused:
+                error=(error or 'Scheduled operation failed.')+' Paused after five consecutive failures; inspect and explicitly re-enable.'
+        elif status=='completed':
+            state.update(consecutive_failures=0,backoff_seconds=0,last_success_at=stamp,paused_after_failures=False)
+            alert_id=state.get('failure_alert_id')
+            if alert_id:
+                resolution={'schedule_id':schedule['id'],'run_id':schedule['last_run_id'],
+                    'note':'A later execution completed. This records recovery of this schedule, not provider-wide health.'}
+                db.execute('INSERT OR IGNORE INTO monitor_alert_resolutions VALUES(?,?,?)',(alert_id,stamp,canonical(resolution)))
+                store.audit_event(db,'monitor.schedule_recovered',{'schedule_id':schedule['id'],'alert_id':alert_id,'run_id':schedule['last_run_id']},schedule['team_id'])
+                state['failure_alert_id']=None
+        save_runtime(db,schedule['id'],state)
         db.execute('UPDATE monitor_schedules SET last_finished_at=?,last_status=?,last_error=?,lease_until=NULL,lease_id=NULL,enabled=CASE WHEN ? THEN 0 ELSE enabled END WHERE id=?',
                    (stamp,status,error,int(disable),schedule['id']))
         db.execute('UPDATE schedule_runs SET finished_at=?,status=?,body=? WHERE id=?',(stamp,status,canonical(result),schedule['last_run_id']))
@@ -140,7 +181,9 @@ async def execute_claimed(schedule,manager):
             return {'status':'disabled','reason':'creator_access_revoked'}
         payload=json.loads(schedule['payload']);details={}
         if schedule['kind']=='catalog_refresh':
-            before=list(registry.cached_models or [])
+            with ops.connect() as db:prior=runtime_state(db,schedule['id'])
+            before=prior.get('catalog_baseline')
+            if before is None:before=list(registry.cached_models or [])
             rows=await registry.get_cached_models(force=True)
             if registry.last_refresh_error:raise ServiceError('catalog_refresh_failed',registry.last_refresh_error,http_status=503)
             details={'snapshot_id':registry.snapshot_id,'observed_at':registry.fetched_at,'count':len(rows),'endpoint_observations':[]}
@@ -149,6 +192,13 @@ async def execute_claimed(schedule,manager):
                 if result['stale']:raise ServiceError('endpoint_evidence_stale','A watched provider endpoint refresh returned stale evidence.',http_status=503)
                 details['endpoint_observations'].append({'model_id':mid,'version':result['version'],'observed_at':result['observed_at'],'content_sha256':result['content_sha256']})
             monitor_store.catalog_changes_alert(schedule,before,rows,schedule['last_run_id'])
+            watched=set(payload.get('model_ids') or [])
+            fields=('id','catalog_version','catalog_sha256',*monitor_store.CATALOG_PRICE_FIELDS,'currency')
+            baseline=[{k:r.get(k) for k in fields} for r in rows if r['id'] in watched]
+            with ops.connect() as db:
+                state=runtime_state(db,schedule['id'])
+                state.update(catalog_baseline=baseline,catalog_baseline_observed_at=registry.fetched_at)
+                save_runtime(db,schedule['id'],state)
         else:
             if manager.busy():
                 finish(schedule,'deferred',{},'Another interactive run is active; next interval will retry.')
@@ -174,6 +224,7 @@ async def execute_claimed(schedule,manager):
         return {'status':'completed',**details}
     except asyncio.CancelledError:
         finish(schedule,'interrupted',{},'Server stopped while this run was active. An upstream request may have completed; the interval is not replayed immediately.')
+        monitor_store.record_schedule_alert(schedule,'Server stopped during execution; upstream completion is unknown.',schedule['last_run_id'])
         raise
     except Exception as exc:
         message=exc.message if isinstance(exc,ServiceError) else 'Scheduled operation failed; inspect server logs and configuration.'

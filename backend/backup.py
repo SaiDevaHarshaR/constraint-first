@@ -1,18 +1,29 @@
-"""Online SQLite backups. Treat archives as sensitive and keep them outside the repo."""
-import argparse,sqlite3
+"""Checksummed SQLite-set backup to a new private directory outside the repo."""
+import argparse
 from pathlib import Path
-from contextlib import closing
 from dotenv import load_dotenv
-load_dotenv(Path(__file__).with_name('.env'))
-from release_security import storage_dir
-p=argparse.ArgumentParser();p.add_argument('destination',type=Path);a=p.parse_args();source=storage_dir().resolve();dest=a.destination.resolve()
-if dest==source or dest.exists():raise SystemExit('Choose a new, non-existing backup directory outside the project.')
-if dest.is_relative_to(Path(__file__).resolve().parent.parent):raise SystemExit('Keep backups outside the project.')
-dest.mkdir(parents=True,mode=0o700)
-for filename in ('accounts.sqlite3','datasets.sqlite3','quota.sqlite3','prices.sqlite3','catalog.sqlite3','research.sqlite3','provider_keys.sqlite3'):
-    path=source/filename
-    if not path.is_file():continue
-    with closing(sqlite3.connect(path)) as src, closing(sqlite3.connect(dest/filename)) as out:
-        src.backup(out)
-        if out.execute('PRAGMA integrity_check').fetchone()[0]!='ok':raise RuntimeError('Backup integrity check failed')
-    print('Backed up',filename)
+from storage_backup import create_backup
+
+
+def main():
+    load_dotenv(Path(__file__).with_name('.env'))
+    parser = argparse.ArgumentParser(description='Pause writes, then create a checksummed SQLite backup. Keep the encryption secret separately.')
+    parser.add_argument('destination', type=Path)
+    parser.add_argument('--source', type=Path, help='Explicit existing private storage directory, useful before upgrading. Defaults to CONSTRAINT_STORAGE_DIR.')
+    args = parser.parse_args()
+    try:
+        if args.source is None:
+            from release_security import storage_dir
+            source = storage_dir()
+        else:
+            source = args.source
+        manifest = create_backup(source, args.destination)
+    except Exception as error:
+        parser.exit(1, 'Backup failed: ' + str(error) + '\n')
+    for record in manifest['databases']:
+        print('Backed up', record['name'], '— integrity and SHA-256 verified')
+    print('Backup manifest saved. Preserve the original provider-key encryption secret separately.')
+
+
+if __name__ == '__main__':
+    main()

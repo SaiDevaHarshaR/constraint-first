@@ -1,4 +1,4 @@
-name: V14 release checks
+name: V15 release checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -27,6 +27,16 @@ jobs:
         run: python -m unittest discover -p 'test_*.py'
         env:
           DAILY_CALL_LIMIT: '1000'
+      - name: HTTP accounts, independent approvals, restart and verified restore
+        run: python tests/http-persistence-smoke.py verification/http-persistence.json
+      - name: Retain persistence verification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v15-server-evidence
+          path: verification/http-persistence.json
+          if-no-files-found: ignore
+          retention-days: 7
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -39,13 +49,16 @@ jobs:
         run: python -m pip install playwright
       - name: Install Chromium from the normal Playwright distribution
         run: python -m playwright install --with-deps chromium
-      - name: V14 application in Chromium with offline API fixtures
+      - name: V15 application in Chromium with offline API fixtures
         run: python tests/browser_v12_offline.py
         env:
           UI_QA_OUTPUT: artifacts/ui
-      - name: V14 local and private evaluation workflows in Chromium
+      - name: V15 local and private evaluation workflows in Chromium
         run: python tests/browser_v12_lab.py
+        env:
+          UI_QA_OUTPUT: artifacts/ui
       - name: Native worker interaction timing
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p artifacts/ui
           python tests/benchmark-browser-engine.py artifacts/ui/browser-engine-performance.json
@@ -53,7 +66,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v14-ui-evidence
+          name: v15-ui-evidence
           path: artifacts/ui
           if-no-files-found: ignore
           retention-days: 7

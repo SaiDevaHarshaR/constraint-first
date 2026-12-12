@@ -1,7 +1,7 @@
-"""Constraint First V13: evidence, bounded inference and reviewed operations."""
+"""Constraint First V15: attributable evidence, bounded inference and reviewed operations."""
 from contextlib import asynccontextmanager
 import sqlite3
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Query
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
@@ -37,7 +37,7 @@ async def lifespan(app):
         await manager.shutdown()
 
 
-app = FastAPI(title='Constraint First API', version='14.0', lifespan=lifespan)
+app = FastAPI(title='Constraint First API', version='15.0', lifespan=lifespan)
 app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
@@ -73,10 +73,10 @@ async def health(request: Request):
     from release_security import benchmark_call_limit
     execution_limits={'benchmark_max_calls':benchmark_call_limit(),'max_benchmark_config':240}
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','version':'14.0','account_mode':'multi','guest':True,'key_configured':False,
+        return {'status':'running','version':'15.0','account_mode':'multi','guest':True,'key_configured':False,
                 'execution_limits':execution_limits,'guest_live_enabled':guest_access.enabled(),'guest_live_limits':guest_access.limits(),
                 'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}
-    return {'status': 'running', 'version': '14.0', 'free_only': True,'execution_limits':execution_limits,
+    return {'status': 'running', 'version': '15.0', 'free_only': True,'execution_limits':execution_limits,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy(),
             'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}
@@ -89,6 +89,13 @@ async def models():
             'source_url':registry.MODELS_URL,'snapshot_id':registry.snapshot_id,'raw_response_sha256':registry.raw_sha256,
             'history_warning':registry.history_warning,'currency':'USD','freshness':registry.freshness(),
             'models': rows, 'availability_note': 'Names and prices are copied from the public API response, not generated. A catalog listing is not a health check or an independent certification.'}
+
+
+@app.get('/evidence/public')
+async def public_quality_evidence(model_id: str | None = Query(default=None, max_length=200), refresh: bool = False):
+    """Primary-source benchmark records. Refresh never turns an old run into a new measurement."""
+    import public_evidence
+    return await public_evidence.get_public_evidence(model_id, refresh)
 
 
 @app.post('/compare')
@@ -212,7 +219,7 @@ async def workspace_guard(request: Request, call_next):
         request.state.integration=integration
     if multi and not integration:
         user=await run_in_threadpool(accounts.user_for,request.cookies.get(accounts.COOKIE))
-        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/models/history','/models/snapshots','/models/evidence','/models/freshness','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register','/guest/compare'))
+        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/models/history','/models/snapshots','/models/evidence','/models/freshness','/evidence/public','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register','/guest/compare'))
         if not user and not public:
             return JSONResponse({'detail':{'code':'account_required','message':'Sign in to use live AI or private workspace features.','hint':'The calculator and public model comparison remain available as a guest.'}},status_code=401,headers={'Cache-Control':'no-store'})
         if path in ('/account/login','/account/register'):

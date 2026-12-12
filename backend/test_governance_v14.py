@@ -162,7 +162,7 @@ class GovernanceTests(unittest.TestCase):
         team,d,r,s,p,body=self.fixture()
         self.assertEqual(self.g.get('/operations/status').status_code,401)
         report=self.a.get('/operations/status?team_id='+team).json()
-        self.assertEqual(report['version'],'14.0');self.assertFalse(report['production_certified'])
+        self.assertEqual(report['version'],'15.0');self.assertFalse(report['production_certified'])
         self.assertEqual(report['counts']['services'],1)
         self.assertFalse(next(c for c in report['checks'] if c['code']=='storage')['durability_verified'])
         self.assertEqual(self.a.get('/operations/status').json()['counts']['services'],0)

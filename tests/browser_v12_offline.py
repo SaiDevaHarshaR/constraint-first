@@ -1,4 +1,4 @@
-"""Actual V14 browser DOM, styles and modules, with an offline fetch fixture.
+"""Actual V15 browser DOM, styles and modules, with an offline fetch fixture.
 No HTTP navigation or inference. Requires an installed Playwright Chromium.
 """
 from pathlib import Path
@@ -62,7 +62,7 @@ worker_fixture='''const NativeFixtureWorker=window.Worker;window.__fixtureWorker
 window.Worker=class extends NativeFixtureWorker{constructor(url,options){if(!String(url).endsWith('/engine/worker.js'))throw Error('Unexpected fixture worker '+url);const blob=new Blob(['''+json.dumps(worker_code)+'''],{type:'text/javascript'});super(URL.createObjectURL(blob));window.__fixtureWorkers++;}};''' 
 fixture='''
 const fixtureMemory=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>fixtureMemory.get(k)??null,setItem:(k,v)=>fixtureMemory.set(k,String(v)),removeItem:k=>fixtureMemory.delete(k)}});
-window.__fixtureCalls=[];window.fetch=async(url,options={})=>{const path=new URL(url,'http://localhost:8000').pathname;window.__fixtureCalls.push(path);if(path==='/health')return new Response(JSON.stringify({status:'running',version:'14.0',account_mode:'multi',guest:true,key_configured:false,guest_live_enabled:false}));if(path==='/models')return new Response(JSON.stringify({count:1,stale:false,fetched_at:'2026-12-12T00:00:00Z',models:[{id:'fixture/catalog:free',name:'Catalog endpoint (test fixture)',provider:'Fixture',context_window:128000,input_price_per_million:0,output_price_per_million:0,quality_score:null,ttft_ms:null,output_tokens_per_second:null,open_weights:null,demo:false,executable:true,free_to_run:true,pricing_source:'Test fixture, not real pricing',observed_at:'2026-12-12T00:00:00Z'}]}));throw Error('Offline fixture blocked '+path);};window.confirm=()=>true;
+window.__fixtureCalls=[];window.fetch=async(url,options={})=>{const path=new URL(url,'http://localhost:8000').pathname;window.__fixtureCalls.push(path);if(path==='/health')return new Response(JSON.stringify({status:'running',version:'15.0',account_mode:'multi',guest:true,key_configured:false,guest_live_enabled:false}));if(path==='/models')return new Response(JSON.stringify({count:1,stale:false,fetched_at:'2026-12-12T00:00:00Z',models:[{id:'fixture/catalog:free',name:'Catalog endpoint (test fixture)',provider:'Fixture',context_window:128000,input_price_per_million:0,output_price_per_million:0,quality_score:null,ttft_ms:null,output_tokens_per_second:null,open_weights:null,demo:false,executable:true,free_to_run:true,pricing_source:'Test fixture, not real pricing',observed_at:'2026-12-12T00:00:00Z'}]}));throw Error('Offline fixture blocked '+path);};window.confirm=()=>true;
 '''
 with sync_playwright() as p:
     args={'args':['--no-sandbox','--disable-dev-shm-usage']}
@@ -77,7 +77,7 @@ with sync_playwright() as p:
         page.add_script_tag(content="if(!crypto.subtle)Object.defineProperty(crypto,'subtle',{value:{digest:async(name,buffer)=>{if(name!=='SHA-256')throw Error('Fixture supports SHA-256 only');return Uint8Array.from(await window.__fixtureSHA256([...new Uint8Array(buffer)])).buffer;}}});");page.add_script_tag(content=(ROOT/'assets/theme.js').read_text());page.add_script_tag(content='globalThis.__fixtureModules={};\n'+'\n'.join(modules.values()));q=page.locator
         expect(q('#candidate-rows tr')).to_have_count(0);expect(q('#recommendation-content')).to_contain_text('Add your first model')
         q('#restore-demos').click();expect(q('.recommendation-title')).to_contain_text('Atlas');q('#budget').fill('40');expect(q('.recommendation-title')).to_contain_text('Nova');expect(q('tr[data-model-id="demo/atlas"]')).to_contain_text('Budget: $5 over')
-        expect(q('#build-status')).to_contain_text('Frontend 14.0');expect(q('#build-status')).to_have_attribute('data-state','ready');q('#assurance-mode').select_option('strict');expect(q('#recommendation-content')).to_contain_text('No models meet all hard limits');q('#assurance-mode').select_option('explore');expect(q('.recommendation-title')).to_contain_text('Nova')
+        expect(q('#build-status')).to_contain_text('Frontend 15.0');expect(q('#build-status')).to_have_attribute('data-state','ready');q('#assurance-mode').select_option('strict');expect(q('#recommendation-content')).to_contain_text('No models meet all hard limits');q('#assurance-mode').select_option('explore');expect(q('.recommendation-title')).to_contain_text('Nova')
         expect(q('#assume-p95ResponseTokens')).to_have_value('');expect(q('#input-errors')).to_be_hidden()
         q('#chart-host .chart-point[aria-label^="Atlas"]').hover();expect(q('.chart-tooltip')).to_contain_text('Budget');page.mouse.move(1,1)
         q('#apply-support-example').click();expect(q('#inputTokens')).to_have_value('15000000');expect(q('#avgRespTokens')).to_have_value('100');expect(q('.recommendation-title')).to_contain_text('Nova')
@@ -91,8 +91,8 @@ with sync_playwright() as p:
         expect(q('#diagnostic-portfolio')).to_contain_text('Feasible policy found.')
         expect(q('#diagnostic-portfolio')).to_contain_text('(worker)')
         assert page.evaluate('window.__fixtureWorkers>0')
-        q('[data-view="evaluations"]').first.click();q('#review-fixture').click();expect(q('#review-statistics')).to_contain_text('Paired win-rate matrix');expect(q('#review-run-header')).to_contain_text('Fictional review exercise')
-        q('#eval-name').fill('Offline golden set');q('[data-case-field="prompt"]').fill('2+2?');q('[data-case-field="reference"]').fill('4');q('[data-case-field="grading"]').select_option('exact');q('#eval-save').click();expect(q('#eval-status')).to_contain_text('v1 in this browser')
+        q('[data-view="evaluations"]').first.click();q('#evaluation-step-review').click();q('#review-fixture').click();expect(q('#review-statistics')).to_contain_text('Paired win-rate matrix');expect(q('#review-run-header')).to_contain_text('Fictional review exercise')
+        q('#evaluation-step-dataset').click();q('#eval-name').fill('Offline golden set');q('[data-case-field="prompt"]').fill('2+2?');q('[data-case-field="reference"]').fill('4');q('[data-case-field="grading"]').select_option('exact');q('#eval-save').click();expect(q('#eval-status')).to_contain_text('v1 in this browser')
         q('[data-view="decisions"]').first.click();q('#decisions-view button').filter(has_text='Capture current decision').click();expect(q('.review-detail')).to_contain_text('HASH VERIFIED');q('.review-detail button').filter(has_text='Open locked snapshot').click();expect(q('#budget')).to_be_disabled();expect(q('#shared-scenario-banner')).to_contain_text('exact evidence');q('#shared-scenario-banner button').click();expect(q('#budget')).to_be_enabled()
         q('#theme-toggle').click();expect(q('html')).to_have_attribute('data-theme','light')
         page.set_viewport_size({'width':390,'height':844})
@@ -103,4 +103,4 @@ with sync_playwright() as p:
         assert not errors,errors
         if os.getenv('UI_QA_OUTPUT'):
             out=Path(os.environ['UI_QA_OUTPUT']);out.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(out/'v14-mobile.png'),full_page=True)
-        browser.close();print('PASS: actual V14 frontend and native engine worker, offline mocked API, empty-first, live constraints, optional blanks, charts, diagnostics, local golden sets/reviews, immutable decision lock, light theme and five-view mobile overflow.')
+        browser.close();print('PASS: actual V15 frontend and native engine worker, offline mocked API, empty-first, live constraints, optional blanks, charts, diagnostics, local golden sets/reviews, immutable decision lock, light theme and five-view mobile overflow.')

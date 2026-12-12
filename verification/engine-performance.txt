@@ -1,5 +1,5 @@
 {
-  "version": "14.0",
+  "version": "15.0",
   "measuredOn": "2026-12-12",
   "method": "15 repetitions after one warmup. Full engine includes validation, monetary estimates, explanation strings, eligibility, ranking and Pareto. Weight-only includes exact JSON input signature. Heavy pipeline adds three simultaneous dimension minima, 18 weight scenarios, 3 ablations, interval sweep, knee heuristic, gaps, and exhaustive two-model/10%-grid/10%-fallback search over an explicit 40-model shortlist. New runner each heavy repetition prevents unchanged-cache reuse. Assurance fixtures additionally check strict evidence policy for incomplete catalog-like metadata and complete synthetic metadata with 100 response samples per candidate. No browser DOM, worker-message copies, I/O, API, bootstrap resampling, or inference included.",
   "runtime": "v24.24.0",
@@ -16,7 +16,7 @@
     "engine/job.js": "069d144c2b8e7709a2c627f85ee6442591b426508886aaf849a0484dc3fb95c8",
     "engine/client.js": "586e814dd425862866771776c2d14a89d63a760d6195a2f391f3fb591660e029",
     "engine/worker.js": "d7b11f3c3a2627baaa4e98207a8249e08c36b7db5b874a5a2cdd9be51d4d0b31",
-    "tests/benchmark-engine.mjs": "ce8284ced499f0171f95b111311c3a60402eb5fb6c82f541f0b2008295cd1fa3"
+    "tests/benchmark-engine.mjs": "5f28dbbc5a113bc90fb8c408f6e9486268efb7d5c1aa0864aaa0500f9900f142"
   },
   "records": [
     {
@@ -25,22 +25,22 @@
       "qualified": 466,
       "frontier": 21,
       "full_engine": {
-        "median_ms": 3.113,
-        "p95_ms": 7.652,
-        "min_ms": 2.009,
-        "max_ms": 7.652
+        "median_ms": 2.847,
+        "p95_ms": 6.179,
+        "min_ms": 1.966,
+        "max_ms": 6.179
       },
       "pareto_only": {
         "median_ms": 0.313,
-        "p95_ms": 1.024,
-        "min_ms": 0.28,
-        "max_ms": 1.024
+        "p95_ms": 0.521,
+        "min_ms": 0.283,
+        "max_ms": 0.521
       },
       "weight_edit_including_signature": {
-        "median_ms": 0.796,
-        "p95_ms": 2.505,
-        "min_ms": 0.665,
-        "max_ms": 2.505
+        "median_ms": 0.766,
+        "p95_ms": 1.322,
+        "min_ms": 0.684,
+        "max_ms": 1.322
       }
     },
     {
@@ -49,22 +49,22 @@
       "qualified": 466,
       "frontier": 466,
       "full_engine": {
-        "median_ms": 2.497,
-        "p95_ms": 6.4,
-        "min_ms": 1.636,
-        "max_ms": 6.4
+        "median_ms": 2.326,
+        "p95_ms": 4.319,
+        "min_ms": 1.675,
+        "max_ms": 4.319
       },
       "pareto_only": {
         "median_ms": 0.068,
-        "p95_ms": 0.782,
+        "p95_ms": 0.462,
         "min_ms": 0.06,
-        "max_ms": 0.782
+        "max_ms": 0.462
       },
       "weight_edit_including_signature": {
-        "median_ms": 1.021,
-        "p95_ms": 1.326,
-        "min_ms": 0.474,
-        "max_ms": 1.326
+        "median_ms": 0.8,
+        "p95_ms": 0.907,
+        "min_ms": 0.524,
+        "max_ms": 0.907
       }
     },
     {
@@ -73,22 +73,22 @@
       "qualified": 1000,
       "frontier": 34,
       "full_engine": {
-        "median_ms": 4.492,
-        "p95_ms": 11.763,
-        "min_ms": 3.14,
-        "max_ms": 11.763
+        "median_ms": 4.124,
+        "p95_ms": 6.008,
+        "min_ms": 2.976,
+        "max_ms": 6.008
       },
       "pareto_only": {
-        "median_ms": 0.569,
-        "p95_ms": 0.675,
-        "min_ms": 0.513,
-        "max_ms": 0.675
+        "median_ms": 0.555,
+        "p95_ms": 0.836,
+        "min_ms": 0.517,
+        "max_ms": 0.836
       },
       "weight_edit_including_signature": {
-        "median_ms": 2.348,
-        "p95_ms": 3.126,
-        "min_ms": 1.388,
-        "max_ms": 3.126
+        "median_ms": 1.58,
+        "p95_ms": 9.8,
+        "min_ms": 1.418,
+        "max_ms": 9.8
       }
     },
     {
@@ -97,22 +97,22 @@
       "qualified": 1000,
       "frontier": 1000,
       "full_engine": {
-        "median_ms": 3.137,
-        "p95_ms": 14.894,
-        "min_ms": 2.375,
-        "max_ms": 14.894
+        "median_ms": 2.691,
+        "p95_ms": 6.799,
+        "min_ms": 2.357,
+        "max_ms": 6.799
       },
       "pareto_only": {
-        "median_ms": 0.104,
-        "p95_ms": 0.18,
-        "min_ms": 0.088,
-        "max_ms": 0.18
+        "median_ms": 0.109,
+        "p95_ms": 0.2,
+        "min_ms": 0.091,
+        "max_ms": 0.2
       },
       "weight_edit_including_signature": {
-        "median_ms": 3.22,
-        "p95_ms": 3.395,
-        "min_ms": 1.694,
-        "max_ms": 3.395
+        "median_ms": 1.142,
+        "p95_ms": 1.537,
+        "min_ms": 1.023,
+        "max_ms": 1.537
       }
     },
     {
@@ -121,22 +121,22 @@
       "qualified": 5000,
       "frontier": 56,
       "full_engine": {
-        "median_ms": 21.728,
-        "p95_ms": 93.785,
-        "min_ms": 16.599,
-        "max_ms": 93.785
+        "median_ms": 20.004,
+        "p95_ms": 71.68,
+        "min_ms": 17.362,
+        "max_ms": 71.68
       },
       "pareto_only": {
-        "median_ms": 3.751,
-        "p95_ms": 6.322,
-        "min_ms": 3.624,
-        "max_ms": 6.322
+        "median_ms": 4.694,
+        "p95_ms": 6.469,
+        "min_ms": 3.702,
+        "max_ms": 6.469
       },
       "weight_edit_including_signature": {
-        "median_ms": 7.837,
-        "p95_ms": 10.335,
-        "min_ms": 7.549,
-        "max_ms": 10.335
+        "median_ms": 14.233,
+        "p95_ms": 19.951,
+        "min_ms": 13.524,
+        "max_ms": 19.951
       }
     },
     {
@@ -145,22 +145,22 @@
       "qualified": 5000,
       "frontier": 5000,
       "full_engine": {
-        "median_ms": 12.779,
-        "p95_ms": 17.291,
-        "min_ms": 12.155,
-        "max_ms": 17.291
+        "median_ms": 12.689,
+        "p95_ms": 16.946,
+        "min_ms": 12.164,
+        "max_ms": 16.946
       },
       "pareto_only": {
-        "median_ms": 0.653,
-        "p95_ms": 3.17,
-        "min_ms": 0.586,
-        "max_ms": 3.17
+        "median_ms": 0.633,
+        "p95_ms": 2.626,
+        "min_ms": 0.615,
+        "max_ms": 2.626
       },
       "weight_edit_including_signature": {
-        "median_ms": 5.848,
-        "p95_ms": 11.274,
-        "min_ms": 4.993,
-        "max_ms": 11.274
+        "median_ms": 5.793,
+        "p95_ms": 13.226,
+        "min_ms": 5.182,
+        "max_ms": 13.226
       }
     }
   ],
@@ -173,10 +173,10 @@
       "portfolioCandidates": 40,
       "portfolioAllocations": 188760,
       "full_engine_diagnostics_optimizer": {
-        "median_ms": 181.747,
-        "p95_ms": 202.997,
-        "min_ms": 169.241,
-        "max_ms": 202.997
+        "median_ms": 164.293,
+        "p95_ms": 185.569,
+        "min_ms": 156.056,
+        "max_ms": 185.569
       }
     },
     {
@@ -187,10 +187,10 @@
       "portfolioCandidates": 40,
       "portfolioAllocations": 398,
       "full_engine_diagnostics_optimizer": {
-        "median_ms": 10.32,
-        "p95_ms": 12.38,
-        "min_ms": 6.527,
-        "max_ms": 12.38
+        "median_ms": 10.6,
+        "p95_ms": 14.207,
+        "min_ms": 6.66,
+        "max_ms": 14.207
       }
     },
     {
@@ -201,10 +201,10 @@
       "portfolioCandidates": 40,
       "portfolioAllocations": 188760,
       "full_engine_diagnostics_optimizer": {
-        "median_ms": 176.271,
-        "p95_ms": 220.402,
-        "min_ms": 167.762,
-        "max_ms": 220.402
+        "median_ms": 174.535,
+        "p95_ms": 234.553,
+        "min_ms": 169.074,
+        "max_ms": 234.553
       }
     },
     {
@@ -215,10 +215,10 @@
       "portfolioCandidates": 40,
       "portfolioAllocations": 927,
       "full_engine_diagnostics_optimizer": {
-        "median_ms": 17.262,
-        "p95_ms": 24.19,
-        "min_ms": 12.385,
-        "max_ms": 24.19
+        "median_ms": 14.58,
+        "p95_ms": 21.12,
+        "min_ms": 12.69,
+        "max_ms": 21.12
       }
     },
     {
@@ -229,10 +229,10 @@
       "portfolioCandidates": 40,
       "portfolioAllocations": 188760,
       "full_engine_diagnostics_optimizer": {
-        "median_ms": 248.585,
-        "p95_ms": 322.54,
-        "min_ms": 232.04,
-        "max_ms": 322.54
+        "median_ms": 256.866,
+        "p95_ms": 331.413,
+        "min_ms": 228.167,
+        "max_ms": 331.413
       }
     },
     {
@@ -243,10 +243,10 @@
       "portfolioCandidates": 40,
       "portfolioAllocations": 1636,
       "full_engine_diagnostics_optimizer": {
-        "median_ms": 84.457,
-        "p95_ms": 166.185,
-        "min_ms": 68.754,
-        "max_ms": 166.185
+        "median_ms": 76.697,
+        "p95_ms": 167.58,
+        "min_ms": 72.079,
+        "max_ms": 167.58
       }
     }
   ],
@@ -257,10 +257,10 @@
       "qualified": 0,
       "ready": 0,
       "full_engine_with_evidence_policy": {
-        "median_ms": 8.644,
-        "p95_ms": 15.772,
-        "min_ms": 8.017,
-        "max_ms": 15.772
+        "median_ms": 9.143,
+        "p95_ms": 18.025,
+        "min_ms": 8.243,
+        "max_ms": 18.025
       }
     },
     {
@@ -269,10 +269,10 @@
       "qualified": 466,
       "ready": 466,
       "full_engine_with_evidence_policy": {
-        "median_ms": 24.115,
-        "p95_ms": 41.334,
-        "min_ms": 21.916,
-        "max_ms": 41.334
+        "median_ms": 24.423,
+        "p95_ms": 28.646,
+        "min_ms": 22.016,
+        "max_ms": 28.646
       }
     },
     {
@@ -281,10 +281,10 @@
       "qualified": 0,
       "ready": 0,
       "full_engine_with_evidence_policy": {
-        "median_ms": 20.955,
-        "p95_ms": 53.419,
-        "min_ms": 17.561,
-        "max_ms": 53.419
+        "median_ms": 19.777,
+        "p95_ms": 28.1,
+        "min_ms": 17.303,
+        "max_ms": 28.1
       }
     },
     {
@@ -293,10 +293,10 @@
       "qualified": 1000,
       "ready": 1000,
       "full_engine_with_evidence_policy": {
-        "median_ms": 47.37,
-        "p95_ms": 68.561,
-        "min_ms": 41.968,
-        "max_ms": 68.561
+        "median_ms": 48.945,
+        "p95_ms": 58.46,
+        "min_ms": 41.859,
+        "max_ms": 58.46
       }
     },
     {
@@ -305,10 +305,10 @@
       "qualified": 0,
       "ready": 0,
       "full_engine_with_evidence_policy": {
-        "median_ms": 98.809,
-        "p95_ms": 154.985,
-        "min_ms": 89.951,
-        "max_ms": 154.985
+        "median_ms": 102.533,
+        "p95_ms": 167.276,
+        "min_ms": 92.803,
+        "max_ms": 167.276
       }
     },
     {
@@ -317,10 +317,10 @@
       "qualified": 5000,
       "ready": 5000,
       "full_engine_with_evidence_policy": {
-        "median_ms": 212.96,
-        "p95_ms": 278.723,
-        "min_ms": 204.152,
-        "max_ms": 278.723
+        "median_ms": 210.7,
+        "p95_ms": 248.229,
+        "min_ms": 205.291,
+        "max_ms": 248.229
       }
     },
     {
@@ -330,10 +330,10 @@
       "ready": 5000,
       "portfolioAllocations": 28959,
       "full_engine_with_evidence_policy": {
-        "median_ms": 379.477,
-        "p95_ms": 451.724,
-        "min_ms": 353.481,
-        "max_ms": 451.724
+        "median_ms": 371.524,
+        "p95_ms": 465.118,
+        "min_ms": 348.988,
+        "max_ms": 465.118
       }
     }
   ],

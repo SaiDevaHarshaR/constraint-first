@@ -1,10 +1,11 @@
 {
-  "version": "14.0",
+  "version": "15.0",
   "measuredOn": "2026-12-12",
   "verified": false,
   "status": "blocked_missing_browser",
-  "reason": "V14 native browser launch attempted with the installed /usr/bin/chromium on 2026-12-12. The launcher exited 127: /usr/lib/chromium/chromium: not found. No replacement download attempted. V14 layout and browser responsiveness remain unverified.",
+  "reason": "The installed Chromium launcher points to a missing binary. The normal Playwright Chromium download returned HTTP403; no alternate proxy or bypass was attempted. V15 native rendering and worker responsiveness have not been measured here.",
+  "baseline_ci": "V14 main browser fixture passed; V14 lab mobile width failed. See verification/native-baseline.json.",
   "fixture": "tests/benchmark-browser-engine.py",
   "records": [],
-  "guarantee": "No browser input-to-paint or responsiveness claim. Node computation is reported separately."
+  "guarantee": "No browser input-to-paint or responsiveness claim. Node CPU measurements are separate."
 }

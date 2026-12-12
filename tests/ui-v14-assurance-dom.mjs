@@ -14,8 +14,8 @@ const saved=()=>JSON.parse(storage.get('constraint.workspace.v9'));
 const buttonContaining=(host,text)=>host.querySelectorAll('button').find(b=>b.textContent.includes(text));
 
 // Stale frontend/backend combinations are visible instead of silently claiming an upgrade.
-assert.equal($('build-status').dataset.state,'mismatch');assert.match($('build-status').textContent,/Frontend 14\.0 · API 13\.0/);
-apiVersion='14.0.0';await byText($('build-status'),'Check connection').click();assert.equal($('build-status').dataset.state,'ready');
+assert.equal($('build-status').dataset.state,'mismatch');assert.match($('build-status').textContent,/Frontend 15\.0 · API 13\.0/);
+apiVersion='15.0.0';await byText($('build-status'),'Check connection').click();assert.equal($('build-status').dataset.state,'ready');
 assert.match($('cost-coverage-note').textContent,/\$0 means excluded/);
 
 // The actual hard-filter loop reacts to a strictness change, while exploration retains estimates.

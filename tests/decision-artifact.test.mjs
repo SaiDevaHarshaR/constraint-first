@@ -1,12 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createDecision,verifyDecision,canonicalJSON,sha256,encodeDecision,decodeDecision,snapshotModel,decisionMarkdown} from '../assets/decision-artifact.js';
+import {attachPublicBenchmark} from '../assets/benchmark-library.js';
 import {runCalculator} from '../engine/index.js';
 import {createDecision as createV12Decision,verifyDecision as verifyV12Decision} from '../assets/decision-artifact-v12.js';
 import {SAMPLE_MODELS,DEFAULT_CONSTRAINTS as C,DEFAULT_WORKLOAD as W} from '../data/models.js';
 const weights={quality:.4,cost:.3,latency:.3};
 const make=extra=>createDecision({models:SAMPLE_MODELS,constraints:C,workload:W,weights,priorities:{quality:40,cost:30,latency:30},title:'Decision / परीक्षण / 测试 🛰',...extra});
 const resign=async envelope=>({...envelope,sha256:await sha256(envelope.snapshot)});
+
+test('Published benchmark and provider-route provenance survive a locked artifact roundtrip',async()=>{
+ const published=JSON.parse(await readFile(new URL('../data/aider-evidence.json',import.meta.url),'utf8'));
+ const record=published.records.find(r=>r.catalog_ids.length&&r.quality.evidence.source_record_sha256);
+ const model=attachPublicBenchmark({...SAMPLE_MODELS[0],id:record.catalog_ids[0],name:'Provenance roundtrip fixture',identity_status:'catalog_identifier',identity_source_url:'https://openrouter.ai/api/v1/models',identity_note:'Catalog identity is an assertion.',pricing_service_tier:'standard',provider_observation:{provider_name:'Provider fixture',service_tier:'standard',performance_provenance:{observed_at:'2026-12-12T00:00:00Z',measured_at:null,sample_size:null,workload_scope:null,applies_to_workload:false,api_key:'DO-NOT-SHARE'}}},record,published.snapshot);
+ model.quality_dimensions.coding.evidence.retrieval.authorization='DO-NOT-SHARE';
+ const artifact=await make({models:[model],constraints:{...C,minQuality:0,qualityDimension:'coding',qualityScale:record.quality.evidence.scale}});
+ const restored=await decodeDecision(await encodeDecision(artifact));const checked=await verifyDecision(restored),saved=restored.snapshot.models[0],evidence=saved.quality_dimensions.coding.evidence;
+ assert.equal(saved.identity_status,'catalog_identifier');assert.equal(saved.identity_source_url,model.identity_source_url);assert.equal(saved.identity_note,model.identity_note);
+ assert.equal(saved.pricing_service_tier,'standard');assert.equal(saved.provider_observation.service_tier,'standard');assert.equal(saved.provider_observation.performance_provenance.applies_to_workload,false);assert.equal(saved.provider_observation.performance_provenance.sample_size,null);
+ assert.equal(evidence.record_id,record.id);assert.equal(evidence.date,record.quality.evidence.date);assert.equal(evidence.method,record.quality.evidence.method);assert.equal(evidence.source_record_sha256,record.source_record_sha256);assert.equal(evidence.source_revision,record.quality.evidence.source_revision);assert.equal(evidence.source_snapshot_sha256,record.quality.evidence.source_snapshot_sha256);
+ assert.equal(evidence.retrieval.observed_at,published.snapshot.observed_at);assert.equal(evidence.retrieval.content_sha256,published.snapshot.content_sha256);assert.equal(evidence.catalog_match_kind,record.match_kind);assert.equal(evidence.catalog_mapping_note,record.mapping_note);assert.equal(evidence.catalog_version_pinned,record.version_pinned);assert.equal(evidence.endpoint_verified,false);
+ assert.equal(JSON.stringify(restored).includes('DO-NOT-SHARE'),false);assert.equal(checked.analysis.evaluatedModels[0].effectiveQuality,record.score);assert.equal(restored.snapshot.engine_version,'14.0.0');
+ const overall=snapshotModel({...SAMPLE_MODELS[0],quality_evidence:model.quality_dimensions.coding.evidence});assert.deepEqual(overall.quality_evidence,evidence);
+ assert.throws(()=>snapshotModel({...model,quality_evidence:{...evidence,retrieval:{origin:'x'.repeat(65)}}}),/retrieval/);
+});
+
+test('Frozen V14 decision bytes still verify and reproduce after additive provenance support',async()=>{
+ const envelope=JSON.parse(await readFile(new URL('./fixtures/v14-decision-artifact.json',import.meta.url),'utf8'));
+ const checked=await verifyDecision(envelope);assert.equal(checked.sha256,envelope.sha256);assert.equal(checked.snapshot.engine_version,'14.0.0');assert.deepEqual(checked.snapshot,envelope.snapshot);assert.equal(checked.analysis.evaluatedModels[0].monthlyCost,45);assert.equal(checked.analysis.evaluatedModels[0].effectiveQuality,84);
+});
 
 test('Canonical hash ignores object insertion order but preserves array order',async()=>{
  const a={z:3,a:{y:'yes',x:[1,2]},optional:undefined},b={a:{x:[1,2],y:'yes'},z:3};

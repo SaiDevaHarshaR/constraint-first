@@ -17,6 +17,7 @@ class Element {
   get textContent(){return this.tagName==='#TEXT'?this._text||'':this.childNodes.map(c=>c.textContent).join('');}
   set textContent(text){this.childNodes=[];if(this.tagName==='#TEXT')this._text=String(text??'');else if(text!==undefined&&text!==''){const n=new Element('#text');n._text=String(text??'');n.parentNode=this;this.childNodes=[n];}}
   append(...nodes){for(let child of nodes){if(typeof child==='string'){const n=new Element('#text');n._text=child;child=n;}if(child.parentNode)child.remove();child.parentNode=this;this.childNodes.push(child);}}
+  prepend(...nodes){const incoming=[];for(let child of nodes){if(typeof child==='string'){const n=new Element('#text');n._text=child;child=n;}if(child.parentNode)child.remove();const earlier=incoming.indexOf(child);if(earlier>=0)incoming.splice(earlier,1);incoming.push(child);}for(const child of incoming)child.parentNode=this;this.childNodes.unshift(...incoming);}
   appendChild(child){this.append(child);return child;}
   replaceChildren(...nodes){this.childNodes.forEach(n=>n.parentNode=null);this.childNodes=[];if(this.tagName==='SELECT')this._value=undefined;this.append(...nodes);}
   remove(){if(this.parentNode){this.parentNode.childNodes=this.parentNode.childNodes.filter(n=>n!==this);this.parentNode=null;}}

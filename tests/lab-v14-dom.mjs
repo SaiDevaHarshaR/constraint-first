@@ -30,7 +30,7 @@ h.cleanup();
 // Hosted workflow verifies full shortlist, exact set, team synchronization and call caps.
 let bench,configuredLimit=24;
 const hosted=await createRootHarness({guestMode:false,fetchOverride:({pathname,body,response})=>{
- if(pathname==='/health')return response({version:'14.0',key_configured:true,account_mode:'multi',execution_limits:{benchmark_max_calls:configuredLimit}});
+ if(pathname==='/health')return response({version:'15.0',key_configured:true,account_mode:'multi',execution_limits:{benchmark_max_calls:configuredLimit}});
  if(pathname==='/models')return response({models,count:2});
  if(pathname==='/datasets')return response([dataset]);
  if(pathname==='/teams')return response({teams:[{id:'team-edit',name:'Editor team',role:'editor'},{id:'team-view',name:'Viewer team',role:'viewer'}]});

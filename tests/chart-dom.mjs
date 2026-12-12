@@ -31,5 +31,32 @@ const big=runCalculator(many,{...C,budget:1000,maxLatency:10,minQuality:0},W);
 chart.update({evaluatedModels:big.evaluatedModels,paretoFrontier:big.paretoFrontier,constraints:{...C,budget:1000,maxLatency:10,minQuality:0},selectedId:'fixture/4999',mode:'cost-quality'});flush();
 assert.equal(chart.points.size,800);assert.ok(chart.points.has('fixture/4999'));assert.equal(chart.allPositions.length,5000);assert.match(chart.summary.textContent,/800 \/ 5000 plotted/);assert.equal([...chart.points.values()].filter(p=>p.getAttribute('tabindex')==='0').length,1);assert.ok(chart.background.querySelectorAll('.chart-ci').length>0);
 assert.equal(chart.tools.querySelector('button').getAttribute('aria-pressed'),'false');chart.tools.querySelector('button').dispatchEvent({type:'click'});assert.equal(chart.tools.querySelector('button').getAttribute('aria-pressed'),'true');
-chart.update({mode:'3d'});flush();assert.equal(chart.tools.querySelectorAll('button').length,5);
+chart.update({mode:'3d'});flush();assert.equal(chart.tools.querySelectorAll('button').length,7);
 console.log('PASS: V12 chart bounds DOM to800/5000, preserves selected candidate, retains all brushable positions, renders supplied intervals and accessible orbit controls.');
+
+// V15: overlapping points remain reachable without a pointer in every view.
+const identical=Array.from({length:3},(_,i)=>({...SAMPLE_MODELS[0],id:'overlap/'+i,name:'Overlapping fixture '+i}));
+const overlap=runCalculator(identical,C,W);
+chart.update({evaluatedModels:overlap.evaluatedModels,paretoFrontier:overlap.paretoFrontier,constraints:C,selectedId:'overlap/0',mode:'cost-quality'});flush();
+chart.moveFocus({key:'PageDown',preventDefault(){}},'overlap/0');assert.equal(chart.focusId,'overlap/1');
+chart.moveFocus({key:'PageUp',preventDefault(){}},'overlap/0');assert.equal(chart.focusId,'overlap/2');
+chart.update({mode:'3d'});flush();chart.key({key:'PageDown',preventDefault(){}});assert.equal(chart.focusId,'overlap/0');
+const next=chart.tools.querySelectorAll('button').find(b=>b.getAttribute('aria-label')==='Select next plotted model');
+next.dispatchEvent({type:'click'});assert.equal(picked.at(-1),'overlap/1');assert.match(chart.live.textContent,/Selected Overlapping fixture 1/);
+
+// An actual recorded response profile supplies the selected statistic's band.
+const measured={...SAMPLE_MODELS[0],id:'measured/fixture',name:'Measured fixture',demo:false,latency_mode:'empirical_distribution',latency_profiles:[{
+  id:'exact-scope',source:'Recorded synthetic test fixture',method:'Total response time',model_id:'measured/fixture',date:'2026-12-11T10:00:00Z',measurement_kind:'end_to_end',
+  workload_scope:{avgResponseTokens:200,promptP50Tokens:null,promptP95Tokens:null,peakQps:0,concurrentUsers:0},conditions:{network_included:true},
+  response_samples:[1,2,3,4].map(latency_seconds=>({latency_seconds,success:true})),
+  intervals:{mean:{low:1.5,high:3.5,n:4,confidence:.95,method:'Explicit test interval for the recorded mean'}}
+}]};
+const measuredConstraints={...C,evidencePolicy:{mode:'explore',asOf:'2026-12-12T12:00:00Z'}};
+const observed=runCalculator([measured],measuredConstraints,W);assert.equal(observed.success,true);assert.equal(observed.evaluatedModels[0].estimatedLatency,2.5);
+chart.update({evaluatedModels:observed.evaluatedModels,paretoFrontier:observed.paretoFrontier,constraints:measuredConstraints,selectedId:measured.id,mode:'latency-quality'});flush();
+let band=chart.background.querySelector('.chart-response-ci');assert.ok(band);assert.match(band.getAttribute('d'),/H/);assert.match(band.textContent,/95%.*1.5–3.5s.*n=4/);
+chart.showTooltip(observed.evaluatedModels[0],null,chart.renderedPositions[0]);assert.match(chart.tooltip.textContent,/Not a predicted range for individual requests/);
+chart.update({mode:'cost-latency'});flush();band=chart.background.querySelector('.chart-response-ci');assert.ok(band);assert.match(band.getAttribute('d'),/V/);
+const changedLoad=runCalculator([measured],measuredConstraints,{...W,peakQps:10});
+chart.update({evaluatedModels:changedLoad.evaluatedModels,paretoFrontier:changedLoad.paretoFrontier});flush();assert.equal(chart.background.querySelector('.chart-response-ci'),null,'a different workload must not inherit a measured confidence band');
+console.log('PASS: V15 coincident-point keyboard traversal in 2D/3D, model selection controls, exact-statistic response confidence bands and workload mismatch rejection.');

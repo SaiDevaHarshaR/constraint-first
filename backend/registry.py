@@ -4,6 +4,7 @@ import sqlite3
 import math
 import hashlib
 import time
+import re
 from datetime import datetime, timezone
 import httpx
 from gateway import allowed
@@ -37,35 +38,44 @@ def convert_price(value, multiplier=1_000_000):
 
 def normalize_model(model):
     identifier = model.get('id')
-    if not isinstance(identifier, str) or not identifier or len(identifier)>200:
+    if not isinstance(identifier, str) or len(identifier)>200 or not re.fullmatch(r'~?[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.:@-]*',identifier):
         return None
     architecture = model.get('architecture') or {}
-    if not isinstance(architecture, dict) or 'text' not in (architecture.get('output_modalities') or []):
+    output_modalities=architecture.get('output_modalities') if isinstance(architecture,dict) else None
+    input_modalities=architecture.get('input_modalities',['text']) if isinstance(architecture,dict) else None
+    if not isinstance(output_modalities,list) or 'text' not in output_modalities or not all(isinstance(v,str) for v in output_modalities):
+        return None
+    if not isinstance(input_modalities,list) or not all(isinstance(v,str) for v in input_modalities):
         return None
     pricing = model.get('pricing') or {}
     if not isinstance(pricing, dict):
         return None
     input_price = convert_price(pricing.get('prompt'))
     output_price = convert_price(pricing.get('completion'))
-    text_input = 'text' in (architecture.get('input_modalities') or ['text'])
+    text_input = 'text' in input_modalities
     request_price = convert_price(pricing.get("request"), 1)
     free = allowed(identifier) and input_price == 0 and output_price == 0 and request_price in (None, 0)
     top = model.get("top_provider") or {}
     if not isinstance(top, dict):
         top = {}
+    context=model.get('context_length');context=context if isinstance(context,int) and not isinstance(context,bool) and context>0 else None
+    alias=identifier.startswith('~') or identifier=='openrouter/free'
     return {'id': identifier, 'name': model.get('name') if isinstance(model.get('name'),str) and model['name'].strip() else identifier,
-            'provider': identifier.split('/')[0], 'context_window': model.get('context_length'),
+            'provider': identifier.lstrip('~').split('/')[0], 'context_window': context,
             'input_price_per_million': input_price, 'output_price_per_million': output_price,
             'pricing_source': 'OpenRouter public model API', 'pricing_source_url': MODELS_URL,
             'currency': 'USD', 'pricing_unit': 'USD per million tokens (request fees: USD per request)',
-            'pricing_scope': 'Catalog price from the listed top provider under default conditions; endpoints, conditional tiers, regions and negotiated contracts may differ.',
+            'pricing_scope': 'Model-level list prices returned by the public catalog. A specific serving provider, conditional tier, region, currency conversion or negotiated quote is not established by this listing.',
             'raw_pricing': pricing, 'provider_created_at': model.get('created'),
             'public_benchmarks': model.get('benchmarks'),
             'public_benchmark_note': 'Raw upstream benchmark data; arena ratings and task accuracy are different scales. No automatic conversion to quality/100.',
             'expiration_date': model.get('expiration_date'),
-            'canonical_slug': model.get('canonical_slug') or identifier,
+            'canonical_slug': model.get('canonical_slug') if isinstance(model.get('canonical_slug'),str) and model['canonical_slug'] else identifier,
             'provider_record_sha256': content_hash(model),
             'lifecycle_status': 'expiration_announced' if model.get('expiration_date') else 'listed',
+            'identity_status':'mutable_alias' if alias else 'catalog_identifier',
+            'identity_source_url':MODELS_URL,
+            'identity_note':'A catalog label and canonical slug are provider assertions, not independent model verification. A catalog content version is not a model-weights revision.',
             'cached_read_price_per_million': convert_price(pricing.get('input_cache_read')),
             'cached_write_price_per_million': convert_price(pricing.get('input_cache_write')),
             'request_price_usd': request_price,
@@ -78,10 +88,10 @@ def normalize_model(model):
                                  'unknown_note': 'Not supplied by this catalog endpoint; verify the specific provider contract.'},
             'quality_score': None, 'ttft_ms': None, 'output_tokens_per_second': None,
             'open_weights': model.get('is_open_weight') if isinstance(model.get('is_open_weight'), bool) else None,
-            'input_modalities': architecture.get('input_modalities', ['text']),
-            'output_modalities': architecture.get('output_modalities', []),
+            'input_modalities': input_modalities,
+            'output_modalities': output_modalities,
             'free_to_run': free and text_input, 'executable': free and text_input,
-            'availability': 'not_tested', 'is_router': identifier == 'openrouter/free',
+            'availability': 'not_tested', 'is_router': alias,
             'note': 'Public catalog listing. Availability is checked only when a prompt is run.'}
 
 
@@ -108,6 +118,7 @@ def check_pins(pins,max_age_seconds=86400):
         if history_warning or snapshot_id is None:issues.append('catalog_history_unavailable')
         if age is None or age>max_age_seconds:issues.append('catalog_evidence_stale')
         if model:
+            if model.get('is_router') or model['id'].startswith('~'):issues.append('mutable_model_alias')
             if model.get('catalog_sha256')!=pin.get('catalog_sha256'):issues.append('catalog_content_changed')
             if model.get('catalog_version')!=pin.get('catalog_version'):issues.append('catalog_version_changed')
             expiry=model.get('expiration_date')
@@ -156,6 +167,8 @@ async def get_cached_models(force=False):
                 raise ValueError('Catalog is too large')
             normalized = [normalize_model(model) for model in raw['data'] if isinstance(model, dict)]
             valid_models = [model for model in normalized if model is not None]
+            if not valid_models:
+                raise ValueError('The source returned no usable text-model listings')
             if len({model['id'] for model in valid_models}) != len(valid_models):
                 raise ValueError('Duplicate model IDs in catalog response')
             cached_models = valid_models
