@@ -1,5 +1,16 @@
 # Release notes
 
+## V14 — 12 December 2026
+
+- Added explicit Explore and Strict evidence policies, frozen review time, source/date/sample/interval checks, and conservative quality/response bounds used by filtering, ranking and Pareto analysis.
+- Connected exact fixed-model shortlists to golden-set validation; preserved dataset versions, original measurement timestamps and per-model supplied answers; added explicit response-interval attachment.
+- Added independently reviewed service governance with current-role checks, review quorums, objection handling and server-side evidence recomputation before policy activation.
+- Added scoped audit verification/checkpoint exports, cumulative-spend alert episodes and recovery, workspace readiness, and a bounded expiring-policy consumer with pinned fallback.
+- Synchronized authorized workspace selection across Decisions, Evaluations and Operations; fixed the guest local-decision action and stale workspace races.
+- Exposed frontend/API release mismatch and retained frozen V12/V13 artifact verification.
+- Verified 112 JavaScript tests, 122 backend tests, 10 UI DOM scripts, source checks and a real local HTTP boot. Native V14 browser rendering and live provider behavior remain separate deployment acceptance checks.
+- Corrected the native-browser worker fixture to exercise a real worker-backed portfolio action; CI retains native timing and failure artifacts.
+
 ## V13 — 12 December 2026
 
 - New evidence workspace: exact provider observations, native performance percentiles, source/time/hash, explicit tier uncertainty and four-checkpoint historical benchmark attachment.

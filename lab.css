@@ -124,3 +124,12 @@
 @media(max-width:680px){.lab-validation-path .lab-section-heading,.lab-evidence-panel .lab-section-heading,.lab-measurement .lab-section-heading{align-items:start;flex-direction:column;gap:10px;}.lab-validation-path .lab-local-actions>.button,.lab-evidence-panel .lab-local-actions>.button{flex:1 1 100%;}.lab-team-scope{grid-template-columns:minmax(0,1fr);}.lab-measurement .lab-review-fields{grid-template-columns:repeat(2,minmax(0,1fr));}.lab-measurement .lab-review-fields>label:first-child{grid-column:1/-1;}}
 @media(max-width:420px){.lab-measurement .lab-review-fields{grid-template-columns:minmax(0,1fr);}.lab-evidence-panel,.lab-validation-path,.lab-measurement{padding:16px;}}
 @media(prefers-reduced-motion:reduce){.lab-validation-path,.lab-evidence-panel,.lab-measurement{scroll-behavior:auto;}}
+
+/* V14: same-set shortlist validation and evidence coverage. */
+.lab-validation-models{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-block:12px;}
+.lab-validation-model{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--field);min-width:0;}
+.lab-validation-model strong{font-size:.85rem;}.lab-validation-model code,.lab-validation-model small{overflow-wrap:anywhere;font-size:.72rem;color:var(--muted);}
+.lab-shortlist-switch{padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--field);}
+.lab-shortlist-switch .field{width:100%;min-width:0;}.lab-evidence-readiness{padding:14px 16px;border-left:3px solid var(--cyan);background:var(--field);border-radius:0 8px 8px 0;font-size:.84rem;line-height:1.65;}
+.lab-evidence-readiness p{margin-block:5px;}.lab-evidence-readiness ul{padding-left:18px;margin:8px 0 0;}.lab-supplied-case select{max-width:320px!important;}
+@media(max-width:560px){.lab-validation-models{grid-template-columns:minmax(0,1fr);}.lab-evidence-readiness{padding:12px;}.lab-supplied-case select{max-width:100%!important;}}

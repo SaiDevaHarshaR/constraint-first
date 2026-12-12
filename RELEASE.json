@@ -1,0 +1,37 @@
+{
+  "release": "14.0.0",
+  "prepared_at": "2026-12-12T08:24:23.399432+00:00",
+  "frontend": "14.0",
+  "api": "14.0",
+  "engine": "14.0.0",
+  "tests": {
+    "javascript_unit": {
+      "passed": 112,
+      "failed": 0
+    },
+    "python_backend": {
+      "passed": 122,
+      "failed": 0
+    },
+    "ui_dom_scripts": {
+      "passed": 10,
+      "failed": 0
+    },
+    "ui_operations_subtests": 6,
+    "ui_review_subtests": 4,
+    "static_html_ids": 199,
+    "local_http_boot": "passed"
+  },
+  "native_browser_v14": "not verified; installed binary unavailable",
+  "live_provider_calls": 0,
+  "paid_calls": 0,
+  "deployed": false,
+  "observed_live_url": "https://constraint-first-demo.onrender.com/",
+  "observed_live_version": "13",
+  "verification": "VERIFICATION.md",
+  "audit_coverage": "ACCEPTANCE.md",
+  "delivery": "manual replacement files; no GitHub mutation or deployment performed",
+  "repository": "SaiDevaHarshaR/constraint-first",
+  "verified_base_commit": "3c0496a5341516edaa970424c4b5ded448f29152",
+  "native_browser_fixture": "worker assertion exercises explicit portfolio action; syntax/DOM verified, native execution pending"
+}

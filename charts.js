@@ -23,6 +23,7 @@ const money = value => finite(value) ? '$' + value.toLocaleString('en-US', { max
 export function constraintIssues(row) {
   const r = row.relaxations || {};
   const known = {
+    Evidence: 'The evidence checklist is incomplete; changing weights cannot qualify this model',
     Availability: 'Endpoint is marked expired, retired or withdrawn in this catalog snapshot; refresh or replace it',
     Budget: `Budget: ${money(r.budget)} over`,
     minQuality: `Quality: ${formatNumber(r.quality)} points below minimum`,
@@ -30,9 +31,10 @@ export function constraintIssues(row) {
     requiredContext: `Context: ${formatNumber(r.context)} tokens short`,
     requiresOpenWeights: 'Open weights required'
   };
-  const fields = {input_price_per_million:'input price',output_price_per_million:'output price',quality_score:'quality',ttft_ms:'first-token time',output_tokens_per_second:'generation speed',context_window:'context',open_weights:'open-weights status',monthlyCost:'cost',estimatedLatency:'latency',quality_scale:'comparable evaluation scale'};
+  const fields = {evidence_policy:'attributable evidence required by your review policy',input_price_per_million:'input price',output_price_per_million:'output price',quality_score:'quality',ttft_ms:'first-token time',output_tokens_per_second:'generation speed',context_window:'context',open_weights:'open-weights status',monthlyCost:'cost',estimatedLatency:'latency',quality_scale:'comparable evaluation scale'};
   const issues = (row.failedConstraints || []).map(key=>{if(key.startsWith('quality:')){const dim=key.slice(8),check=row.qualityChecks?.find(x=>x.dimension===dim);return `${dim.replaceAll('_',' ')}: ${formatNumber(check?.gap)} points below its minimum`;}return known[key]||key;});
   if (row.unknownFields?.length) issues.push('Missing: ' + row.unknownFields.map(key=>fields[key] || (key.startsWith('quality_dimensions.')?key.replace('quality_dimensions.','').replace('.scale',' evidence scale').replaceAll('_',' '):key)).join(', '));
+  if (row.failedConstraints?.includes('Evidence')) for (const reason of row.evidenceReadiness?.reasons?.slice(0, 3) || []) issues.push(reason.detail);
   return issues;
 }
 
@@ -373,7 +375,7 @@ export class TradeoffChart {
     this.tooltip.replaceChildren();
     const name = document.createElement('strong'); name.textContent = (row.model.name || row.model.id) + (row.model.demo ? ' · DEMO' : '');
     const list = document.createElement('dl');
-    const entries = [['Monthly cost', money(row.monthlyCost)], ['Quality', finite(qualityValue(row)) ? formatNumber(qualityValue(row)) + ' / 100' : 'Unknown'], [(row.latencyDistribution?.statistic||'Response').toUpperCase(), finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
+    const entries = [['Monthly cost', money(row.monthlyCost)], [row.estimateBasis==='confidence_bounds'?'Quality lower bound':'Quality', finite(qualityValue(row)) ? formatNumber(qualityValue(row)) + ' / 100' : 'Unknown'], [row.estimateBasis==='confidence_bounds'?'Response upper bound':(row.latencyDistribution?.statistic||'Response').toUpperCase(), finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
     for (const [key, value] of entries) { const term = document.createElement('dt'), detail = document.createElement('dd'); term.textContent = key; detail.textContent = value; list.append(term, detail); }
     const note = document.createElement('p');
     note.textContent = (row.model.demo ? 'Fictional demo. ' : '') + (row.qualified ? 'Meets all configured constraints.' : row.unknownFields?.length ? 'Incomplete evidence.' : 'Outside limits.');

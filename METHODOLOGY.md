@@ -1,6 +1,6 @@
 # Constraint First: decision methodology
 
-**Engine 13.0.0 · Artifact schema 1 · Research-methods note, not a peer-reviewed paper**
+**Engine 14.0.0 · Artifact schema 1 · Research-methods note, not a peer-reviewed paper**
 
 Constraint First estimates which supplied model candidates satisfy a workload's hard limits, then ranks the eligible candidates by stated preferences. It cannot establish production accuracy, availability or an SLA from a catalog listing.
 
@@ -29,6 +29,16 @@ Provider endpoint metadata is observed separately using the [OpenRouter endpoint
 All required evidence must be available. Budget, quality, response-time, context and open-weights checks must pass, along with explicit availability restrictions. Missing evidence is distinct from a known failed limit. A candidate outside the limits has no weighted rank. Moving a preference slider never rescues it.
 
 The gap view separates missing evidence, non-relaxable availability failures and numerical adjustments. It orders suggestions by evidence gaps and number of changed constraints; it does not add dollars, quality points and seconds into a fictitious common distance. The user must choose a suggested change.
+
+### V14 evidence policy and conservative bounds
+
+The visible **Decision standard** chooses exploration or strict qualification. Exploration annotates supplied estimates; it does not turn metadata into verified measurements. Strict mode independently checks each required quality dimension, price observation and latency measurement for source, method, original observation date, minimum sample count, endpoint identity, declared interval confidence and applicable load scope. Missing, fictional or stale evidence adds a non-relaxable Evidence failure before ranking. A larger budget or different weight cannot remove it.
+
+The policy includes an explicit ISO UTC `asOf`. The interface shows that review time and offers an explicit refresh action. Saved and locked artifacts reproduce the same time-relative checks without consulting a new reader's clock. A saved checklist therefore describes its recorded review time, not a freshness guarantee forever.
+
+Conservative mode filters, ranks and plots the quality lower confidence bound and the supported response upper confidence bound. Labels distinguish these from the retained point estimates. Missing or mismatched intervals leave the relevant value unknown. These per-metric intervals do not establish simultaneous coverage across multiple models/dimensions or a joint serial-fallback latency guarantee. The measured-profile dialog computes a seeded bootstrap and attaches it only after an explicit action, without changing the sample values, source or measurement date.
+
+Default frontend checks use 30 quality cases and 100 successful response samples. These are configurable review requirements, not a statistical proof of sufficient representativeness. Source text, reviewer labels or `source_verified` fields supplied by a user cannot grant authenticated approval. A service's independently enforced server governance is a separate policy, whose requirements and version are visible.
 
 ## 3. Exact ranking formula
 
@@ -117,7 +127,7 @@ See the primary descriptions of [paired bootstrap](https://docs.scipy.org/doc/sc
 
 ## 8. Decisions, collaboration and monitoring
 
-A decision artifact includes every candidate, source metadata, constraints, workload, weights, component scores, outcomes, artifact version and engine version. SHA-256 detects content changes. It is not a digital signature or proof of an honest author. Verification recomputes the full result with the indicated engine. V12 artifacts are checked by the bundled frozen V12 engine and serializer. V13 records additional quality checks and empirical/queue summaries. Other unsupported versions require their matching release; they are not silently reinterpreted.
+A decision artifact includes every candidate, source metadata, constraints, workload, weights, component scores, outcomes, artifact version and engine version. SHA-256 detects content changes. It is not a digital signature or proof of an honest author. Verification recomputes the full result with the indicated engine. V12 artifacts are checked by the bundled frozen V12 engine and serializer. V13 records additional quality checks and empirical/queue summaries. V14 freezes the evidence policy, readiness reasons and point/bound distinction. Frozen V12 and V13 implementations remain bundled for verification of their original records. Other unsupported versions require their matching release; they are not silently reinterpreted.
 
 Locked links include full evidence, subject to URL-size limits; larger decisions use JSON files. They do not upload to a public service. Anyone receiving a link can read it, including freeform evidence notes. Review those notes before sharing. API keys and prompt/response fields are excluded by allowlists; a secret manually pasted into prose cannot be recognized reliably.
 
@@ -127,13 +137,27 @@ Monitoring compares observed values only within model, quality scale and measure
 
 A service policy binds an exact team decision, completed run, model catalog pins and frozen human grade revisions. Publishing requires a current independent approval for both decision and policy, authorized ownership, intact evidence, eligible reviewers and fresh model pins. Role revocation, stale/mismatched cards or changed grade revisions invalidate gates. Catalog hashes pin observed metadata, not immutable vendor weights. The approved endpoint returns a pull configuration with validity gates; consumers must enforce them before using the policy.
 
+### V14 service governance, audit checkpoints and spend episodes
+
+A newly created service has immutable, versioned governance: two independent decision approvals, two independent policy approvals, distinct-case and measurement-age requirements, a minimum quality lower bound and maximum interval width. Imported records are disabled by default. Owners can explicitly revise these requirements with a reason; earlier policy approval is not silently reused for a new governance version. Legacy services retain explicitly labeled compatibility rules until deliberately revised.
+
+The server recomputes exact grades from stored answers/reference strings and intervals from archived cases/current human revisions. Repeated prompt/reference tasks cannot inflate the distinct-case requirement. Supplied aggregate means and copied readiness badges do not satisfy the gate. The latest vote from each currently eligible independent reviewer counts once; an active objection blocks publication, and membership revocation removes the old review's authority. An optional P95 gate requires actual successful response samples. It characterizes the stored workload, not an SLA across arbitrary production traffic.
+
+For imported or human-derived evidence, `measurement_observed_at` records the original observation time; an import, archive or review timestamp is not substituted. Guest users can stage and grade supplied answers for a one-to-six-model shortlist locally. An authenticated benchmark stages the same version/hash of a golden set and exact model IDs, presents its call plan, and starts only on an explicit run action. The quality-apply flow retains sample size, confidence method, dataset lineage and original measurement date.
+
+Decisions, review revisions, policies, governance and audit rows have append-only API/database protections. Scope-specific audit verification and checkpoint exports detect ordinary mutation/link damage. An administrator able to rebuild storage can defeat a locally rebuilt chain; independent retained checkpoints and backups remain necessary for stronger custody requirements.
+
+Cumulative-spend rules sum submitted individual cost events over a UTC calendar month or rolling 24 hours. They do not use the old per-call mean or silently replace missing costs with zero. Source/model filters, idempotent observation keys, active alert episodes, acknowledgements and observed recovery are separate records. Repeated breaches do not flood the inbox; missing data does not resolve an active incident. The ledger excludes unreported provider charges and must not ingest both aggregate totals and the same underlying events.
+
+The Workspace readiness view reports actual identity, audit, catalog, quota, monitoring and publication state. Accessible SQLite storage is not labeled durable until the operator verifies restart/restore. Private/team history requires authenticated identities so approvals remain attributable; guest calculations, local snapshots and supplied-answer analysis remain available.
+
 ## 9. Integration and operating limits
 
 JSON/CSV/Markdown artifacts, Promptfoo configuration and JSONL exports support other engineering workflows. Promptfoo makes its own calls using the operator's environment key; review its configuration, exact matching conventions and grading providers first. Human cases are excluded from automatic assertions and remain explicit manual-review records. See [Promptfoo configuration](https://www.promptfoo.dev/docs/configuration/reference/) and [its OpenRouter provider](https://www.promptfoo.dev/docs/providers/openrouter/).
 
 A bounded optimizer enumerates every unordered candidate pair and both workload-class allocation grids among at most 40 explicitly selected models. It minimizes expected monthly USD subject to per-class quality/scale, global additional quality minima/context/openness, cost and latency constraints. It reports search counts, grid spacing, alternatives, gaps and a single-model baseline. It is optimal only over that declared search space, not every possible router. Each class has explicit minimum quality; the planner never averages incomparable quality into a routing score.
 
-Routing simulation includes a primary share, a serial fallback rate and costs of fully billed failed attempts, with fixed ownership costs counted once. Routed quality remains unknown until measured. Exported planning JSON is disabled by default. Approved service policies can be pulled through scoped bearer tokens. The included adapter writes only valid policy documents and supports Prometheus scraping and batched observation ingestion. Tokens expire, can be revoked, store hashes only, and recheck team membership. The consuming router/feature-flag integration remains explicit. The existing live route is an explicit bounded free-model call, not deployment of a traffic router.
+Routing simulation includes a primary share, a serial fallback rate and costs of fully billed failed attempts, with fixed ownership costs counted once. Routed quality remains unknown until measured. Exported planning JSON is disabled by default. Approved service policies can be pulled through scoped bearer tokens. The included adapter writes only valid, unexpired policy documents and supports Prometheus scraping and batched observation ingestion. Published policy sets expire after 60 seconds. The opt-in `policy_runtime.py` consumer validates expiry, integrity, gates and model pins, selects an approved route from a deterministic request-ID hash, and allows one pinned fallback only for an explicitly retryable transport failure. It checks expiry again before fallback. The application supplies its own provider transport and logs every attempted cost; importing the module or publishing a policy does not switch external traffic. Tokens expire, can be revoked, store hashes only, and recheck team membership. The consuming router/feature-flag integration remains explicit. The existing live route is an explicit bounded free-model call, not deployment of a traffic router.
 
 Core and heavy-pipeline engine timing results are measurements on one runtime, excluding DOM, networking and inference. Large-set analysis and the optimizer use a worker with latest-job-wins cancellation; stale results cannot replace newer inputs. Full worst-case diagnostics exceed 100 ms. Native browser input/animation timing is a separately runnable measurement, not established by Node CPU timings. They are not universal sub-100-ms guarantees. Large evidence files and hosted calls have intentional bounds. Production operations require durable storage, backups, valid TLS/proxy configuration, provider availability checks and review of the current hosting/privacy requirements.
 
