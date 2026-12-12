@@ -23,6 +23,15 @@ class CompareRequest(StrictModel):
     prompt: str = Field(min_length=1, max_length=4000)
     max_tokens: int = Field(default=600, ge=64, le=2000)
     stream: bool = False
+    judge_model_ids: list[str] | None = Field(default=None,min_length=1,max_length=3)
+
+    @field_validator('judge_model_ids')
+    @classmethod
+    def judges(cls,value):
+        if value is None:return value
+        value=validated_ids(value)
+        if 'openrouter/free' in value:raise ValueError('Choose fixed :free judge IDs for a reproducible ensemble, not the free router.')
+        return value
 
     @field_validator('model_ids')
     @classmethod
@@ -33,12 +42,12 @@ class CompareRequest(StrictModel):
 class GoldenCase(StrictModel):
     prompt: str = Field(min_length=1, max_length=4000)
     reference: str = Field(min_length=1, max_length=4000)
-    grading: Literal['judge', 'exact'] = 'judge'
+    grading: Literal['judge', 'exact', 'human'] = 'judge'
 
 
 class Dataset(StrictModel):
     name: str = Field(min_length=1, max_length=100)
-    cases: list[GoldenCase] = Field(min_length=1, max_length=10)
+    cases: list[GoldenCase] = Field(min_length=1, max_length=2000)
 
 
 class BenchmarkRequest(StrictModel):
@@ -46,6 +55,13 @@ class BenchmarkRequest(StrictModel):
     model_ids: list[str] = Field(min_length=1, max_length=6)
     max_tokens: int = Field(default=600, ge=64, le=2000)
     stream: bool = False
+    judge_model_ids: list[str] | None = Field(default=None,min_length=1,max_length=3)
+    team_id: str | None = Field(default=None,max_length=100)
+
+    @field_validator('judge_model_ids')
+    @classmethod
+    def judges(cls,value):
+        return CompareRequest.judges(value)
 
     @field_validator('model_ids')
     @classmethod
@@ -84,7 +100,7 @@ class RankingWeights(StrictModel):
 
 
 class RecommendationRequest(StrictModel):
-    candidates: list[Evidence] = Field(min_length=1, max_length=300)
+    candidates: list[Evidence] = Field(min_length=1, max_length=5000)
     budget: float = Field(gt=0)
     min_quality: float = Field(ge=0, le=100)
     max_latency: float = Field(gt=0)

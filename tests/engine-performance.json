@@ -1,0 +1,159 @@
+{
+  "method": "15 repetitions after one warmup; exact synthetic workload held fixed. Full engine includes validation, monetary estimates, explanation strings, eligibility, ranking and Pareto. Weight-only includes exact JSON input signature. No browser DOM, I/O, API, or inference included.",
+  "runtime": "v24.24.0",
+  "platform": "linux",
+  "architecture": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "records": [
+    {
+      "size": 466,
+      "shape": "mixed",
+      "qualified": 466,
+      "frontier": 21,
+      "full_engine": {
+        "median_ms": 4.502,
+        "p95_ms": 10.781,
+        "min_ms": 1.675,
+        "max_ms": 10.781
+      },
+      "pareto_only": {
+        "median_ms": 0.328,
+        "p95_ms": 1.044,
+        "min_ms": 0.283,
+        "max_ms": 1.044
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 1.466,
+        "p95_ms": 1.777,
+        "min_ms": 1.232,
+        "max_ms": 1.777
+      }
+    },
+    {
+      "size": 466,
+      "shape": "all Pareto",
+      "qualified": 466,
+      "frontier": 466,
+      "full_engine": {
+        "median_ms": 1.889,
+        "p95_ms": 3.7,
+        "min_ms": 1.304,
+        "max_ms": 3.7
+      },
+      "pareto_only": {
+        "median_ms": 0.367,
+        "p95_ms": 0.392,
+        "min_ms": 0.091,
+        "max_ms": 0.392
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 1.058,
+        "p95_ms": 1.509,
+        "min_ms": 0.444,
+        "max_ms": 1.509
+      }
+    },
+    {
+      "size": 1000,
+      "shape": "mixed",
+      "qualified": 1000,
+      "frontier": 34,
+      "full_engine": {
+        "median_ms": 5.966,
+        "p95_ms": 21.629,
+        "min_ms": 5.156,
+        "max_ms": 21.629
+      },
+      "pareto_only": {
+        "median_ms": 0.832,
+        "p95_ms": 0.969,
+        "min_ms": 0.772,
+        "max_ms": 0.969
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 3.278,
+        "p95_ms": 4.414,
+        "min_ms": 2.403,
+        "max_ms": 4.414
+      }
+    },
+    {
+      "size": 1000,
+      "shape": "all Pareto",
+      "qualified": 1000,
+      "frontier": 1000,
+      "full_engine": {
+        "median_ms": 2.46,
+        "p95_ms": 16.106,
+        "min_ms": 2.28,
+        "max_ms": 16.106
+      },
+      "pareto_only": {
+        "median_ms": 0.096,
+        "p95_ms": 0.212,
+        "min_ms": 0.086,
+        "max_ms": 0.212
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 1.008,
+        "p95_ms": 1.305,
+        "min_ms": 0.909,
+        "max_ms": 1.305
+      }
+    },
+    {
+      "size": 5000,
+      "shape": "mixed",
+      "qualified": 5000,
+      "frontier": 56,
+      "full_engine": {
+        "median_ms": 19.999,
+        "p95_ms": 71.272,
+        "min_ms": 16.398,
+        "max_ms": 71.272
+      },
+      "pareto_only": {
+        "median_ms": 3.869,
+        "p95_ms": 6.81,
+        "min_ms": 3.716,
+        "max_ms": 6.81
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 8.691,
+        "p95_ms": 14.648,
+        "min_ms": 8.122,
+        "max_ms": 14.648
+      }
+    },
+    {
+      "size": 5000,
+      "shape": "all Pareto",
+      "qualified": 5000,
+      "frontier": 5000,
+      "full_engine": {
+        "median_ms": 13.07,
+        "p95_ms": 17.906,
+        "min_ms": 11.939,
+        "max_ms": 17.906
+      },
+      "pareto_only": {
+        "median_ms": 0.746,
+        "p95_ms": 0.829,
+        "min_ms": 0.634,
+        "max_ms": 0.829
+      },
+      "weight_edit_including_signature": {
+        "median_ms": 5.501,
+        "p95_ms": 10.663,
+        "min_ms": 4.956,
+        "max_ms": 10.663
+      }
+    }
+  ],
+  "guarantee": "Measurements on this runtime only; no universal sub-100 ms guarantee.",
+  "recorded_on": "2026-12-12",
+  "engine_files_sha256": {
+    "engine/index.js": "0f278d3774551f2e03359c900403dd153b1409de48e6370797545aae4360f125",
+    "engine/insights.js": "c6f50439d9e03c68e0de6be540a74a5b672bcd1dffff9c73a473b1b6c072bbd2"
+  }
+}

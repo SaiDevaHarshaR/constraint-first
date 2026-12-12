@@ -26,7 +26,16 @@ def reserve_call():
             raise ServiceError('daily_quota', 'Workspace daily inference limit reached.', 'Retry after the next UTC day. No paid fallback.', http_status=429)
         from accounts import owner, enabled, call_cap
         ident=owner.get()
-        if enabled() and ident!='local':
+        if ident.startswith('guest:'):
+            from guest_access import NETWORK_DAILY_CALLS,GLOBAL_DAILY_CALLS
+            db.execute('CREATE TABLE IF NOT EXISTS user_quota (day TEXT, owner TEXT, calls INTEGER, PRIMARY KEY(day,owner))')
+            all_guests=db.execute("SELECT COALESCE(SUM(calls),0) FROM user_quota WHERE day=? AND owner LIKE 'guest:%'",(today,)).fetchone()[0]
+            own_guest=db.execute('SELECT calls FROM user_quota WHERE day=? AND owner=?',(today,ident)).fetchone()
+            if all_guests>=GLOBAL_DAILY_CALLS or own_guest and own_guest[0]>=NETWORK_DAILY_CALLS:
+                raise ServiceError('guest_quota','The daily free guest trial allowance is used up.',
+                                   'Try after the next UTC day or sign in with your own account. A shared proxy/network may share this limit.',http_status=429)
+            db.execute('INSERT INTO user_quota VALUES(?,?,1) ON CONFLICT(day,owner) DO UPDATE SET calls=calls+1',(today,ident))
+        elif enabled() and ident!='local':
             db.execute('CREATE TABLE IF NOT EXISTS user_quota (day TEXT, owner TEXT, calls INTEGER, PRIMARY KEY(day,owner))')
             count_user=db.execute('SELECT calls FROM user_quota WHERE day=? AND owner=?',(today,ident)).fetchone()
             cap=min(limit,call_cap(ident))

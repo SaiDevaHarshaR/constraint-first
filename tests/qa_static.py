@@ -78,7 +78,7 @@ for script in ROOT.rglob('*.js'):
     checked = subprocess.run(['node', '--check', str(script)], capture_output=True, text=True)
     if checked.returncode:
         failures.append(str(script.relative_to(ROOT)) + ': ' + checked.stderr.strip())
-for view in ('select', 'compare', 'playground', 'evaluations'):
+for view in ('select', 'compare', 'playground', 'evaluations', 'decisions'):
     if view + '-view' not in page.ids:
         failures.append('Missing primary view: ' + view)
 for stylesheet in ('style.css', 'lab.css'):
@@ -91,5 +91,5 @@ if failures:
     print('FAILED STRUCTURAL CHECKS:')
     print('\n'.join('- ' + failure for failure in failures))
     sys.exit(1)
-print(f'PASS: {len(page.ids)} unique HTML IDs; labels and ARIA targets; linked assets and imports; native numeric defaults; JS syntax; four view containers; responsive CSS declarations.')
+print(f'PASS: {len(page.ids)} unique HTML IDs; labels and ARIA targets; linked assets and imports; native numeric defaults; JS syntax; five view containers; responsive CSS declarations.')
 print('These checks do not establish rendered layout, contrast or absence of visual overlap.')

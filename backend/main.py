@@ -5,11 +5,12 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
-from pydantic import ValidationError
+from pydantic import ValidationError, Field
 import registry
 import accounts
 import billing
 import datasets
+import guest_access
 from errors import ServiceError
 from gateway import key_configured
 from judge import judge_model
@@ -27,7 +28,7 @@ async def lifespan(app):
     await manager.shutdown()
 
 
-app = FastAPI(title='Constraint First API', version='11.7', lifespan=lifespan)
+app = FastAPI(title='Constraint First API', version='12.0', lifespan=lifespan)
 app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
@@ -61,8 +62,9 @@ async def sqlite_error(request: Request, error: sqlite3.Error):
 @app.get('/health')
 async def health(request: Request):
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','version':'11.7','account_mode':'multi','guest':True,'key_configured':False}
-    return {'status': 'running', 'version': '11.7', 'free_only': True,
+        return {'status':'running','version':'12.0','account_mode':'multi','guest':True,'key_configured':False,
+                'guest_live_enabled':guest_access.enabled(),'guest_live_limits':guest_access.limits()}
+    return {'status': 'running', 'version': '12.0', 'free_only': True,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy()}
 
@@ -71,12 +73,36 @@ async def health(request: Request):
 async def models():
     rows = await registry.get_cached_models()
     return {'count': len(rows), 'stale': not registry.is_cache_valid(), 'fetched_at': registry.fetched_at,
-            'models': rows, 'availability_note': 'Listings are not guaranteed available. Run one prompt to test a model.'}
+            'source_url':registry.MODELS_URL,'snapshot_id':registry.snapshot_id,'raw_response_sha256':registry.raw_sha256,
+            'history_warning':registry.history_warning,'currency':'USD',
+            'models': rows, 'availability_note': 'Names and prices are copied from the public API response, not generated. A catalog listing is not a health check or an independent certification.'}
 
 
 @app.post('/compare')
 async def compare(request: CompareRequest):
     return await manager.run_sync('compare', request.model_dump())
+
+
+class GuestCompareRequest(CompareRequest):
+    model_ids: list[str] = Field(min_length=1,max_length=2)
+    prompt: str = Field(min_length=1,max_length=1500)
+    max_tokens: int = Field(default=256,ge=64,le=512)
+
+
+@app.post('/guest/compare')
+async def guest_compare(request:GuestCompareRequest):
+    if not guest_access.enabled():
+        raise ServiceError('guest_live_disabled','Live guest trials are disabled on this deployment.',
+                           'Use the local calculator and imported evaluation workflow, or sign in for live calls.',http_status=403)
+    if request.stream or request.judge_model_ids:
+        raise ServiceError('guest_trial_scope','Guest trials support generation only, without judging or streaming jobs.',http_status=400)
+    guest_access.assert_remaining(accounts.owner.get())
+    rows=await registry.get_cached_models()
+    eligible={r['id'] for r in rows if r.get('free_to_run') is True and r.get('executable') is True and r.get('request_price_usd')==0}
+    if not set(request.model_ids)<=eligible:
+        raise ServiceError('guest_model_unavailable','Choose a current free catalog endpoint with a confirmed zero request fee.',http_status=400)
+    result=await manager.run_sync('compare',request.model_dump())
+    return {**result,'guest_trial':True,'privacy_note':'Your prompt and selected model responses pass through this server, OpenRouter and the chosen providers. Guest answers are returned to this browser, not stored in a private run archive.'}
 
 
 @app.post('/evaluate')
@@ -151,7 +177,7 @@ from release_security import authorized
 ROOT = Path(__file__).resolve().parent.parent
 REQUEST_TIMES = deque()
 AUTH_FAILURES = deque()
-PUBLIC = {'index.html', 'style.css', 'lab.css', 'app.js', 'charts.js', 'lab.js', 'release.js', 'release.css', 'account.css', 'account.js', 'signin.html', 'signin.js'}
+PUBLIC = {'index.html', 'methodology.html', 'style.css', 'lab.css', 'app.js', 'charts.js', 'lab.js', 'release.js', 'release.css', 'account.css', 'account.js', 'signin.html', 'signin.js'}
 
 def allowed_asset(asset_path):
     p=(ROOT/asset_path).resolve()
@@ -168,7 +194,7 @@ async def workspace_guard(request: Request, call_next):
     user=None
     if multi:
         user=await run_in_threadpool(accounts.user_for,request.cookies.get(accounts.COOKIE))
-        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register'))
+        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/models/history','/models/snapshots','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register','/guest/compare'))
         if not user and not public:
             return JSONResponse({'detail':{'code':'account_required','message':'Sign in to use live AI or private workspace features.','hint':'The calculator and public model comparison remain available as a guest.'}},status_code=401,headers={'Cache-Control':'no-store'})
         if path in ('/account/login','/account/register'):
@@ -199,12 +225,13 @@ async def workspace_guard(request: Request, call_next):
             return JSONResponse({'detail':{'message':'Cross-origin write blocked.'}},status_code=403)
         try: length=int(request.headers.get('content-length','0'))
         except ValueError: length=-1
-        body_limit = 900000 if request.url.path == '/account/workspace' else 262144
+        body_limit = 6500000 if request.url.path == '/account/workspace' else 2000000 if request.url.path in ('/decisions','/runs','/datasets') or request.url.path.startswith('/datasets/') and request.url.path.endswith('/versions') else 262144
         if request.headers.get('transfer-encoding') or length<0 or length>body_limit:
             return JSONResponse({'detail':{'message':'Request too large.'}},status_code=413)
         if len(await request.body())>body_limit:
             return JSONResponse({'detail':{'message':'Request too large.'}},status_code=413)
-    token=accounts.owner.set(user['id'] if user else 'local')
+    ident=guest_access.identity(request.client.host if request.client else None) if path=='/guest/compare' else user['id'] if user else 'local'
+    token=accounts.owner.set(ident)
     try: response=await call_next(request)
     finally: accounts.owner.reset(token)
     response.headers['X-Content-Type-Options']='nosniff'
@@ -333,6 +360,9 @@ def frontend(request:Request):
             html=html.replace('</head>','<meta name="workspace-mode" content="guest"></head>',1).replace('id="guest-signin" hidden','id="guest-signin"')
         return HTMLResponse(html)
     return FileResponse(ROOT/'index.html')
+
+from research_api import router as research_router
+app.include_router(research_router)
 
 @app.get('/{asset_path:path}', include_in_schema=False)
 def frontend_asset(asset_path: str):

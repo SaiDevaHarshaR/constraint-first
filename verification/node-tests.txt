@@ -1,0 +1,77 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> constraint-first-workspace@12.0.0 test
+> node --test tests/*.test.mjs
+
+✔ Canonical hash ignores object insertion order but preserves array order (13.976795ms)
+✔ Decision snapshot reproduces exact candidate outcomes with original order and evidence (12.528718ms)
+✔ Compressed and uncompressed portable links round-trip Unicode without losing evidence (30.061647ms)
+✔ Tampered bytes, incompatible engine versions and malformed links are rejected (3.102072ms)
+✔ Re-signed altered recorded metrics, reasons, components, duplicates and ordering do not reproduce (17.226272ms)
+✔ Unknown and nested credential fields do not leak into snapshot inputs or model metadata (1.089979ms)
+✔ Snapshots retain dimensional, cost-interval, model-version and latency evidence used by diagnostics (1.989198ms)
+✔ Locked artifact is detached from mutable live inputs and original model evidence (2.372498ms)
+✔ Portable decision keeps conditional pricing unknown and preserves reviewed FX/profile provenance (1.479047ms)
+✔ Snapshot cannot advertise different UI priorities than its calculation weights (2.300599ms)
+✔ Observed end-to-end mode and frozen workload scope round-trip without parametric measurements (4.636962ms)
+✔ Observed benchmark evidence retains dataset hash, token distributions and measurement conditions (1.592459ms)
+✔ Currency uncertainty and explicit converted USD rates replay identically from locked evidence (1.538477ms)
+✔ Sample arithmetic matches the visible scenario and Atlas ranks first (4.062534ms)
+✔ Hard constraints filter before ranking and return exact relaxations (0.465444ms)
+✔ Unknown registry measurements stay unknown and cannot win (0.291681ms)
+✔ Open-weights unknown is allowed only when the preference is optional (0.360605ms)
+✔ Zero prices are valid while zero generation speed is unknown (0.485675ms)
+✔ Equality at a hard limit is accepted and equal models do not dominate (0.287755ms)
+✔ Invalid constraints, invalid weights and duplicate identities are rejected (0.355798ms)
+✔ Incomplete model imports are permitted only by explicit form validation mode (0.52949ms)
+✔ Empty catalog is a valid empty result and models are never mutated (0.696683ms)
+✔ Wilson intervals reflect binomial uncertainty even at zero/all successes (1.641953ms)
+✔ Seeded bootstrap repeats exactly and refuses one-sample confidence claims (16.190625ms)
+✔ Two-sided sign test removes ties by accepting wins/losses only (0.242306ms)
+✔ Imported exact answers are rescored, missing/failed responses never score zero (8.425032ms)
+✔ Imported identities are preserved and duplicate per-case model answers rejected (0.811888ms)
+✔ Agreement uses paired review revisions and does not call constant labels reliable (1.735745ms)
+✔ Promptfoo export binds explicit endpoints and never invents a paid grader/key (0.764026ms)
+✔ Subjective judge means do not acquire an exact-match significance claim (1.893603ms)
+✔ Imported pending scores and non-boolean success flags cannot become completed evidence (0.266983ms)
+300-record engine test (not browser timing): 13.1 ms
+✔ Advanced costs preserve baseline and separately charge cache, batch, overhead, retries (1.459106ms)
+✔ Unknown cache or batch rates never become zero-priced discounts (1.132813ms)
+✔ Cache shares may not exceed 100 percent and 100 percent cache read works (0.209377ms)
+✔ Volume sensitivity scales tokens and request fees together (0.440527ms)
+✔ Explicit quality scale prevents comparing incompatible evidence (0.610764ms)
+✔ 300 eligible records remain deterministic (14.347828ms)
+✔ Unspecified or incompatible real scales cannot silently rank together (0.270238ms)
+✔ Fenwick Pareto algorithm agrees with exhaustive strict dominance, including duplicates (25.519683ms)
+✔ Tied Pareto triples remain; incomplete and invalid objectives cannot qualify for frontier (0.613288ms)
+✔ Weighted formula uses absolute quality and constraint headroom, not candidate pool (5.315399ms)
+✔ Weight sensitivity and objective ablation never reinstate hard-filtered models (1.262379ms)
+✔ Quality dimensions use their own comparable scale and missing values never fall back (1.079973ms)
+✔ Costs include explicit discount, scaling, and fixed TCO only once (0.275587ms)
+✔ Latency adds only explicit additional overhead and rejects wall-time throughput (0.411181ms)
+✔ Dominance explanation identifies objectives and intervals remain absent unless supplied (0.977328ms)
+✔ Knee heuristic returns a Pareto option and is labeled pool-dependent (0.824787ms)
+✔ Structured constraint gaps distinguish evidence from relaxable limits (2.394941ms)
+✔ Portfolio simulates serial fallback, counts fixed costs once, does not invent routed quality (0.759298ms)
+✔ Incremental engine reuses only exact input signatures, invalidates in-place mutations (1.182218ms)
+✔ Conservative interval sweep matches exhaustive comparisons, including zero-width intervals (25.340483ms)
+✔ Untrusted malformed evidence and dimension arrays are rejected without crashing calculations (1.474329ms)
+✔ Conditional provider pricing remains unknown until a reviewed fixed-rate profile is applied (0.257159ms)
+✔ Explicit expired lifecycle is a deterministic non-relaxable hard failure, future warnings are not expiry (0.213273ms)
+✔ Scoped observed latency qualifies without invented TTFT/decode and enforces hard response limit (1.108126ms)
+✔ Any observed workload-scope change or added network/queue overhead invalidates reuse (0.953713ms)
+✔ Ambiguous or malformed observed measurements remain unknown and fail evidence validation (0.562731ms)
+✔ Explicit non-USD prices cannot silently participate in a USD budget comparison (0.414597ms)
+✔ Budget edit from 100 to 40 disqualifies Atlas and ranks Nova at $28 (5.446798ms)
+✔ No-match suggestions qualify their stated candidate only when explicitly applied (1.890309ms)
+✔ Missing evidence cannot be solved by relaxing known hard limits (0.939981ms)
+✔ Relative priorities normalize and zero totals remain invalid (0.42348ms)
+✔ Demo edit badges reflect actual metric differences and disappear when restored (0.332743ms)
+ℹ tests 63
+ℹ suites 0
+ℹ pass 63
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 268.569838

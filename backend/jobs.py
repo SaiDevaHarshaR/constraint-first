@@ -9,6 +9,8 @@ import uuid
 
 import datasets
 import accounts
+import review_store
+import registry
 from errors import ServiceError, unexpected_error
 from gateway import compare_models, ensure_ready
 from judge import evaluate_all_responses, rank_evaluated_models, validate_judge_model
@@ -25,7 +27,7 @@ def timestamp():
     return datetime.now(timezone.utc).isoformat()
 
 
-def prepare(kind, payload):
+def prepare(kind, payload, require_key=True):
     request = SCHEMAS[kind].model_validate(payload)
     dataset = None
     if kind == 'benchmark':
@@ -33,18 +35,21 @@ def prepare(kind, payload):
         if dataset is None:
             raise ServiceError('dataset_missing', 'The selected dataset no longer exists.',
                                'Refresh datasets and select an existing dataset, or save a new one.', http_status=404)
-        total = sum(1 if case.get('grading') == 'exact' else 2 for case in dataset['cases']) * len(request.model_ids)
+        judge_count=len(request.judge_model_ids) if request.judge_model_ids else 1
+        total = sum(1 if case.get('grading') in ('exact','human') else 1+judge_count for case in dataset['cases']) * len(request.model_ids)
+        if request.team_id:
+            with review_store.connect() as db:review_store.team_role(db,request.team_id,{'owner','editor'})
         if total > 24:
             raise ServiceError('benchmark_too_large', 'This benchmark would exceed 24 generation and judge calls.',
                                'Use fewer models or questions. Two models with six cases use at most 24 calls.', http_status=400)
     elif kind == 'recommend':
         total = int(request.use_ai)
     else:
-        total = len(request.model_ids) * (2 if kind == 'evaluate' else 1)
-    if total:
+        total = len(request.model_ids) * ((1+(len(request.judge_model_ids) if request.judge_model_ids else 1)) if kind == 'evaluate' else 1)
+    if total and require_key:
         ensure_ready()
     if kind in ('evaluate', 'benchmark') or (kind == 'recommend' and request.use_ai):
-        if kind != 'benchmark' or any(case.get('grading') != 'exact' for case in dataset['cases']):
+        if (kind != 'benchmark' or any(case.get('grading') == 'judge' for case in dataset['cases'])) and not getattr(request,'judge_model_ids',None):
             validate_judge_model()
     return request, dataset, total
 
@@ -133,13 +138,13 @@ class JobManager:
         async def generated(row):
             job['completed_calls'] += 1
             if kind == 'evaluate' and not row.get('success'):
-                job['total_calls'] -= 1  # No judge call will be made for a failed generation.
+                job['total_calls'] -= len(request.judge_model_ids) if request.judge_model_ids else 1
             upsert(row)
             job['phase'] = f'Generating responses: {len(job["results"])} of {len(request.model_ids)} returned'
 
         async def judged(row, attempted):
             if attempted:
-                job['completed_calls'] += 1
+                job['completed_calls'] += int(attempted)
             upsert(row)
             job['phase'] = 'Judging completed responses'
 
@@ -160,7 +165,7 @@ class JobManager:
             if kind == 'compare':
                 return compare_summary(rows)
             job['phase'] = 'Evaluating responses with the configured judge'
-            rows = await evaluate_all_responses(request.prompt, rows, on_result=judged)
+            rows = await evaluate_all_responses(request.prompt, rows, on_result=judged,judge_model_ids=request.judge_model_ids)
             ranking = rank_evaluated_models(rows)
             result = compare_summary(rows)
             result.update({'evaluated_count': len(ranking), 'rankings': ranking, 'winner': ranking[0] if ranking else None,
@@ -169,24 +174,34 @@ class JobManager:
             return result
         if kind == 'benchmark':
             count = len(dataset['cases'])
+            catalog_evidence=[{k:m.get(k) for k in ('id','catalog_version','catalog_sha256','catalog_snapshot_id','observed_at','pricing_source_url')} for m in (registry.cached_models or []) if m['id'] in request.model_ids]
             async def bench_generation(index, row):
                 job['completed_calls'] += 1
-                if not row.get('success') and dataset['cases'][index].get('grading') != 'exact':
-                    job['total_calls'] -= 1
+                if not row.get('success') and dataset['cases'][index].get('grading') == 'judge':
+                    job['total_calls'] -= len(request.judge_model_ids) if request.judge_model_ids else 1
                 upsert(row, index)
                 job['phase'] = f'Case {index + 1}/{count}: generating responses'
             async def bench_evaluation(index, row, attempted):
                 if attempted:
-                    job['completed_calls'] += 1
+                    job['completed_calls'] += int(attempted)
                 upsert(row, index)
                 job['phase'] = f'Case {index + 1}/{count}: judging responses'
             job['phase'] = f'Case 1/{count}: generating responses'
-            result = await run_benchmark(dataset, request.model_ids, request.max_tokens, bench_generation, bench_evaluation, stream=request.stream)
+            result = await run_benchmark(dataset, request.model_ids, request.max_tokens, bench_generation, bench_evaluation, stream=request.stream,judge_model_ids=request.judge_model_ids)
+            result['model_catalog_evidence']=catalog_evidence
+            result['measurement_note']='Client-observed TTFT and end-to-end wall time. reported_tokens_per_second divides provider output usage (which may include reasoning) by total wall time; it must not be used as decoding speed.'
+            try:
+                saved=review_store.save_run(result,request.team_id,'live_benchmark')
+                result['run_id']=saved['id']
+                result['run_content_sha256']=saved['content_sha256']
+            except (OSError,sqlite3.Error,ServiceError,ValueError):
+                result['archive_warning']='Run completed but its private result archive could not be saved. Export it now.'
             if accounts.enabled():
                 try: accounts.store_history(result)
                 except (OSError, sqlite3.Error, ValueError): result['history_warning']='Run completed; summary could not be saved.'
             complete = len(result['rankings'])
             result['run_status'] = 'completed' if complete == len(request.model_ids) else 'partial' if complete else 'failed'
+            if any(c.get('grading')=='human' for c in dataset['cases']):result['run_status']='awaiting_review'
             return result
         result = recommend(request)
         job['phase'] = 'Deterministic recommendation ready'

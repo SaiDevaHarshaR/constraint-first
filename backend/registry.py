@@ -2,18 +2,24 @@
 import asyncio
 import sqlite3
 import math
+import hashlib
 import time
 from datetime import datetime, timezone
 import httpx
 from gateway import allowed
 from errors import ServiceError
 from advanced import record_prices
+from catalog_history import record as record_catalog
+from provenance import content_hash
 
 MODELS_URL = 'https://openrouter.ai/api/v1/models'
 CACHE_TTL = 300
 cached_models = None
 last_fetched = 0.0
 fetched_at = None
+snapshot_id = None
+raw_sha256 = None
+history_warning = None
 cache_lock = asyncio.Lock()
 
 
@@ -29,7 +35,7 @@ def convert_price(value, multiplier=1_000_000):
 
 def normalize_model(model):
     identifier = model.get('id')
-    if not isinstance(identifier, str) or not identifier:
+    if not isinstance(identifier, str) or not identifier or len(identifier)>200:
         return None
     architecture = model.get('architecture') or {}
     if not isinstance(architecture, dict) or 'text' not in (architecture.get('output_modalities') or []):
@@ -45,18 +51,31 @@ def normalize_model(model):
     top = model.get("top_provider") or {}
     if not isinstance(top, dict):
         top = {}
-    return {'id': identifier, 'name': model.get('name') or identifier,
+    return {'id': identifier, 'name': model.get('name') if isinstance(model.get('name'),str) and model['name'].strip() else identifier,
             'provider': identifier.split('/')[0], 'context_window': model.get('context_length'),
             'input_price_per_million': input_price, 'output_price_per_million': output_price,
-            'pricing_source': 'OpenRouter public model API',
+            'pricing_source': 'OpenRouter public model API', 'pricing_source_url': MODELS_URL,
+            'currency': 'USD', 'pricing_unit': 'USD per million tokens (request fees: USD per request)',
+            'pricing_scope': 'Catalog price from the listed top provider under default conditions; endpoints, conditional tiers, regions and negotiated contracts may differ.',
+            'raw_pricing': pricing, 'provider_created_at': model.get('created'),
+            'public_benchmarks': model.get('benchmarks'),
+            'public_benchmark_note': 'Raw upstream benchmark data; arena ratings and task accuracy are different scales. No automatic conversion to quality/100.',
+            'expiration_date': model.get('expiration_date'),
+            'canonical_slug': model.get('canonical_slug') or identifier,
+            'provider_record_sha256': content_hash(model),
+            'lifecycle_status': 'expiration_announced' if model.get('expiration_date') else 'listed',
             'cached_read_price_per_million': convert_price(pricing.get('input_cache_read')),
             'cached_write_price_per_million': convert_price(pricing.get('input_cache_write')),
             'request_price_usd': request_price,
             'batch_input_price_per_million': None, 'batch_output_price_per_million': None,
             'catalog_metadata': {'max_completion_tokens': top.get('max_completion_tokens'),
                                  'supported_parameters': model.get('supported_parameters'),
-                                 'rate_limits': None, 'fine_tuning': None, 'region': None, 'data_residency': None},
-            'quality_score': None, 'ttft_ms': None, 'output_tokens_per_second': None, 'open_weights': None,
+                                 'per_request_limits': model.get('per_request_limits'),
+                                 'rate_limits': None, 'fine_tuning': None, 'region': None, 'data_residency': None,
+                                 'license': None, 'safety': None, 'bias': None, 'red_team_status': None,
+                                 'unknown_note': 'Not supplied by this catalog endpoint; verify the specific provider contract.'},
+            'quality_score': None, 'ttft_ms': None, 'output_tokens_per_second': None,
+            'open_weights': model.get('is_open_weight') if isinstance(model.get('is_open_weight'), bool) else None,
             'input_modalities': architecture.get('input_modalities', ['text']),
             'output_modalities': architecture.get('output_modalities', []),
             'free_to_run': free and text_input, 'executable': free and text_input,
@@ -69,7 +88,7 @@ def is_cache_valid():
 
 
 async def get_cached_models():
-    global cached_models, last_fetched, fetched_at
+    global cached_models, last_fetched, fetched_at, snapshot_id, raw_sha256, history_warning
     if is_cache_valid():
         return cached_models
     async with cache_lock:
@@ -82,17 +101,26 @@ async def get_cached_models():
                 raw = response.json()
             if not isinstance(raw, dict) or not isinstance(raw.get('data'), list):
                 raise ValueError('Unexpected model catalog')
+            if len(raw['data']) > 10000:
+                raise ValueError('Catalog is too large')
             normalized = [normalize_model(model) for model in raw['data'] if isinstance(model, dict)]
-            cached_models = [model for model in normalized if model is not None]
+            valid_models = [model for model in normalized if model is not None]
+            if len({model['id'] for model in valid_models}) != len(valid_models):
+                raise ValueError('Duplicate model IDs in catalog response')
+            cached_models = valid_models
             last_fetched = time.monotonic()
             fetched_at = datetime.now(timezone.utc).isoformat()
+            raw_sha256 = hashlib.sha256(response.content).hexdigest()
+            snapshot_id = None
             for row in cached_models:
                 row['observed_at'] = fetched_at
-                row['source_note'] = 'OpenRouter public listing observed '+fetched_at+'; provider-specific token prices; quality and latency unverified.'
+                row['source_note'] = 'Public API response observed '+fetched_at+' at '+MODELS_URL+'. Names are copied from that response, not generated. Pricing is catalog-listed; quality and latency are unverified.'
             try:
                 record_prices(cached_models, fetched_at)
+                snapshot_id = record_catalog(cached_models, raw_sha256, fetched_at, MODELS_URL)
+                history_warning = None
             except (OSError, sqlite3.Error):
-                pass
+                history_warning = 'Catalog loaded; persistent observation history could not be saved.'
         except (httpx.HTTPError, ValueError, TypeError):
             if cached_models is None:
                 raise ServiceError('catalog_unavailable', 'The public model catalog could not be loaded.',

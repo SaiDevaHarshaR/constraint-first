@@ -6,11 +6,14 @@ import os
 from pathlib import Path
 import re
 import time
+import sqlite3
+from provenance import now
 
 import httpx
 from dotenv import load_dotenv
 from errors import ServiceError, unexpected_error
 from release_security import reserve_call
+import provider_keys
 
 load_dotenv(Path(__file__).with_name('.env'))
 API_URL = 'https://openrouter.ai/api/v1/chat/completions'
@@ -23,7 +26,7 @@ def allowed(model: str) -> bool:
 
 
 def key_configured() -> bool:
-    return bool(os.getenv('OPENROUTER_API_KEY', '').strip())
+    return provider_keys.configured()
 
 
 def ensure_ready() -> None:
@@ -100,9 +103,11 @@ async def call_model(model_id, prompt, max_tokens=600, *, system_prompt=None):
     async with semaphore:
         reserve_call()
         start = time.perf_counter()
+        observed_usage = {}
+        accounted = False
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(75, connect=10)) as client:
-                response = await client.post(API_URL, headers={'Authorization': 'Bearer ' + os.getenv('OPENROUTER_API_KEY', '').strip()}, json=payload)
+                response = await client.post(API_URL, headers={'Authorization': 'Bearer ' + provider_keys.key_for_request()}, json=payload)
             try:
                 data = response.json()
             except ValueError:
@@ -111,6 +116,7 @@ async def call_model(model_id, prompt, max_tokens=600, *, system_prompt=None):
                 raise ServiceError('invalid_response', 'The provider returned a non-JSON response.', 'Try another free model.')
             if not isinstance(data, dict):
                 raise ServiceError('invalid_response', 'The provider returned an unexpected response structure.', 'Try another free model.')
+            observed_usage = usage_fields(data)
             if response.status_code >= 400 or data.get('error'):
                 code = (data.get('error') or {}).get('code') if isinstance(data.get('error'), dict) else None
                 try:
@@ -120,6 +126,12 @@ async def call_model(model_id, prompt, max_tokens=600, *, system_prompt=None):
                 raise provider_error(code, data, response.headers.get('Retry-After'))
             elapsed = time.perf_counter() - start
             usage = usage_fields(data)
+            try:
+                accounted = True
+                provider_keys.record_usage(model_id, usage)
+            except (OSError, sqlite3.Error):
+                # A ledger failure cannot erase a model answer; expose it with the result.
+                usage['accounting_warning'] = 'This request could not be added to observed spend history.'
             choices = data.get('choices')
             if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
                 raise ServiceError('invalid_response', 'The provider did not return a candidate answer.', 'Try another model.', usage=usage)
@@ -150,6 +162,8 @@ async def call_model(model_id, prompt, max_tokens=600, *, system_prompt=None):
                 raise ServiceError(code, 'The model returned no visible answer.', hint, usage=usage)
             return {'requested_model': model_id, 'model': data.get('model') or model_id,
                     'answer': answer, 'latency_seconds': elapsed, **usage,
+                    'measured_at':now(),'measurement_conditions':{'observer':'backend HTTP client','max_concurrent_requests':2,'streamed':False,'network_included':True,'temperature':'provider default','input_tokens_reported':usage.get('input_tokens')},
+                    'measurement':'End-to-end wall time including network and provider queue. Not a production p95, capacity guarantee or pure decoding time.',
                     'finish_reason': finish, 'truncated': finish == 'length',
                     'warning': 'Output reached the token limit; the answer may be incomplete.' if finish == 'length' else None,
                     'success': True}
@@ -159,6 +173,12 @@ async def call_model(model_id, prompt, max_tokens=600, *, system_prompt=None):
         except httpx.RequestError:
             raise ServiceError('network_error', 'The backend could not reach OpenRouter.',
                                'Check the backend computer’s internet/proxy connection.', http_status=503)
+        finally:
+            if not accounted:
+                try:
+                    provider_keys.record_usage(model_id, observed_usage)
+                except (OSError, sqlite3.Error):
+                    pass  # Provider outcome must not be masked by ledger storage failure.
 
 
 def failed_result(model_id, error):

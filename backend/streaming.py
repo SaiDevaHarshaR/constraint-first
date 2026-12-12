@@ -1,6 +1,8 @@
 """Stream visible answer deltas. TTFT measures first visible text, not reasoning."""
-import asyncio, json, os, time
+import asyncio, json, os, time, sqlite3
 import httpx
+import provider_keys
+from provenance import now as observed_time
 from gateway import allowed, ensure_ready, semaphore, API_URL, provider_error, usage_fields, failed_result
 from release_security import reserve_call
 from errors import ServiceError
@@ -20,7 +22,7 @@ async def stream_model(model_id, prompt, max_tokens=600, on_delta=None):
         started = time.perf_counter()
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(75,connect=10)) as client:
-                async with client.stream('POST', API_URL, json=payload, headers={'Authorization':'Bearer '+os.environ['OPENROUTER_API_KEY'].strip()}) as response:
+                async with client.stream('POST', API_URL, json=payload, headers={'Authorization':'Bearer '+provider_keys.key_for_request()}) as response:
                     if response.status_code >= 400:
                         await response.aread()
                         try: data = response.json()
@@ -54,11 +56,17 @@ async def stream_model(model_id, prompt, max_tokens=600, on_delta=None):
             raise ServiceError('request_timeout','Model stream timed out.',http_status=504,usage=usage)
         except httpx.RequestError:
             raise ServiceError('network_error','Could not reach the inference provider.',http_status=503,usage=usage)
+        finally:
+            try:
+                provider_keys.record_usage(model_id, usage)
+            except (OSError, sqlite3.Error):
+                usage['accounting_warning'] = 'This request could not be added to observed spend history.'
     answer=''.join(text)
     if not answer.strip(): raise ServiceError('no_visible_output','Model returned no visible text.',usage=usage)
     # Output usage can contain hidden reasoning tokens; never call it visible-token throughput.
     generation_span = last-first if last is not None and first is not None else None
     return {'requested_model':model_id,'model':resolved,'success':True,'answer':answer,
+            'measured_at':observed_time(),'measurement_conditions':{'observer':'backend streaming HTTP client','max_concurrent_requests':2,'streamed':True,'network_included':True,'temperature':'provider default','input_tokens_reported':usage.get('input_tokens')},
             'latency_seconds':time.perf_counter()-started,'ttft_ms':(first-started)*1000,
             'visible_stream_span_seconds':generation_span,'output_tokens_per_second':None,
             'reported_tokens_per_second': usage['output_tokens']/(time.perf_counter()-started) if usage['output_tokens'] is not None and time.perf_counter()>started else None,

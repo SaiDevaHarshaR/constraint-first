@@ -24,3 +24,12 @@ chart.update({mode:'latency-quality'});flush();assert.equal(boundary('maxLatency
 update({...C,budget:40,minQuality:95,maxLatency:3,requiredContext:200000,requiresOpenWeights:true});const point=chart.points.get('demo/atlas');point.dispatchEvent({type:'focus'});for(const reason of ['Budget: $5 over','Quality: 3 points below minimum','Latency: 1.1s over limit','Context: 72k tokens short','Open weights required'])assert.ok(chart.tooltip.textContent.includes(reason),reason);console.log('PASS (DOM double): V11.5 chart tooltip and keyboard label include all violated hard constraints.');
 chart.update({evaluatedModels:[],paretoFrontier:[],constraints:{},selectedId:null,mode:'cost-quality'});flush();assert.equal(chart.points.size,0);assert.equal(boundary('budget'),undefined);
 console.log('PASS: actual SVG renderer (DOM double), live budget line position/value, point status, selection callback, chart modes, invalid-state clearing.');
+
+// V12: real plotted intervals, finite DOM size for large catalogs, selected-point preservation.
+const many=Array.from({length:5000},(_,i)=>({...SAMPLE_MODELS[0],id:'fixture/'+i,name:'Fixture '+i,quality_score:80+i/5000*20,input_price_per_million:1+i/5000*9,quality_evidence:{ci_low:79+i/5000*20,ci_high:Math.min(100,81+i/5000*20),ci_method:'Supplied test interval'}}));
+const big=runCalculator(many,{...C,budget:1000,maxLatency:10,minQuality:0},W);
+chart.update({evaluatedModels:big.evaluatedModels,paretoFrontier:big.paretoFrontier,constraints:{...C,budget:1000,maxLatency:10,minQuality:0},selectedId:'fixture/4999',mode:'cost-quality'});flush();
+assert.equal(chart.points.size,800);assert.ok(chart.points.has('fixture/4999'));assert.equal(chart.allPositions.length,5000);assert.match(chart.summary.textContent,/800 \/ 5000 plotted/);assert.equal([...chart.points.values()].filter(p=>p.getAttribute('tabindex')==='0').length,1);assert.ok(chart.background.querySelectorAll('.chart-ci').length>0);
+assert.equal(chart.tools.querySelector('button').getAttribute('aria-pressed'),'false');chart.tools.querySelector('button').dispatchEvent({type:'click'});assert.equal(chart.tools.querySelector('button').getAttribute('aria-pressed'),'true');
+chart.update({mode:'3d'});flush();assert.equal(chart.tools.querySelectorAll('button').length,5);
+console.log('PASS: V12 chart bounds DOM to800/5000, preserves selected candidate, retains all brushable positions, renders supplied intervals and accessible orbit controls.');

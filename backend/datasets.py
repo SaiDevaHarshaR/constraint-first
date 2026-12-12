@@ -7,6 +7,8 @@ from pathlib import Path
 from schemas import Dataset
 from release_security import storage_dir
 from accounts import owner
+from provenance import content_hash, now
+from errors import ServiceError
 
 DB = storage_dir() / 'datasets.sqlite3'
 
@@ -28,23 +30,47 @@ def connect():
         connection.close()
 
 
-def save_dataset(dataset: Dataset):
+def with_metadata(identifier, body):
+    data = json.loads(body) if isinstance(body, str) else dict(body)
+    content = {'name': data['name'], 'cases': data['cases']}
+    return {'id': identifier, **data, 'content_sha256': content_hash(content),
+            'lineage_id': data.get('lineage_id', identifier), 'version': data.get('version', 1),
+            'parent_id': data.get('parent_id'), 'created_at': data.get('created_at')}
+
+
+def save_dataset(dataset: Dataset, parent_id=None):
     identifier = uuid.uuid4().hex
     with connect() as connection:
         if connection.execute('SELECT COUNT(*) FROM datasets WHERE owner=?',(owner.get(),)).fetchone()[0]>=100:
-            from errors import ServiceError
             raise ServiceError('dataset_limit','Dataset limit reached.',http_status=409)
-        connection.execute('INSERT INTO datasets(id,body,owner) VALUES (?, ?, ?)', (identifier, dataset.model_dump_json(),owner.get()))
-    return {'id': identifier, **dataset.model_dump()}
+        parent = None
+        if parent_id:
+            row = connection.execute('SELECT body FROM datasets WHERE id=? AND owner=?', (parent_id, owner.get())).fetchone()
+            if row is None:
+                raise ServiceError('dataset_missing', 'Parent dataset is not available.', http_status=404)
+            parent = with_metadata(parent_id, row[0])
+        body = {**dataset.model_dump(), 'created_at': now(), 'parent_id': parent_id,
+                'lineage_id': parent['lineage_id'] if parent else identifier,
+                'version': parent['version'] + 1 if parent else 1}
+        connection.execute('INSERT INTO datasets(id,body,owner) VALUES (?, ?, ?)', (identifier, json.dumps(body, allow_nan=False),owner.get()))
+    return with_metadata(identifier, body)
 
 
 def list_datasets():
     with connect() as connection:
         rows = connection.execute('SELECT id, body FROM datasets WHERE owner=? ORDER BY rowid DESC',(owner.get(),)).fetchall()
-    return [{'id': identifier, **json.loads(body)} for identifier, body in rows]
+    return [with_metadata(identifier, body) for identifier, body in rows]
 
 
 def get_dataset(identifier):
     with connect() as connection:
         row = connection.execute('SELECT body FROM datasets WHERE id=? AND owner=?', (identifier,owner.get())).fetchone()
-    return {'id': identifier, **json.loads(row[0])} if row else None
+    return with_metadata(identifier, row[0]) if row else None
+
+
+def versions(identifier):
+    item = get_dataset(identifier)
+    if not item:
+        raise ServiceError('dataset_missing', 'Dataset is not available.', http_status=404)
+    return sorted([d for d in list_datasets() if d['lineage_id'] == item['lineage_id']],
+                  key=lambda d: (d['version'], d['created_at'] or ''))

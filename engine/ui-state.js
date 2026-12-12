@@ -11,7 +11,7 @@ export function isModifiedDemo(model, samples) {
 }
 // Prefer models requiring fewer distinct changes, not a fictitious common unit of budget and latency.
 export function relaxationOptions(analysis, constraints) {
-  return analysis.evaluatedModels.filter(row => !row.qualified && !row.unknownFields.length && row.failedConstraints.length).map(row => {
+  return analysis.evaluatedModels.filter(row => !row.qualified && !row.unknownFields.length && !(row.nonRelaxableConstraints||[]).length && row.failedConstraints.length).map(row => {
     const next = {...constraints};
     const changes = [];
     if (row.relaxations.budget > 0) { next.budget = Math.ceil(row.monthlyCost * 100) / 100; changes.push({key:'budget', value:next.budget}); }
