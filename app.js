@@ -1,9 +1,9 @@
 import { runCalculator, validateModel, DEFAULT_WEIGHTS } from './engine/index.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS, DEFAULT_WORKLOAD } from './data/models.js';
-import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=11.5';
-import { TradeoffChart } from './charts.js?v=11.5';
-import { mountOnboarding } from './assets/onboarding.js?v=11.5';
-import { initLab } from './lab.js?v=11.5';
+import { PRIORITY_KEYS, normalizePriorities, isModifiedDemo, relaxationOptions } from './engine/ui-state.js?v=11.6';
+import { TradeoffChart, constraintIssues } from './charts.js?v=11.6';
+import { mountOnboarding } from './assets/onboarding.js?v=11.6';
+import { initLab } from './lab.js?v=11.6';
 
 const $ = id => document.getElementById(id);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -28,11 +28,14 @@ let constraints = { ...DEFAULT_CONSTRAINTS }, workload = { ...DEFAULT_WORKLOAD }
 let analysis = null, currentView = 'select', chartMode = 'cost-quality', catalog = [], catalogFilter = 'workspace', toastTimer, lab;
 let apiBase = location.port === '5500' || !location.origin || location.origin === 'null' ? (readTextStorage('constraint.api.v9') || 'http://localhost:8000') : location.origin;
 let restoring = false, inspectionActive = false, lastInputSignature = null;
+const SUPPORT_WORKLOAD = {inputTokens:15000000,outputTokens:5000000,avgResponseTokens:100};
+let exampleApplied = saved?.exampleApplied === true || saved?.scenario === "support50k";
+let exampleExpanded = !exampleApplied;
 
 function readStorage(key) { try { return JSON.parse((accountId && key===STORAGE ? sessionStorage : localStorage).getItem(key)); } catch { return null; } }
 function readTextStorage(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function storeText(key, value) { try { (accountId && key===STORAGE ? sessionStorage : localStorage).setItem(key, value); return true; } catch { return false; } }
-function saveWorkspace() { storeText(STORAGE, JSON.stringify({ models, comparison: [...comparison], selectedId, constraints, workload, priority: $('ranking-mode').value, priorityValues: readPriorityValues(), scenario: $('scenario').value })); }
+function saveWorkspace() { storeText(STORAGE, JSON.stringify({ models, comparison: [...comparison], selectedId, constraints, workload, priority: $('ranking-mode').value, priorityValues: readPriorityValues(), scenario: $('scenario').value, exampleApplied })); }
 function toast(message) { clearTimeout(toastTimer); $('toast').textContent = message; $('toast').hidden = false; toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5200); }
 function announceChange() { window.dispatchEvent(new CustomEvent('constraint:statechange', { detail: { valid: analysis?.success === true, models: models.length } })); }
 
@@ -114,7 +117,20 @@ function queueAnalysis(event) {
 $('calculator-form').addEventListener('input', queueAnalysis);
 $('calculator-form').addEventListener('change', queueAnalysis);
 $('calculator-form').addEventListener('submit', event => { event.preventDefault(); inspectionActive = false; analyze(); });
-function applySupportExample() { writeInputs({...DEFAULT_CONSTRAINTS}, {inputTokens:15000000,outputTokens:5000000,avgResponseTokens:100}); $('scenario').value='support50k'; inspectionActive=false; $('workload-detail').open=true; document.body.classList.remove('constraints-collapsed'); $('constraints-toggle').setAttribute('aria-expanded','true'); $('constraints-toggle-text').textContent='Hide constraints'; analyze(); toast('Example applied: 50,000 messages per month.'); }
+function applySupportExample() { exampleApplied=true; exampleExpanded=false; writeInputs({...DEFAULT_CONSTRAINTS}, SUPPORT_WORKLOAD); $('scenario').value='support50k'; inspectionActive=false; document.body.classList.remove('constraints-collapsed'); $('constraints-toggle').setAttribute('aria-expanded','true'); $('constraints-toggle-text').textContent='Hide constraints'; analyze(); toast('Example applied: 50,000 messages per month.'); }
+function syncExampleCard() {
+  const original = Object.keys(DEFAULT_CONSTRAINTS).every(key=>constraints[key]===DEFAULT_CONSTRAINTS[key]) && Object.keys(SUPPORT_WORKLOAD).every(key=>workload[key]===SUPPORT_WORKLOAD[key]);
+  const sameWorkload = Object.keys(SUPPORT_WORKLOAD).every(key=>workload[key]===SUPPORT_WORKLOAD[key]);
+  $('example-starter').classList.toggle('is-compact', !exampleExpanded);
+  $('example-body').hidden = !exampleExpanded;
+  $('example-expand').hidden = !exampleApplied;
+  $('example-expand').textContent = exampleExpanded ? 'Collapse example' : 'Show example';
+  $('example-expand').setAttribute('aria-expanded', String(exampleExpanded));
+  $('example-status').textContent = !exampleApplied ? 'START WITH AN EXAMPLE' : original ? 'EXAMPLE APPLIED' : sameWorkload ? 'EXAMPLE · CUSTOM LIMITS' : 'EXAMPLE AVAILABLE';
+  $('example-title').textContent = exampleApplied && !original && !sameWorkload ? 'Support workload preset' : '50k support messages / month';
+  $('welcome-example').hidden = exampleApplied;
+}
+$('example-expand').onclick = () => { exampleExpanded=!exampleExpanded; syncExampleCard(); };
 $('apply-support-example').onclick = applySupportExample;
 $('welcome-example').onclick = applySupportExample;
 $('scenario').addEventListener('change', () => {
@@ -142,7 +158,7 @@ document.querySelectorAll('[data-mode]').forEach(control => {
 });
 
 function analyze() {
-  readInputs(); lastInputSignature = inputSignature();
+  readInputs(); lastInputSignature = inputSignature(); syncExampleCard();
   updateDemoNotice();
   analysis = runCalculator(models, constraints, workload, weights);
   $('input-errors').hidden = analysis.success;
@@ -178,7 +194,15 @@ function renderCandidates() {
     tr.addEventListener('click', () => selectModel(row.model.id)); tr.addEventListener('keydown', event => { if (event.target !== tr) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectModel(row.model.id); } });
     const cell = node('td'), name = node('span', undefined, 'model-cell'); name.append(node('span', undefined, 'selection-dot'), node('span', row.model.name)); name.title = row.model.name + (row.model.demo ? ' — fictional demo; not a real benchmark' : ''); if (row.model.demo) name.append(demoTag(row.model)); cell.append(name); tr.append(cell);
     for (const value of [money(row.monthlyCost), number(row.model.quality_score), seconds(row.estimatedLatency)]) tr.append(node('td', value));
-    const status = node('td'); status.append(fitTag(row)); tr.append(status);
+    const status = node('td'); status.append(fitTag(row));
+    const issues = constraintIssues(row);
+    if (issues.length) {
+      const reasonText = issues.join(' · ');
+      const reasons = node('span', reasonText, 'candidate-reasons');
+      status.append(reasons); tr.title = reasonText; status.title = reasonText;
+      tr.setAttribute('aria-label', tr.getAttribute('aria-label') + ' ' + reasonText);
+    }
+    tr.append(status);
     const score = node('td', row.qualified && finite(row.weightedScore) ? number(row.weightedScore * 100) : '—', 'candidate-score'); score.title = row.qualified ? `Rank #${analysis.rankedModels.findIndex(r=>r.model.id===row.model.id)+1} · Weighted fit, not accuracy` : 'Not ranked: hard limits or required evidence not satisfied'; score.setAttribute('aria-label', row.qualified ? `Weighted fit ${score.textContent} out of 100` : 'Not ranked'); tr.append(score);
     const action = node('td'), edit = button('⋯', event => { event.stopPropagation(); editModel(row.model); }, 'row-action'); edit.title = 'Edit ' + row.model.name; edit.setAttribute('aria-label', 'Edit ' + row.model.name); action.append(edit); tr.append(action); host.append(tr);
   }
@@ -236,6 +260,7 @@ function renderRecommendation() {
   const copy = winner.monthlyCost < constraints.budget ? 'Meets every hard limit with room in your budget.' : 'Meets every hard limit at your monthly budget.'; main.append(node('p', copy, 'recommendation-copy'));
   main.append(node('p', `Rank #1 · Weighted fit ${number(winner.weightedScore*100)}/100`, 'field-hint'));
   const action = button('', () => winner.model.demo ? browseRealModels() : testModel(winner.model), 'button primary recommendation-action'); action.append(icon(winner.model.demo ? 'search' : 'play'), node('span', winner.model.demo ? 'Browse real models' : 'Test in playground')); main.append(action);
+  if (models.some(model=>model.demo)) main.append(button('Replace demos with real models ↗', replaceDemoModels, 'text-button replace-demos-action'));
   const headroom = node('div', undefined, 'budget-headroom'), labels = node('div', undefined, 'headroom-labels'), track = node('div', undefined, 'budget-track'), fill = node('span');
   labels.append(node('span', money(winner.monthlyCost) + ' estimated'), node('span', money(Math.max(0, constraints.budget - winner.monthlyCost)) + ' remaining')); fill.style.width = Math.min(100, winner.monthlyCost / constraints.budget * 100) + '%'; track.append(fill); headroom.append(labels, track); main.append(headroom); host.append(main);
   const alternatives = node('section', undefined, 'alternatives'); alternatives.append(node('h3', 'Other tradeoffs'));
@@ -336,15 +361,25 @@ function updateDemoNotice() {
   $('demo-title').textContent = hasDemos ? `${demos} fictional demo model${demos === 1 ? '' : 's'} in your workspace` : models.length ? 'Your model workspace' : 'Start with real model listings';
   $('demo-description').textContent = hasDemos ? 'Atlas, Nova, Arc and Sage are fictional examples with invented metrics. Edit a demo to experiment, or remove examples and add real listings. Demo results are not real benchmarks.' : 'Search the public catalog or add your own model. Real listings include provider prices and specifications, but quality and speed may need your own evidence.';
   $('remove-demos').hidden = !hasDemos;
+  $('replace-demo-confirm').disabled = !models.some(model=>!model.demo);
+  if (!hasDemos) $('replace-demo-flow').hidden=true;
   $('restore-demos').hidden = SAMPLE_MODELS.every(sample => models.some(model => model.id === sample.id));
 }
 function browseRealModels() { navigate('compare'); $('model-search').value = ''; if (catalog.length) { catalogFilter = 'all'; updateCatalogFilter(); renderCatalog(); } else loadCatalog(); $('model-search').focus(); }
 $('browse-real').onclick = browseRealModels;
-$('remove-demos').onclick = () => {
+function replaceDemoModels() {
+  // Do not delete edited demos or custom evidence just by navigating to the catalog.
+  $('replace-demo-flow').hidden=false;
+  browseRealModels();
+}
+function removeDemoModels() {
   const ids = new Set(models.filter(model => model.demo).map(model => model.id));
   models = models.filter(model => !ids.has(model.id)); comparison = new Set([...comparison].filter(id => !ids.has(id))); if (ids.has(selectedId)) selectedId = null;
-  analyze(); toast('Fictional demo models removed. Your real and custom models are unchanged.');
-};
+  $('replace-demo-flow').hidden=true; analyze(); toast('Fictional demo models removed. Your real and custom models are unchanged.');
+}
+$('remove-demos').onclick = removeDemoModels;
+$('replace-demo-confirm').onclick = () => { if (models.some(model=>!model.demo)) removeDemoModels(); };
+$('replace-demo-cancel').onclick = () => { $('replace-demo-flow').hidden=true; };
 $('restore-demos').onclick = () => {
   const missing = SAMPLE_MODELS.filter(sample => !models.some(model => model.id === sample.id));
   if (models.length + missing.length > 100) return toast('Your workspace is full. Remove a model before restoring examples.');
@@ -500,7 +535,7 @@ const pdfButton=button('Print / Save as PDF',()=>{
 
 if(accountId){
   import('./account.js').then(({mountAccount})=>mountAccount({
-    id:accountId, storageKey:STORAGE, getWorkspace:()=>({models,comparison:[...comparison],selectedId,constraints,workload,priority:$('ranking-mode').value,priorityValues:readPriorityValues(),scenario:$('scenario').value}),
+    id:accountId, storageKey:STORAGE, getWorkspace:()=>({models,comparison:[...comparison],selectedId,constraints,workload,priority:$('ranking-mode').value,priorityValues:readPriorityValues(),scenario:$('scenario').value,exampleApplied}),
     hasActiveJob:()=>lab.hasActiveJob() || releaseBusy, toast, node, button
   })).catch(()=>toast('Account tools unavailable. Refresh the page.'));
 }
