@@ -1,4 +1,41 @@
-# Constraint First V11.6 — compact onboarding / transparent constraint fit
+# Constraint First V11.7 — Evidence-first research beta
+
+## Upgrade from V11.6
+
+Merge the release files into your existing repository, preserving `backend/.env`, your configured private storage directory and all existing databases. Stop the previous service, run `python run.py`, then verify `/health` returns version `11.7`. On Render, push the reviewed commit to the existing connected branch; keep `ACCOUNT_MODE=multi`. No additional service or database migration is required. Do not commit secrets, private datasets or databases. The free Render filesystem is not durable; use synthetic demo data there and export anything important.
+
+## Research workflow
+
+1. **Fresh workspace:** no fictional models are loaded. A public catalog request starts in the background, with a visible Browse real models action. Import individual listings through Compare, or use Import matching listings (up to 300 workspace models). Existing modified demos are preserved; original legacy demo seeds are no longer silently restored. When real models exist, demos are excluded from the decision engine. Load example models is explicitly opt-in. Import model cards accepts a JSON array or `{models:[...]}` in the normalized exported schema and treats them as unverified user estimates.
+2. **Evidence:** select a model and edit its price, first-token time, throughput, quality, context and licensing status. Quality includes the type, scale identifier (dataset + version + scoring metric), source, methodology, date, sample count, and optional interval with stated method. A score is not a task success probability. Multiple scored real models with incompatible or unspecified scales are not ranked together unless a scale is selected. An exact-match golden set may yield a 95% Wilson interval under binomial assumptions; mixed/judge grades do not get a fabricated interval. Benchmark evidence must refer to a fixed effective model. Latency is a static per-response estimate and observed provider throughput, if available; no peak-load SLA is inferred. Local score-change history is bounded to 150 changes and accompanies JSON exports.
+3. **Pricing:** public prices are sourced from https://openrouter.ai/api/v1/models, converted from USD/token to USD/million tokens. The snapshot observation time is displayed. Cache-read/write and request fees are carried when supplied; batch rates remain unknown until supplied by the user. Region, data residency, fine-tuning and rate-limit fields are explicitly unverified. Refresh uses the backend's five-minute cache (stale fallback is labeled). Existing price-change history records input/output changes only on observed refreshes. Manual price overrides are retained rather than silently overwritten.
+4. **Cost assumptions:** baseline is 100% realtime, no caching/batch/retries. Input and output totals plus optional per-request input overhead are multiplied by 1 + retry percentage. Realtime input is divided into full-price, cached-read and cached-write shares; batch input/output use separate supplied prices. Request fees and user-entered extra fees are applied per attempt. Missing rates for a used tier make the estimate unknown. Unknown request fees are treated as zero unless supplied; not a quote. Excludes taxes, special pricing tiers, provider-specific tool fees beyond entered overhead, queueing and infrastructure. Peak QPS and concurrent users are planning inputs; approximate in-flight request counts use service-time estimates, not measured capacity. The sensitivity panel plots costs at different volumes (including -20% and +20%).
+5. **Decision:** hard filters apply before weighted ranking. Candidate filters, sort, optional columns and 25-row pagination reduce clutter. Pin a shortlist, save up to 12 local scenarios and compare their recommendations on current evidence, export CSV/JSON/Markdown decision memos. A locked share link includes only workload/constraints/weights in the URL fragment, not prompts, datasets, model evidence, credentials or a historical result. Evidence must be imported independently; unlock to edit. JSON captures evidence and results for reproducibility. The existing print/PDF path is retained.
+6. **Evaluation:** guests may browse free-listed endpoints, compose prompts and export dataset JSON/JSONL; hosted inference and private saves require sign-in. Example prompts and rough generation-cost estimates precede execution. Availability and final cost are not guaranteed by a listing; judge/tool/retry costs are excluded from the estimate. Live requests and evaluated references go to OpenRouter and upstream providers. Do not use secrets, personal data or confidential material. Generic evaluation JSONL uses `input`, `expected_output`, and `grading`; adapt it to your harness. Manual human scores may be supplied, but multi-rater annotation and agreement are not implemented.
+7. **UI:** first-visit help can be dismissed persistently; tour is in Help. Existing non-modal spotlight, keyboard-operable 3D projection with axis labels, both themes and mobile stacking remain. No runtime dependencies added. CI now runs the current offline Chromium regression instead of the older simulated DOM fixtures.
+
+## Verification and release limits
+
+- 21 JavaScript tests and 50 Python tests passed; synthetic 300-candidate engine timing was about 20 ms in one local run, not a browser/rendering or hosted performance guarantee.
+- Offline Chromium checks exercise actual HTML/CSS/application JavaScript with mocked storage/API: empty startup, explicit examples, live recalculation, missing rates, table filters, volume sensitivity, scenario comparison, catalog import, evidence editor and scale filtering, guest/privacy notices, and mobile width. Structural HTML/ARIA/asset checks also passed.
+- Live API availability, hosted HTTPS behavior, independent security testing, full accessibility/contrast audit and production persistence still need verification. Actual third-party evaluation harness integrations, multi-user team sharing, provider-specific regional/rate-limit metadata, human inter-rater agreement, historical benchmark sweeps and commercial billing are not complete. No real inference calls, payments or deployment performed.
+
+### Current test commands
+
+```powershell
+npm test
+python tests/qa_static.py
+cd backend
+python -m unittest discover -p 'test_*.py'
+cd ..
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser_v117_offline.py
+```
+
+The sections below are retained for historical context and base installation instructions; version-specific historical instructions and test counts do not describe the current release.
+
+---
 
 Constraint-first AI model selection, Pareto analysis, comparison, streaming playground, LLM judging, golden datasets, benchmark summaries, requirement extraction, routing experiments, and decision exports. V11 retains the V9 light/dark workspace and adds invite-based accounts, persistent private workspaces, account-scoped datasets and benchmark history, quota enforcement, source-linked evidence, backups and optional sandbox billing.
 

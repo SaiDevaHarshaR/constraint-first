@@ -27,7 +27,7 @@ async def lifespan(app):
     await manager.shutdown()
 
 
-app = FastAPI(title='Constraint First API', version='11.6', lifespan=lifespan)
+app = FastAPI(title='Constraint First API', version='11.7', lifespan=lifespan)
 app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
@@ -61,8 +61,8 @@ async def sqlite_error(request: Request, error: sqlite3.Error):
 @app.get('/health')
 async def health(request: Request):
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','version':'11.6','account_mode':'multi','guest':True,'key_configured':False}
-    return {'status': 'running', 'version': '11.6', 'free_only': True,
+        return {'status':'running','version':'11.7','account_mode':'multi','guest':True,'key_configured':False}
+    return {'status': 'running', 'version': '11.7', 'free_only': True,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy()}
 
@@ -199,9 +199,10 @@ async def workspace_guard(request: Request, call_next):
             return JSONResponse({'detail':{'message':'Cross-origin write blocked.'}},status_code=403)
         try: length=int(request.headers.get('content-length','0'))
         except ValueError: length=-1
-        if request.headers.get('transfer-encoding') or length<0 or length>262144:
+        body_limit = 900000 if request.url.path == '/account/workspace' else 262144
+        if request.headers.get('transfer-encoding') or length<0 or length>body_limit:
             return JSONResponse({'detail':{'message':'Request too large.'}},status_code=413)
-        if len(await request.body())>262144:
+        if len(await request.body())>body_limit:
             return JSONResponse({'detail':{'message':'Request too large.'}},status_code=413)
     token=accounts.owner.set(user['id'] if user else 'local')
     try: response=await call_next(request)

@@ -16,6 +16,7 @@ export function validateConstraints(constraints) {
   if (!quality(constraints.minQuality)) errors.push('Minimum quality must be a number from 0 to 100.');
   if (!positive(constraints.maxLatency)) errors.push('Response limit must be a positive number of seconds.');
   if (!context(constraints.requiredContext)) errors.push('Required context must be a positive whole number of tokens.');
+  if (constraints.qualityScale !== undefined && (typeof constraints.qualityScale !== 'string' || constraints.qualityScale.length > 120)) errors.push('Evaluation scale must be at most 120 characters.');
   if (typeof constraints.requiresOpenWeights !== 'boolean') errors.push('Open-weights preference must be true or false.');
   return errors;
 }
@@ -26,6 +27,15 @@ export function validateWorkload(workload) {
   if (!Number.isSafeInteger(workload.inputTokens) || workload.inputTokens < 0) errors.push('Monthly input tokens must be a non-negative whole number.');
   if (!Number.isSafeInteger(workload.outputTokens) || workload.outputTokens < 0) errors.push('Monthly output tokens must be a non-negative whole number.');
   if (!Number.isSafeInteger(workload.avgResponseTokens) || workload.avgResponseTokens <= 0) errors.push('Average response tokens must be a positive whole number.');
+  for (const key of ['requests','extraInputPerRequest','concurrentUsers']) {
+    if (workload[key] !== undefined && (!Number.isSafeInteger(workload[key]) || workload[key] < 0)) errors.push(key + ' must be a non-negative whole number.');
+  }
+  for (const key of ['cacheReadPct','cacheWritePct','batchPct','retryPct']) {
+    if (workload[key] !== undefined && (!nonnegative(workload[key]) || workload[key] > 100)) errors.push(key + ' must be between 0 and 100.');
+  }
+  for (const key of ['peakQps','extraFeePerRequest']) if (workload[key] !== undefined && !nonnegative(workload[key])) errors.push(key + ' must be non-negative.');
+  if ((workload.cacheReadPct || 0) + (workload.cacheWritePct || 0) > 100) errors.push('Cache read and write shares cannot exceed 100% of realtime input.');
+  if ((workload.extraInputPerRequest || workload.extraFeePerRequest) && !workload.requests) errors.push('Enter monthly requests to estimate per-request overhead.');
   return errors;
 }
 
@@ -54,15 +64,47 @@ export function validateModel(model, { allowUnknown = false } = {}) {
     if (allowUnknown && (model[key] === null || model[key] === undefined)) continue;
     if (!valid(model[key])) errors.push(message);
   }
+  for (const key of ['cached_read_price_per_million','cached_write_price_per_million','batch_input_price_per_million','batch_output_price_per_million','request_price_usd']) if (model[key] != null && !nonnegative(model[key])) errors.push(key + ' must be non-negative.');
   return errors;
 }
 
-export function calculateCost(model, inputTokens, outputTokens) {
-  if (!nonnegative(model.input_price_per_million) || !nonnegative(model.output_price_per_million)) return null;
-  const result = inputTokens / 1e6 * model.input_price_per_million + outputTokens / 1e6 * model.output_price_per_million;
-  return finite(result) ? result : null;
+// All shares describe billed token volume, not cache-hit probability per request.
+export const COST_DEFAULTS = Object.freeze({requests:0, extraInputPerRequest:0, cacheReadPct:0, cacheWritePct:0, batchPct:0, retryPct:0, extraFeePerRequest:0, peakQps:0, concurrentUsers:0});
+export function costBreakdown(model, workload) {
+  const w = {...COST_DEFAULTS, ...workload};
+  const attempts = 1 + w.retryPct / 100;
+  const input = (w.inputTokens + w.requests*w.extraInputPerRequest)*attempts;
+  const output = w.outputTokens*attempts;
+  const batch = w.batchPct/100, read = w.cacheReadPct/100, write = w.cacheWritePct/100;
+  const missing = [], components = {};
+  const bill = (key, tokens, price, divisor=1e6) => {
+    if (tokens===0) { components[key]=0; return; }
+    if (!nonnegative(price)) { missing.push(key); return; }
+    const amount = tokens/divisor*price;
+    if (!nonnegative(amount)) missing.push(key); else components[key]=amount;
+  };
+  // Cache assumptions apply only to realtime input. Batch cache discounts are not assumed.
+  bill('realtime input', input*(1-batch)*Math.max(0,1-read-write), model.input_price_per_million);
+  bill('cached input read', input*(1-batch)*read, model.cached_read_price_per_million);
+  bill('cached input write', input*(1-batch)*write, model.cached_write_price_per_million);
+  bill('realtime output', output*(1-batch), model.output_price_per_million);
+  bill('batch input', input*batch, model.batch_input_price_per_million);
+  bill('batch output', output*batch, model.batch_output_price_per_million);
+  if (model.request_price_usd > 0 && !w.requests) missing.push('monthly requests (provider request fee)');
+  if (model.request_price_usd > 0 && batch > 0) missing.push('batch request fee (not modeled)');
+  bill('listed request fees', w.requests*attempts, nonnegative(model.request_price_usd) ? model.request_price_usd : 0, 1);
+  bill('additional fees', w.requests*attempts, w.extraFeePerRequest, 1);
+  const total = Object.values(components).reduce((a,b)=>a+b,0);
+  return {total: missing.length || !finite(total) ? null : total, components, missing, billedInput:input, billedOutput:output};
 }
-
+export function calculateCost(model, inputTokens, outputTokens, assumptions={}) {
+  // Preserve unknown baseline price semantics, even with zero volume.
+  if (!nonnegative(model.input_price_per_million) || !nonnegative(model.output_price_per_million)) return null;
+  return costBreakdown(model, {...assumptions,inputTokens,outputTokens}).total;
+}
+export function sensitivityCosts(model, workload, factors=[.8,1,1.2]) {
+  return factors.map(factor=>({factor, cost:calculateCost(model,Math.round(workload.inputTokens*factor),Math.round(workload.outputTokens*factor),{...workload,requests:Math.round((workload.requests||0)*factor)})}));
+}
 export function calculateLatency(model, outputTokens) {
   if (!nonnegative(model.ttft_ms) || !positive(model.output_tokens_per_second)) return null;
   const result = model.ttft_ms / 1000 + outputTokens / model.output_tokens_per_second;
@@ -90,8 +132,9 @@ export function calculateWeightedScore(row, constraints, weights = DEFAULT_WEIGH
     + (1 - row.estimatedLatency / constraints.maxLatency) * weights.latency;
 }
 
-export function evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens) {
-  const monthlyCost = calculateCost(model, inputTokens, outputTokens);
+export function evaluateModel(model, constraints, inputTokens, outputTokens, avgResponseTokens, assumptions={}) {
+  const breakdown = costBreakdown(model,{...assumptions,inputTokens,outputTokens});
+  const monthlyCost = nonnegative(model.input_price_per_million) && nonnegative(model.output_price_per_million) ? breakdown.total : null;
   const estimatedLatency = calculateLatency(model, avgResponseTokens);
   const unknownFields = [];
   const failedConstraints = [];
@@ -99,6 +142,7 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   if (!nonnegative(model.input_price_per_million)) unknownFields.push('input_price_per_million');
   if (!nonnegative(model.output_price_per_million)) unknownFields.push('output_price_per_million');
   if (!quality(model.quality_score)) unknownFields.push('quality_score');
+  if (constraints.qualityScale && model.quality_evidence?.scale !== constraints.qualityScale) unknownFields.push('quality_scale');
   if (!nonnegative(model.ttft_ms)) unknownFields.push('ttft_ms');
   if (!positive(model.output_tokens_per_second)) unknownFields.push('output_tokens_per_second');
   if (!context(model.context_window)) unknownFields.push('context_window');
@@ -106,13 +150,15 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   if (monthlyCost === null && nonnegative(model.input_price_per_million) && nonnegative(model.output_price_per_million)) unknownFields.push('monthlyCost');
   if (estimatedLatency === null && nonnegative(model.ttft_ms) && positive(model.output_tokens_per_second)) unknownFields.push('estimatedLatency');
 
-  if (monthlyCost === null) explanations.push('Monthly cost is unknown: add valid input and output prices.');
+  if (monthlyCost === null) explanations.push('Monthly cost is unknown: ' + (breakdown.missing.length ? breakdown.missing.join(', ') : 'add valid input and output prices') + '.');
   else if (monthlyCost > constraints.budget) {
     failedConstraints.push('Budget');
     explanations.push(`Exceeds your monthly budget by ${dollars(monthlyCost - constraints.budget)}.`);
   } else explanations.push(`${dollars(constraints.budget - monthlyCost)} remains in your monthly budget.`);
 
-  if (!quality(model.quality_score)) explanations.push('Quality is unknown: add a score on the same 0–100 evaluation scale.');
+  if (unknownFields.includes('quality_scale')) explanations.push('Quality evidence does not match the requested evaluation scale.');
+  if (unknownFields.includes('quality_scale')) { /* Not comparable; never report a quality pass. */ }
+  else if (!quality(model.quality_score)) explanations.push('Quality is unknown: add a score on the same 0–100 evaluation scale.');
   else if (model.quality_score < constraints.minQuality) {
     failedConstraints.push('minQuality');
     explanations.push(`Falls short of minimum quality by ${number(constraints.minQuality - model.quality_score)} points.`);
@@ -139,12 +185,12 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   } else explanations.push('Open weights are optional for this scenario.');
 
   return {
-    model, monthlyCost, estimatedLatency,
+    model, monthlyCost, estimatedLatency, costBreakdown:breakdown,
     qualified: failedConstraints.length === 0 && unknownFields.length === 0,
     failedConstraints, unknownFields, explanations, weightedScore: null,
     relaxations: {
       budget: monthlyCost === null ? null : Math.max(0, monthlyCost - constraints.budget),
-      quality: quality(model.quality_score) ? Math.max(0, constraints.minQuality - model.quality_score) : null,
+      quality: quality(model.quality_score) && !unknownFields.includes('quality_scale') ? Math.max(0, constraints.minQuality - model.quality_score) : null,
       latency: estimatedLatency === null ? null : Math.max(0, estimatedLatency - constraints.maxLatency),
       context: context(model.context_window) ? Math.max(0, constraints.requiredContext - model.context_window) : null,
       openWeights: constraints.requiresOpenWeights && model.open_weights === false
@@ -168,8 +214,13 @@ export function runCalculator(models, constraints, workload, weights = DEFAULT_W
     }
   }
   if (errors.length) return { success: false, errors };
+  // Do not rank incompatible benchmark scales against one another without a chosen scale.
+  const scoredReal = models.filter(m=>!m.demo && quality(m.quality_score));
+  const scales = new Set(scoredReal.map(m=>m.quality_evidence?.scale || ''));
+  const scaleConflict = !constraints.qualityScale && scoredReal.length > 1 && (scales.size > 1 || scales.has(''));
+  const effectiveConstraints = scaleConflict ? {...constraints, qualityScale: '__select_a_common_evaluation_scale__'} : constraints;
   const evaluatedModels = models.map(model => {
-    const row = evaluateModel(model, constraints, workload.inputTokens, workload.outputTokens, workload.avgResponseTokens);
+    const row = evaluateModel(model, effectiveConstraints, workload.inputTokens, workload.outputTokens, workload.avgResponseTokens, workload);
     row.weightedScore = calculateWeightedScore(row, constraints, weights);
     return row;
   });
@@ -177,7 +228,7 @@ export function runCalculator(models, constraints, workload, weights = DEFAULT_W
   // Preserve input order for exact ties, matching the backend decision brief.
   const rankedModels = [...qualifiedModels].sort((a, b) => b.weightedScore - a.weightedScore);
   return {
-    success: true, errors: [], evaluatedModels, qualifiedModels, rankedModels,
+    success: true, errors: [], scaleConflict, evaluatedModels, qualifiedModels, rankedModels,
     unqualifiedModels: evaluatedModels.filter(row => !row.qualified),
     unknownModels: evaluatedModels.filter(row => row.unknownFields.length),
     paretoFrontier: getParetoFrontier(qualifiedModels)

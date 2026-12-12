@@ -93,7 +93,7 @@ def workspace(body=None):
     with db() as conn:
         if body is not None:
             text=json.dumps(body,allow_nan=False)
-            if len(text.encode())>180000: raise ServiceError('workspace_limit','Workspace is too large.',http_status=413)
+            if len(text.encode())>750000: raise ServiceError('workspace_limit','Workspace is too large.',http_status=413)
             conn.execute('INSERT INTO workspaces VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET body=excluded.body',(ident,text))
             return {'saved':True}
         row=conn.execute('SELECT body FROM workspaces WHERE user_id=?',(ident,)).fetchone()

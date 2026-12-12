@@ -183,7 +183,7 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
         if (epoch !== catalogEpoch) return null;
         if (!Array.isArray(data.models)) throw Error('The catalog did not return a model list.');
         catalog = data.models.filter(model => typeof model.id === 'string'); catalogLoaded = true;
-        onCatalog(catalog);
+        onCatalog(catalog, {fetched_at:data.fetched_at,stale:data.stale,count:data.count});
         const runnable = catalog.filter(executable), allowed = new Set(runnable.map(model => model.id));
         for (const id of selected) if (!allowed.has(id)) selected.delete(id);
         $('lab-catalog-meta').textContent = `${runnable.length} free text endpoints${data.stale ? ' · stale cached listing' : ' · catalog listing'}`;
@@ -231,6 +231,7 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     $('lab-run').textContent = selected.size > 1 ? 'Compare answers →' : 'Run prompt →';
     $('lab-evaluate').textContent = selected.size > 1 ? 'Compare + judge' : 'Run + judge';
     $('lab-call-plan').textContent = selected.size ? `${selected.size} generation ${selected.size === 1 ? 'call' : 'calls'} · up to ${selected.size * 2} calls with judging · Free endpoints only` : 'Select at least one model to run.';
+    if(selected.size){const input=Math.ceil($('lab-prompt').value.length/4),output=Number($('lab-max-tokens').value||600);const rows=catalog.filter(m=>selected.has(m.id));const complete=rows.every(m=>Number.isFinite(m.input_price_per_million)&&Number.isFinite(m.output_price_per_million));const cost=rows.reduce((sum,m)=>sum+input/1e6*(m.input_price_per_million||0)+output/1e6*(m.output_price_per_million||0)+(m.request_price_usd||0),0);$('lab-call-plan').textContent+=` · ${complete?'Listed generation estimate $'+cost.toFixed(6):'Generation cost unknown'} (rough ${input} input tokens, up to ${output} output per model; excludes judge, tools and retries).`; }
     const chips = $('lab-selected-chips'), benchChips = $('eval-model-names'); chips.replaceChildren(); benchChips.replaceChildren();
     for (const id of selected) {
       const chip = node('span', undefined, 'lab-chip'), remove = button('×', () => { selected.delete(id); paintCatalog(); updateSelection(); }, 'lab-chip-remove');
@@ -584,7 +585,7 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   $('lab-check').onclick = checkConnection; $('lab-load').onclick = refreshCatalog; $('lab-search').oninput = paintCatalog;
   $('lab-clear-selection').onclick = () => { selected.clear(); paintCatalog(); updateSelection(); };
   $('lab-import-selection').onclick = importSelection; $('eval-use-comparison').onclick = importSelection;
-  $('lab-prompt').oninput = () => $('lab-prompt-count').textContent = `${$('lab-prompt').value.length.toLocaleString()} / 4,000`;
+  $('lab-prompt').oninput = () => { $('lab-prompt-count').textContent = `${$('lab-prompt').value.length.toLocaleString()} / 4,000`; updateSelection(); }; $('lab-max-tokens').onchange=updateSelection;
   document.querySelectorAll('[data-lab-example]').forEach(control => control.onclick = () => { if (activeJob) return; $('lab-prompt').value = examples[control.dataset.labExample]; $('lab-prompt').dispatchEvent(new Event('input')); $('lab-prompt').focus(); });
   $('lab-run').onclick = () => runPrompt(false); $('lab-evaluate').onclick = () => runPrompt(true);
   $('lab-export').onclick = () => lastRun && downloadJSON('constraint-playground-results.json', { ...lastRun, exported_at: new Date().toISOString() });
@@ -597,6 +598,7 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
   $('eval-edit-selected').onclick = async () => { const saved = currentDataset(); if (!saved) return; try { const data = await api('/datasets/' + encodeURIComponent(saved.id)); $('eval-name').value = data.name; fillCases(data.cases); notify('eval-status', 'Loaded into the editor. Saving creates a new dataset and keeps the original.'); } catch (error) { showError('eval-status', error); } };
   $('eval-save').onclick = saveDataset; $('eval-refresh').onclick = () => refreshDatasets().catch(() => {}); $('eval-dataset').onchange = renderDatasetPreview;
   $('eval-download').onclick = () => { try { downloadJSON('constraint-golden-set.json', readDataset()); } catch (error) { showError('eval-status', error); } };
+  $('eval-download').after(button('Export harness JSONL',()=>{try{const data=readDataset();const blob=new Blob([data.cases.map(c=>JSON.stringify({input:c.prompt,expected_output:c.reference,grading:c.grading})).join('\n')+'\n'],{type:'application/x-ndjson'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='constraint-eval.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){showError('eval-status',e);}},'button secondary compact'));
   $('eval-run').onclick = runBenchmark; $('bench-export').onclick = () => lastBenchmark && downloadJSON('constraint-benchmark-results.json', lastBenchmark);
   $('decision-local').onclick = () => decide('local'); $('decision-ai').onclick = () => decide('ai'); $('decision-route').onclick = () => decide('routing');
   $('decision-share').oninput = () => { const percent = $('decision-share').value + '%'; $('decision-share-value').textContent = percent; $('decision-share').style.setProperty('--range-progress', percent); };
@@ -614,6 +616,8 @@ export function initLab({ guestMode = false, getApiBase = () => 'http://localhos
     $('eval-dataset').replaceChildren(new Option('Sign in to access saved datasets',''));
     $('eval-dataset').disabled=true;
   }
+  for(const [id,copy] of [['lab-notice','Privacy: live prompts and generated answers go to OpenRouter and its upstream providers. Do not send passwords, secrets, personal or confidential data.'],['eval-plan','Privacy: questions, references and answers used in hosted evaluation are sent to providers. Saved datasets and benchmark results may be stored in your account. Guest drafts can be exported locally.']]) {const el=node('p',copy,'lab-help research-privacy');$(id).after(el);}
+  if(guestMode){$('lab-notice').before(node('p','Guest mode: browse and select models, draft prompts and export datasets for free. Sign in to run hosted inference within quota, save private workspaces and reuse benchmark history. Free listings are not a guarantee of availability.','lab-notice'));}
   addCase(); paintCatalog(); updateSelection(); updateEvidenceCaption(); checkConnection();
   return {
     refreshCatalog, enterPlayground, openWithModel, useComparisonSelection: importSelection,

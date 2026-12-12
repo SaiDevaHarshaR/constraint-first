@@ -62,7 +62,7 @@ class Evidence(StrictModel):
     quality: float = Field(ge=0, le=100)
     latency: float = Field(ge=0)
     context: int = Field(gt=0)
-    open_weights: bool
+    open_weights: bool | None
 
     @model_validator(mode='after')
     def fallback_name(self):
@@ -84,7 +84,7 @@ class RankingWeights(StrictModel):
 
 
 class RecommendationRequest(StrictModel):
-    candidates: list[Evidence] = Field(min_length=1, max_length=100)
+    candidates: list[Evidence] = Field(min_length=1, max_length=300)
     budget: float = Field(gt=0)
     min_quality: float = Field(ge=0, le=100)
     max_latency: float = Field(gt=0)

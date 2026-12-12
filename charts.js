@@ -27,7 +27,7 @@ export function constraintIssues(row) {
     requiredContext: `Context: ${formatNumber(r.context)} tokens short`,
     requiresOpenWeights: 'Open weights required'
   };
-  const fields = {input_price_per_million:'input price',output_price_per_million:'output price',quality_score:'quality',ttft_ms:'first-token time',output_tokens_per_second:'generation speed',context_window:'context',open_weights:'open-weights status',monthlyCost:'cost',estimatedLatency:'latency'};
+  const fields = {input_price_per_million:'input price',output_price_per_million:'output price',quality_score:'quality',ttft_ms:'first-token time',output_tokens_per_second:'generation speed',context_window:'context',open_weights:'open-weights status',monthlyCost:'cost',estimatedLatency:'latency',quality_scale:'comparable evaluation scale'};
   const issues = (row.failedConstraints || []).map(key=>known[key] || key);
   if (row.unknownFields?.length) issues.push('Missing: ' + row.unknownFields.map(key=>fields[key] || key).join(', '));
   return issues;

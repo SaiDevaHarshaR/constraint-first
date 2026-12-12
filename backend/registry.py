@@ -17,11 +17,11 @@ fetched_at = None
 cache_lock = asyncio.Lock()
 
 
-def convert_price(value):
+def convert_price(value, multiplier=1_000_000):
     if isinstance(value, bool) or value in (None, ''):
         return None
     try:
-        price = float(value) * 1_000_000
+        price = float(value) * multiplier
         return price if math.isfinite(price) and price >= 0 else None
     except (TypeError, ValueError, OverflowError):
         return None
@@ -40,10 +40,22 @@ def normalize_model(model):
     input_price = convert_price(pricing.get('prompt'))
     output_price = convert_price(pricing.get('completion'))
     text_input = 'text' in (architecture.get('input_modalities') or ['text'])
-    free = allowed(identifier) and input_price == 0 and output_price == 0
+    request_price = convert_price(pricing.get("request"), 1)
+    free = allowed(identifier) and input_price == 0 and output_price == 0 and request_price in (None, 0)
+    top = model.get("top_provider") or {}
+    if not isinstance(top, dict):
+        top = {}
     return {'id': identifier, 'name': model.get('name') or identifier,
             'provider': identifier.split('/')[0], 'context_window': model.get('context_length'),
             'input_price_per_million': input_price, 'output_price_per_million': output_price,
+            'pricing_source': 'OpenRouter public model API',
+            'cached_read_price_per_million': convert_price(pricing.get('input_cache_read')),
+            'cached_write_price_per_million': convert_price(pricing.get('input_cache_write')),
+            'request_price_usd': request_price,
+            'batch_input_price_per_million': None, 'batch_output_price_per_million': None,
+            'catalog_metadata': {'max_completion_tokens': top.get('max_completion_tokens'),
+                                 'supported_parameters': model.get('supported_parameters'),
+                                 'rate_limits': None, 'fine_tuning': None, 'region': None, 'data_residency': None},
             'quality_score': None, 'ttft_ms': None, 'output_tokens_per_second': None, 'open_weights': None,
             'input_modalities': architecture.get('input_modalities', ['text']),
             'output_modalities': architecture.get('output_modalities', []),

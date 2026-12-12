@@ -23,7 +23,7 @@ def recommend(req):
         if gaps['context']:
             reasons.append(f'Context capacity is short by {gaps["context"]:,} tokens.')
         if gaps['open_weights']:
-            reasons.append('Open weights are required, but this model has closed weights.')
+            reasons.append('Open weights are required; evidence is unknown or indicates closed weights.')
         qualified = not any(gaps.values())
         score = (candidate.quality / 100 * req.weights.quality
                  + (1 - candidate.cost / req.budget) * req.weights.cost

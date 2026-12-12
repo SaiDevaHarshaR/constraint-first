@@ -290,6 +290,19 @@ class APITests(unittest.TestCase):
 
 
 class RegistryTests(unittest.TestCase):
+    def test_registry_provenance_and_cache_prices(self):
+        base = {'id':'test/model:free', 'pricing':{'prompt':'0','completion':'0','input_cache_read':'0.000001','input_cache_write':'0.000002','request':'0.01'}, 'architecture':{'input_modalities':['text'],'output_modalities':['text']}, 'context_length':64000,'top_provider':{'max_completion_tokens':8000}}
+        row=registry.normalize_model(base)
+        self.assertEqual(row['pricing_source'],'OpenRouter public model API')
+        self.assertEqual(row['cached_read_price_per_million'],1)
+        self.assertEqual(row['cached_write_price_per_million'],2)
+        self.assertEqual(row['request_price_usd'],.01)
+        self.assertFalse(row['free_to_run'])
+        self.assertIsNone(row['batch_input_price_per_million'])
+        self.assertIsNone(row['quality_score'])
+        self.assertEqual(row['catalog_metadata']['max_completion_tokens'],8000)
+        self.assertIsNone(row['catalog_metadata']['data_residency'])
+
     def test_null_price_not_free_and_nontext_excluded(self):
         base = {'id': 'test/model:free', 'pricing': {'prompt': '0', 'completion': '0'}, 'architecture': {'input_modalities': ['text'], 'output_modalities': ['text']}, 'context_length': 32000}
         self.assertTrue(registry.normalize_model(base)['free_to_run'])
