@@ -183,3 +183,7 @@ Core and heavy-pipeline engine timing results are measurements on one runtime, e
 - [statsmodels McNemar test](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html)
 - [Promptfoo configuration reference](https://www.promptfoo.dev/docs/configuration/reference/)
 - [Promptfoo OpenRouter integration](https://www.promptfoo.dev/docs/providers/openrouter/)
+
+## V15.1 decision science (engine 15.0.0 for new scientific records)
+
+See [SCIENCE-UPDATE.md](SCIENCE-UPDATE.md) and `methodology.html#decision-science` for the reproducible formulas, source attribution, posterior assumptions and weight-scenario methodology. Existing engine 14.0.0 linear decision snapshots retain their prior numerical behavior. The new comparison gate checks declared scale, dimension, dataset revision and grading identity; it cannot establish independent evidence truth. The historical LiveBench category scores are equal-subtask means, not a case-level Bernoulli accuracy or official aggregate. Rebuild with `python scripts/build_livebench.py`. No training/benchmark contamination-free claim is made.

@@ -1,3 +1,11 @@
+# V15.1 — 14 December 2026
+
+- Versioned LiveBench source with reviewed provisional cohort import.
+- Comparable dataset/protocol gates, fixed-reference utility, weighted product and fixed-ideal scoring.
+- Seeded weight scenarios, finite regret and quality break-even; versioned decision export.
+- Binary Bayesian ledger, statistical power planning and known overlap checks.
+- Native offline Chromium regression and optional persistent-storage guard.
+
 # Changelog
 
 ## V15 — 12 December 2026

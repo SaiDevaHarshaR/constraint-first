@@ -1,3 +1,7 @@
+# Constraint First V15.1 — Decision science update
+
+**14 December 2026.** Start with [SCIENCE-UPDATE.md](SCIENCE-UPDATE.md) for the new workflows, [GROK-AUDIT.md](GROK-AUDIT.md) for each requested point, and [SCIENCE-VERIFICATION.md](SCIENCE-VERIFICATION.md) for this patch’s tests. The API remains 15.0-compatible; `/health.build_revision` must be `15.1-science`. Legacy V15 instructions below remain applicable.
+
 # Constraint First V15 — Evidence and connected decisions
 
 **12 December 2026 · HTML/CSS/JavaScript + FastAPI + SQLite · no frontend build step**

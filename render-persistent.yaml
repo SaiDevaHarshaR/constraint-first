@@ -18,6 +18,8 @@ services:
         value: '1'
       - key: ACCOUNT_MODE
         value: multi
+      - key: CONSTRAINT_REQUIRE_PERSISTENT_STORAGE
+        value: '1'
       - key: CONSTRAINT_STORAGE_DIR
         value: /var/data
       - key: BOOTSTRAP_INVITE
