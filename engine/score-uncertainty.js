@@ -5,7 +5,7 @@ const range=(lo,hi,v)=>finite(lo)&&finite(hi)&&finite(v)&&lo>=0&&lo<=v&&v<=hi;
 export function scoreInterval(row,c,w){
  const q=row.pointEstimates?row.pointEstimates.quality:row.effectiveQuality===undefined?row.model?.quality_score:row.effectiveQuality;
  const latency=row.pointEstimates?row.pointEstimates.latency:row.estimatedLatency, cost=row.monthlyCost, e=row.qualityEvidence||row.model?.quality_evidence||{};
- const qi=!row.model?.demo&&(!c.qualityScale||e.scale===c.qualityScale)&&!row.unknownFields?.includes('quality_scale')&&range(e.ci_low,e.ci_high,q)&&e.ci_high<=100&&finite(e.confidence_level)&&e.confidence_level>0&&e.confidence_level<1&&Number.isSafeInteger(e.n)&&e.n>0&&typeof e.ci_method==='string'&&e.ci_method.trim()?{low:e.ci_low,high:e.ci_high,method:e.ci_method,level:e.confidence_level,n:e.n}:null;
+ const qi=!row.model?.demo&&(!c.qualityScale||e.scale===c.qualityScale)&&!row.unknownFields?.includes('quality_scale')&&!row.unknownFields?.includes('quality_protocol')&&range(e.ci_low,e.ci_high,q)&&e.ci_high<=100&&finite(e.confidence_level)&&e.confidence_level>0&&e.confidence_level<1&&Number.isSafeInteger(e.n)&&e.n>0&&typeof e.ci_method==='string'&&e.ci_method.trim()?{low:e.ci_low,high:e.ci_high,method:e.ci_method,level:e.confidence_level,n:e.n}:null;
  const l=row.evidenceReadiness?.metrics?.latency,li=!row.model?.demo&&l?.scopeValid&&l.interval?.valid&&range(l.interval.low,l.interval.high,latency)?l.interval:null;
  const axes={quality:qi,latency:li,cost:null},crosses=[];
  if(qi&&qi.low<c.minQuality&&qi.high>=c.minQuality)crosses.push('quality');

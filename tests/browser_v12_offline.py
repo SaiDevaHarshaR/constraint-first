@@ -80,7 +80,7 @@ with sync_playwright() as p:
         page.add_script_tag(content="if(!crypto.subtle)Object.defineProperty(crypto,'subtle',{value:{digest:async(name,buffer)=>{if(name!=='SHA-256')throw Error('Fixture supports SHA-256 only');return Uint8Array.from(await window.__fixtureSHA256([...new Uint8Array(buffer)])).buffer;}}});");page.add_script_tag(content=(ROOT/'assets/theme.js').read_text());page.add_script_tag(content='globalThis.__fixtureModules={};\n'+'\n'.join(modules.values()));q=page.locator
         expect(q('#candidate-rows tr')).to_have_count(0);expect(q('#recommendation-content')).to_contain_text('Add your first model')
         q('#restore-demos').click();expect(q('.recommendation-title')).to_contain_text('Atlas');q('#budget').fill('40');expect(q('.recommendation-title')).to_contain_text('Nova');expect(q('tr[data-model-id="demo/atlas"]')).to_contain_text('Budget: $5 over')
-        expect(q('#build-status')).to_contain_text('Frontend 15.3 decision loop');expect(q('#build-status')).to_have_attribute('data-state','ready');q('#assurance-mode').select_option('strict');expect(q('#recommendation-content')).to_contain_text('No models meet all hard limits');q('#assurance-mode').select_option('explore');expect(q('.recommendation-title')).to_contain_text('Nova')
+        expect(q('#build-status')).to_contain_text('Frontend 15.5 validation first');expect(q('#build-status')).to_have_attribute('data-state','ready');q('#assurance-mode').select_option('strict');expect(q('#recommendation-content')).to_contain_text('No models meet all hard limits');q('#assurance-mode').select_option('explore');expect(q('.recommendation-title')).to_contain_text('Nova')
         expect(q('#assume-p95ResponseTokens')).to_have_value('');expect(q('#input-errors')).to_be_hidden()
         q('#chart-host .chart-point[aria-label^="Atlas"]').hover();expect(q('.chart-tooltip')).to_contain_text('Budget');page.mouse.move(1,1)
         q('#apply-support-example').click();expect(q('#inputTokens')).to_have_value('15000000');expect(q('#avgRespTokens')).to_have_value('100');expect(q('.recommendation-title')).to_contain_text('Nova')
@@ -114,4 +114,4 @@ with sync_playwright() as p:
         assert not errors,errors
         if os.getenv('UI_QA_OUTPUT'):
             out=Path(os.environ['UI_QA_OUTPUT']);out.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(out/'v14-mobile.png'),full_page=True)
-        browser.close();print('PASS: actual V15.4 frontend and native engine worker, mocked APIs, empty-first, live constraints, diagnostics, golden sets/reviews, locked decision, light theme, inline cohort import and live weights, compare/validation handoff, five-view mobile overflow.')
+        browser.close();print('PASS: actual V15.5 frontend and native engine worker, mocked APIs, empty-first, live constraints, diagnostics, golden sets/reviews, locked decision, light theme, inline cohort import and live weights, compare/validation handoff, five-view mobile overflow.')

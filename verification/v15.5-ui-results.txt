@@ -1,0 +1,109 @@
+
+> constraint-first-workspace@15.5.0 test:ui
+> node tests/ui-v12-root-dom.mjs && node tests/ui-v13-workbench-dom.mjs && node tests/ui-v13-state-dom.mjs && node tests/lab-v12-dom.mjs && node tests/lab-v13-dom.mjs && node tests/lab-v14-dom.mjs && node tests/ui-v14-assurance-dom.mjs && node tests/ui-v14-operations-dom.mjs && node tests/ui-v14-review-dom.mjs && node tests/ui-v15-workflow-dom.mjs && node tests/ui-v15-monitor-dom.mjs && node tests/chart-dom.mjs && node tests/ui-science-dom.mjs && node tests/ui-decision-loop-dom.mjs && node tests/ui-evidence-discovery-dom.mjs
+
+PASS DOM double: real V14 modules, startup/reactivity, diagnostics/scenarios, exact 35/65 routing-plan export with 15% fallback and verified evidence/plan hashes, snapshot/link lock/unlock, governance/model edits, dimension-specific evidence coverage, no-winner template guard and JSON export. Chart rendering was stubbed; no browser-layout or external-inference claim.
+PASS V13 DOM double: public-evidence attachment, immediate cost levers with unknown-price handling, named quality gates, parallel scenarios, guest operations boundary, decision-hash validation handoff, supplied-answer grading/evidence application and explicit measured P95 scope. No real browser, catalog or provider calls.
+PASS V13 state DOM double: dotted/prototype-named quality gates, relaxation preservation, exact frozen-V12 main export, unlock gating, fresh legacy imports, stale-result suspension and invalid-input cleanup. Worker execution uses the explicit fallback in this fixture.
+PASS DOM double (not browser layout): guest dataset versions, local exact-answer grading, uncertainty matrix, paired reviewer agreement, exact-endpoint benchmark handoff, no inference.
+PASS DOM double: encrypted-key API uses no browser persistence and clears field; private human review revision handoff and server statistics. No real key or provider call.
+PASS DOM double: opt-in guest trial honors health limits, uses bounded /guest/compare only, shows active progress, never enables judges/jobs, rejects overlong prompts locally. Provider response was mocked.
+PASS DOM double: a decision handoff keeps exact model/set identity; optional guest validation sends one actual first case, explicitly labels its subset, and never fabricates the unrun second answer.
+PASS V13 lab DOM double: exact validation handoff, dataset version/hash, editor/viewer scope, explicit judge ensemble, visible statistics/evidence, bounded timing-job progress and poll contract, actual sample provenance, Promptfoo team import and safe timing export. Network and model outputs were mocked.
+PASS V14 lab DOM double: exact 2-model same-set validation, fixed pin/decision lineage, guest per-model drafts with explicit failures, unknown/import-time distinction, applicable intervals, selected-model apply, authorized shared-team events and full-call cap without dropping models. No real inference or browser layout claim.
+PASS V14 assurance DOM double: immediate evidence-mode filtering, explicit missing provenance, no synthetic reviewer, shortlist staging, release mismatch, policy/gates through preset and lock, explicit bootstrap interval attach with unchanged provenance and stale/locked guards. No native layout or provider claims.
+TAP version 13
+
+TAP version 13
+# Subtest: Guest Continue local decision work actually reveals the records pane without private requests
+ok 1 - Guest Continue local decision work actually reveals the records pane without private requests
+  ---
+  duration_ms: 2212.521778
+  type: 'test'
+  ...
+# Subtest: Authenticated decision, operations and evaluation scopes follow the same authorized workspace
+ok 2 - Authenticated decision, operations and evaluation scopes follow the same authorized workspace
+  ---
+  duration_ms: 2555.255519
+  type: 'test'
+  ...
+# Subtest: A delayed operation load follows the latest authorized shared workspace without leaving stale content
+ok 3 - A delayed operation load follows the latest authorized shared workspace without leaving stale content
+  ---
+  duration_ms: 2456.862047
+  type: 'test'
+  ...
+# Subtest: Service governance create/revise payloads, API field ranges and independent quorum render
+ok 4 - Service governance create/revise payloads, API field ranges and independent quorum render
+  ---
+  duration_ms: 2218.220014
+  type: 'test'
+  ...
+# Subtest: Workspace readiness, audit verification failure and scoped archive download use actual handlers
+ok 5 - Workspace readiness, audit verification failure and scoped archive download use actual handlers
+  ---
+  duration_ms: 1932.338309
+  type: 'test'
+  ...
+# Subtest: Cumulative monthly/24-hour spend rules force absolute thresholds and retain unknown-charge guidance
+ok 6 - Cumulative monthly/24-hour spend rules force absolute thresholds and retain unknown-charge guidance
+  ---
+  duration_ms: 2401.704018
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13785.768249
+
+TAP version 13
+# Subtest: Team roles govern capture, revisions, comments, independent approvals and membership controls
+ok 1 - Team roles govern capture, revisions, comments, independent approvals and membership controls
+  ---
+  duration_ms: 3460.558324
+  type: 'test'
+  ...
+# Subtest: Permitted writes stay scoped and a current server authorization denial is visible
+ok 2 - Permitted writes stay scoped and a current server authorization denial is visible
+  ---
+  duration_ms: 2624.341545
+  type: 'test'
+  ...
+# Subtest: Queued authorized scope drains after the current request, without re-entering Decisions
+ok 3 - Queued authorized scope drains after the current request, without re-entering Decisions
+  ---
+  duration_ms: 1679.756804
+  type: 'test'
+  ...
+# Subtest: A newly created team emits the actual verified workspace and refreshes peer scopes
+ok 4 - A newly created team emits the actual verified workspace and refreshes peer scopes
+  ---
+  duration_ms: 1920.282646
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9691.616705
+
+PASS V15 workflow DOM: published source attachment, current catalog match, historical acknowledgement, preserved unknown speed, visible scenario/dimension/assumption controls, focused evaluation tabs and exact-set handoff with explicit execution blockers.
+PASS V15 monitoring DOM: actual-series selection, immutable baseline capture payload, fixed-baseline rule and freshness gate, explicit rule evaluation, OTLP receipt inspection; no telemetry or inference sent automatically.
+PASS (DOM double): V11.5 chart tooltip and keyboard label include all violated hard constraints.
+PASS: actual SVG renderer (DOM double), live budget line position/value, point status, selection callback, chart modes, invalid-state clearing.
+PASS: V12 chart bounds DOM to800/5000, preserves selected candidate, retains all brushable positions, renders supplied intervals and accessible orbit controls.
+PASS: V15 coincident-point keyboard traversal in 2D/3D, model selection controls, exact-statistic response confidence bands and workload mismatch rejection.
+PASS published Aider Wilson interval is plotted at original bounds for unqualified candidate, with discovery-only score range; no latency invented.
+
+PASS scientific cohort UI: all published coding-cohort fixture matches, one common quality dimension, no invented endpoint measurements, research score defaults.
+PASS inline evidence workflow: observed catalog, exact cohort, atomic attach, no fictional/timing claims, live method/weights, shortlist compare, validation and monitoring handoffs.
+PASS zero-click shortlist, exact 150/466 fixture coverage, unchanged limits, bounded pagination/search, single-row attach, and direct golden-set validation.

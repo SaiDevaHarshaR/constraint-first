@@ -39,6 +39,9 @@ async function rig(extra={}){
     if(pathname==='/monitor/schedules')return response({schedules:[],runtime_enabled:false});
     if(pathname==='/monitor/status')return response({summary:{enabled_rules:2,alerting_groups:0,insufficient_groups:1,enabled_schedules:0,failed_schedules:0},observations:{last_observed_at:NOW},states:[{rule_id:'fixture-rule',status:'insufficient_evidence',details:{known_cost_observations:2,unknown_cost_observations:1}}]});
     if(pathname==='/integrations/tokens')return response({tokens:[]});
+    // Public startup evidence is unrelated to private governance; fixture has no associations.
+    if(pathname==='/evidence/library')return response({payloads:[],sources:[]});
+    if(['/data/livebench-evidence.json','/data/aider-evidence.json','/data/publisher-cohort.json'].includes(pathname))return response({records:[]});
     if(['/health','/models'].includes(pathname))return null;
     state.unmocked.push(pathname);return response({detail:'Unmocked fixture request: '+pathname},500);
   }});

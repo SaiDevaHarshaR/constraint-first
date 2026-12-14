@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {scoreInterval} from '../engine/score-uncertainty.js';
+import {candidateReadiness} from '../engine/discovery-readiness.js';
 import { runCalculator } from '../engine/index.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS as C, DEFAULT_WORKLOAD as W } from '../data/models.js';
 const helper=fs.readFileSync(new URL('./ui-lab-dom.mjs',import.meta.url),'utf8');
@@ -11,7 +12,7 @@ vm.runInContext(helper.slice(helper.indexOf('const decode ='),helper.indexOf("co
 const create=tag=>vm.runInContext('new Element('+JSON.stringify(tag)+')',context);
 const host=create('div');host.isConnected=true;host.getBoundingClientRect=()=>({width:600,height:300,left:0,top:0});
 const head=create('head');const root=create('html');const queue=[];const picked=[];
-Object.assign(context,{scoreInterval,document:{head,documentElement:root,getElementById:()=>null,createElement:create,createElementNS:(_,tag)=>create(tag)},ResizeObserver:class{observe(){}},MutationObserver:class{observe(){}},requestAnimationFrame:fn=>(queue.push(fn),queue.length),host,pick:id=>picked.push(id)});
+Object.assign(context,{scoreInterval,candidateReadiness,document:{head,documentElement:root,getElementById:()=>null,createElement:create,createElementNS:(_,tag)=>create(tag)},ResizeObserver:class{observe(){}},MutationObserver:class{observe(){}},requestAnimationFrame:fn=>(queue.push(fn),queue.length),host,pick:id=>picked.push(id)});
 const src=fs.readFileSync(new URL('../charts.js',import.meta.url),'utf8').replace(/^import .*;$/gm,'').replace(/export /g,'');vm.runInContext(src,context);
 const chart=vm.runInContext('new TradeoffChart(host,{onSelect:pick})',context);
 const flush=()=>{while(queue.length)queue.shift()();};
@@ -27,7 +28,7 @@ chart.update({evaluatedModels:[],paretoFrontier:[],constraints:{},selectedId:nul
 console.log('PASS: actual SVG renderer (DOM double), live budget line position/value, point status, selection callback, chart modes, invalid-state clearing.');
 
 // V12: real plotted intervals, finite DOM size for large catalogs, selected-point preservation.
-const many=Array.from({length:5000},(_,i)=>({...SAMPLE_MODELS[0],id:'fixture/'+i,name:'Fixture '+i,quality_score:80+i/5000*20,input_price_per_million:1+i/5000*9,quality_evidence:{ci_low:79+i/5000*20,ci_high:Math.min(100,81+i/5000*20),ci_method:'Supplied test interval'}}));
+const many=Array.from({length:5000},(_,i)=>({...SAMPLE_MODELS[0],id:'fixture/'+i,name:'Fixture '+i,demo:false,quality_score:80+i/5000*20,input_price_per_million:1+i/5000*9,quality_evidence:{scale:'fixture-shared',n:100,confidence_level:.95,ci_low:79+i/5000*20,ci_high:Math.min(100,81+i/5000*20),ci_method:'Supplied test interval'}}));
 const big=runCalculator(many,{...C,budget:1000,maxLatency:10,minQuality:0},W);
 chart.update({evaluatedModels:big.evaluatedModels,paretoFrontier:big.paretoFrontier,constraints:{...C,budget:1000,maxLatency:10,minQuality:0},selectedId:'fixture/4999',mode:'cost-quality'});flush();
 assert.equal(chart.points.size,800);assert.ok(chart.points.has('fixture/4999'));assert.equal(chart.allPositions.length,5000);assert.match(chart.summary.textContent,/800 \/ 5000 plotted/);assert.equal([...chart.points.values()].filter(p=>p.getAttribute('tabindex')==='0').length,1);assert.ok(chart.background.querySelectorAll('.chart-ci').length>0);
@@ -61,3 +62,10 @@ chart.update({mode:'cost-latency'});flush();band=chart.background.querySelector(
 const changedLoad=runCalculator([measured],measuredConstraints,{...W,peakQps:10});
 chart.update({evaluatedModels:changedLoad.evaluatedModels,paretoFrontier:changedLoad.paretoFrontier});flush();assert.equal(chart.background.querySelector('.chart-response-ci'),null,'a different workload must not inherit a measured confidence band');
 console.log('PASS: V15 coincident-point keyboard traversal in 2D/3D, model selection controls, exact-statistic response confidence bands and workload mismatch rejection.');
+
+const {readFileSync}=await import('node:fs');const {attachRecord,cohortConstraints}=await import('../engine/evidence-cohort.js');
+const pack=JSON.parse(readFileSync(new URL('../data/aider-evidence.json',import.meta.url)));const source=pack.records.find(r=>r.catalog_ids.length&&r.quality.evidence.ci_low!==null&&r.quality.evidence.confidence_level);
+const real={...SAMPLE_MODELS[0],id:source.catalog_ids[0],name:'Published endpoint association fixture',demo:false,quality_score:null,quality_evidence:null,ttft_ms:null,output_tokens_per_second:null};
+const attached=attachRecord(real,{record:source,snapshot:pack.snapshot});const named=cohortConstraints({...C,minQuality:0},{dimension:source.quality.dimension,scale:source.quality.evidence.scale});const analysis=runCalculator([attached],named,W);assert.equal(analysis.rankedModels.length,0);
+chart.update({evaluatedModels:analysis.evaluatedModels,paretoFrontier:analysis.paretoFrontier,constraints:named,selectedId:attached.id,mode:'cost-quality'});flush();const whisker=chart.background.querySelector('.chart-quality-ci');assert.ok(whisker);assert.equal(Number(whisker.getAttribute('data-low')),source.quality.evidence.ci_low);assert.equal(Number(whisker.getAttribute('data-high')),source.quality.evidence.ci_high);assert.match(whisker.textContent,/Wilson/);assert.match(chart.summary.textContent,/1 with intervals/);chart.showTooltip(analysis.evaluatedModels[0],null,chart.renderedPositions[0]);assert.match(chart.tooltip.textContent,/Provisional discovery fit range/);assert.match(chart.tooltip.textContent,/not a production score/);
+console.log('PASS published Aider Wilson interval is plotted at original bounds for unqualified candidate, with discovery-only score range; no latency invented.');

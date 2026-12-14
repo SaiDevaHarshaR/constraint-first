@@ -1,0 +1,32 @@
+........../opt/pyvenv/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251d77b50>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/pyvenv/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251d77e20>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/pyvenv/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251b00040>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+....../opt/pyvenv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2913: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251b005e0>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/pyvenv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2913: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251d77b50>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/pyvenv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2913: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251b006d0>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/pyvenv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2913: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251b008b0>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/pyvenv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2913: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251b007c0>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/opt/pyvenv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2913: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f4251b009a0>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..
+----------------------------------------------------------------------
+Ran 18 tests in 0.252s
+
+OK

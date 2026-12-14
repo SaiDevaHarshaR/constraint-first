@@ -21,6 +21,9 @@ async function rig(){
     if(pathname==='/decisions'&&body){const parent=state.records.find(r=>r.id===body.parent_id),record={id:'saved-'+state.records.length,title:body.title,service:body.service,owner:SELF,team_id:body.team_id,version:(parent?.version||0)+1,created_at:'2026-12-12T12:00:00Z',snapshot:body.snapshot,comments:[],approvals:[]};state.records.push(record);return response(realm(record),201);}
     const match=pathname.match(/^\/decisions\/([^/]+)(?:\/(.*))?$/);
     if(match){const record=state.records.find(r=>r.id===match[1]);if(!record)return response({detail:'Missing decision.'},404);if(match[2]==='comments'){record.comments.push({author:SELF,text:body.text,created_at:'2026-12-12T12:00:00Z'});return response(realm(record));}if(match[2]==='approvals')return response({detail:'Your current server role no longer allows this review.'},403);return response(realm(record));}
+    // Public startup evidence is unrelated to private governance; fixture has no associations.
+    if(pathname==='/evidence/library')return response({payloads:[],sources:[]});
+    if(['/data/livebench-evidence.json','/data/aider-evidence.json','/data/publisher-cohort.json'].includes(pathname))return response({records:[]});
     if(['/health','/models'].includes(pathname))return null;
     if(pathname==='/datasets')return response([]);
     state.unmocked.push(pathname);return response({detail:'Unmocked request '+pathname},500);

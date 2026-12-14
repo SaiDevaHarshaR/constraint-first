@@ -1,6 +1,7 @@
 /* Named, versioned evidence cohorts. No fuzzy joins or cross-protocol score mixing. */
 import {comparableKey,DEFAULT_METHOD} from './decision-science.js';
 import {modelQuality,validateModel,calculateCost} from './index.js';
+import {discoveryUtility} from './discovery-readiness.js';
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const safeDimension=x=>typeof x==='string'&&/^[A-Za-z0-9 _.-]{1,80}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x);
 export const PUBLIC_SOURCES=Object.freeze([
@@ -70,8 +71,18 @@ export function discoveryShortlist(plan,c,{limit=6}={}){
   const m=r.model,q=r.score;const failed=[];if(r.cost>c.budget)failed.push('budget');if(q<c.minQuality)failed.push('selected metric minimum');if(!finite(m.context_window))failed.push('context unknown');else if(m.context_window<c.requiredContext)failed.push('context');if(c.requiresOpenWeights&&m.open_weights!==true)failed.push('open weights');
   const expires=m.expiration_date?Date.parse(m.expiration_date):NaN;if(Number.isFinite(expires)&&expires<=Date.now())failed.push('expired listing');
   // Fixed equal weights on observed cost and named metric; no renormalization of production weights.
-  const discoveryScore=.5*Math.pow(q/100,.5)+.5*Math.pow(2,-r.cost/(c.decisionMethod?.costReference||100));
+  const discoveryScore=discoveryUtility(q,r.cost,c);
   return {...r,failed,discoveryScore};
  });
  return records.sort((a,b)=>a.failed.length-b.failed.length||b.discoveryScore-a.discoveryScore||a.id.localeCompare(b.id)).slice(0,limit);
+}
+
+/** Prefer a comparable published cohort with at least two usable, interval-bearing
+ * historical matches when no metric has been chosen; otherwise use coverage.
+ * Never choose a cohort because its scores happen to be high. */
+export function starterCohort(groups,targets,workspace,workload,c){
+ if(c.qualityScale)return groups.find(g=>g.dimension===c.qualityDimension&&g.scale===c.qualityScale&&g.uniqueCount>0)||null;
+ const reviewed=groups.map(g=>({g,rows:planCohort(g,targets.filter(m=>g.matched.has(m.id)),workspace,workload).rows.filter(r=>r.attached&&finite(r.cost))}));
+ const bounded=reviewed.filter(({rows})=>rows.filter(r=>{const e=r.item?.record.quality.evidence;return r.item?.record.match_kind!=='provider_permaslug_association'&&finite(e?.ci_low)&&finite(e?.ci_high)&&Number.isSafeInteger(e?.n)&&e.n>0&&finite(e?.confidence_level)&&!!e?.ci_method;}).length>=2);
+ return (bounded.find(x=>x.rows.length>=2)||reviewed.find(x=>x.rows.length>=2)||reviewed.find(x=>x.rows.length>0))?.g||bestCohort(groups,c);
 }
