@@ -1,13 +1,13 @@
 {
-  "release": "15.4.0",
+  "release": "15.5.0",
   "api_compatibility": "15.0",
-  "build_revision": "15.4-evidence-discovery",
+  "build_revision": "15.5-validation-first",
   "date": "2026-12-14",
   "tests": {
     "javascript": 160,
-    "targeted_backend": 17,
-    "targeted_backend_subtests": 5,
+    "targeted_backend": 18,
     "full_backend_completed": false,
+    "ui_scripts": 15,
     "native_offline_chromium_suites": 1,
     "static_html_ids": 217
   },
@@ -16,6 +16,6 @@
   "deployed": false,
   "live_provider_calls": 0,
   "production_certified": false,
-  "verification": "EVIDENCE-DISCOVERY-VERIFICATION.md",
-  "acceptance": "EVIDENCE-DISCOVERY-UPDATE.md"
+  "verification": "VALIDATION-FIRST-VERIFICATION.md",
+  "acceptance": "VALIDATION-FIRST-UPDATE.md"
 }

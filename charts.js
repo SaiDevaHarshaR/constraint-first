@@ -1,4 +1,5 @@
 import {scoreInterval} from './engine/score-uncertainty.js';
+import {candidateReadiness} from './engine/discovery-readiness.js';
 /* Dependency-free, data-driven tradeoff plots. Decorative artwork is not used as data. */
 const NS = 'http://www.w3.org/2000/svg';
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -19,6 +20,8 @@ const formatNumber = value => {
 };
 const qualityValue = row => row.effectiveQuality === undefined ? row.model.quality_score : row.effectiveQuality;
 const MAX_PLOT_POINTS = 800;
+const compatibleMetric=(row,c)=>!row.unknownFields?.includes('quality_scale')&&!row.unknownFields?.includes('quality_protocol')&&(!c.qualityScale||(row.qualityEvidence||row.model.quality_evidence||{}).scale===c.qualityScale);
+const qualityInterval=(row,c)=>scoreInterval(row,c,{quality:.4,cost:.3,latency:.3}).axes.quality;
 const money = value => finite(value) ? '$' + value.toLocaleString('en-US', { maximumFractionDigits: 4 }) : 'Unknown';
 // Draw response uncertainty only when the engine validated the interval against
 // the selected statistic, sample count and exact accepted workload. A provider's
@@ -60,7 +63,10 @@ const STYLES = `
 .tradeoff-chart .chart-summary{font-size:10px;color:var(--muted,#a2b0b8);margin-left:auto;text-align:right;}
 @media(pointer:coarse){.tradeoff-chart .chart-tools button{min-width:44px;min-height:44px;}}
 .tradeoff-chart .chart-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-.tradeoff-chart .chart-ci{stroke:var(--cyan,#45d4e6);stroke-width:1.1;opacity:.55;vector-effect:non-scaling-stroke;pointer-events:none;}
+.tradeoff-chart .chart-ci{stroke:var(--cyan,#45d4e6);stroke-width:2;opacity:.9;vector-effect:non-scaling-stroke;pointer-events:none;fill:none;}
+.tradeoff-chart .chart-ci-underlay{stroke:var(--cyan,#45d4e6);stroke-width:8;opacity:.16;vector-effect:non-scaling-stroke;pointer-events:none;}
+.tradeoff-chart .chart-point.is-unknown .point-dot{fill:var(--plot-bg,#172027);stroke:var(--cyan,#45d4e6);stroke-width:2;}
+.tradeoff-chart .chart-point.is-selected .point-dot{stroke-width:2.5;}
 .tradeoff-chart .chart-brush{stroke:var(--cyan,#45d4e6);stroke-width:1;fill:var(--cyan,#45d4e6);fill-opacity:.1;pointer-events:none;}
 .tradeoff-chart.is-brush .chart-svg{cursor:crosshair;touch-action:none;}
 .tradeoff-chart .chart-point.is-dimmed{opacity:.25;}
@@ -205,10 +211,10 @@ export class TradeoffChart {
 
   draw2D() {
     const config = MODES[this.state.mode];
-    const rows = this.state.evaluatedModels.filter(row => finite(config.x(row)) && config.x(row) >= 0 && finite(config.y(row)) && config.y(row) >= 0 && (!config.quality || config.y(row) <= 100));
+    const rows = this.state.evaluatedModels.filter(row => finite(config.x(row)) && config.x(row) >= 0 && finite(config.y(row)) && config.y(row) >= 0 && (!config.quality || config.y(row) <= 100&&compatibleMetric(row,this.state.constraints)));
     const box = { left: 49, top: 23, right: this.width - 22, bottom: this.height - 47 };
     if (this.width < 370) { box.left = 42; box.right = this.width - 12; }
-    const qualityIntervals=rows.flatMap(r=>{const e=r.qualityEvidence||r.model.quality_evidence||{};return finite(e.ci_low)&&finite(e.ci_high)?[e.ci_low,e.ci_high]:[];});
+    const qualityIntervals=rows.flatMap(r=>{const i=qualityInterval(r,this.state.constraints);return i?[i.low,i.high]:[];});
     const responseIntervals = rows.flatMap(row => { const ci=responseInterval(row); return ci ? [ci.low,ci.high] : []; });
     const xDomain = scaleDomain([...rows.map(config.x), ...(this.state.mode==='latency-quality'?responseIntervals:[])], this.state.constraints[config.xLimit]);
     const yDomain = scaleDomain([...rows.map(config.y),...(config.quality?qualityIntervals:responseIntervals)], this.state.constraints[config.yLimit], { quality: config.quality });
@@ -256,9 +262,9 @@ export class TradeoffChart {
     this.plotBox=box;this.plotScales={x,y,config};
     this.drawPoints(positions, box);
     if(this.brush)this.drawBrush();
-    if (!rows.length) this.empty('Add estimates to see models on this chart.', box);
+    if (!rows.length) this.empty(this.state.evaluatedModels.length?'Selected axes need comparable evidence.':'Add estimates to see models on this chart.', box);
     const omitted = this.state.evaluatedModels.length - rows.length;
-    if (rows.length && omitted) this.labels.append(textNode(`${omitted} missing ${omitted === 1 ? 'estimate' : 'estimates'} · not plotted`, box.left + 4, box.top + 13, { class: 'chart-tick' }));
+    if (rows.length && omitted) this.labels.append(textNode(`${omitted} missing or incompatible axes · not plotted`, box.left + 4, box.top + 13, { class: 'chart-tick' }));
   }
 
   project(point, scale, center) {
@@ -271,7 +277,7 @@ export class TradeoffChart {
   }
 
   draw3D() {
-    const rows = this.state.evaluatedModels.filter(row => finite(row.monthlyCost) && row.monthlyCost >= 0 && finite(row.estimatedLatency) && row.estimatedLatency >= 0 && finite(qualityValue(row)) && qualityValue(row) >= 0 && qualityValue(row) <= 100);
+    const rows = this.state.evaluatedModels.filter(row => finite(row.monthlyCost) && row.monthlyCost >= 0 && finite(row.estimatedLatency) && row.estimatedLatency >= 0 && finite(qualityValue(row)) && qualityValue(row) >= 0 && qualityValue(row) <= 100&&compatibleMetric(row,this.state.constraints));
     const costDomain = scaleDomain(rows.map(row => row.monthlyCost), this.state.constraints.budget);
     const latencyDomain = scaleDomain(rows.map(row => row.estimatedLatency), this.state.constraints.maxLatency);
     const size = Math.min(this.width * .56, this.height * .62);
@@ -307,6 +313,7 @@ export class TradeoffChart {
     const positions = rows.map(row => ({
       row, ...project([row.monthlyCost / costDomain.max - .5, qualityValue(row) / 100 - .5, row.estimatedLatency / latencyDomain.max - .5])
     })).sort((a, b) => a.depth - b.depth);
+    this.plot3D={project,costDomain,latencyDomain};
     this.drawPoints(positions, { left: 10, right: this.width - 10, top: 22, bottom: this.height - 40 });
     if (!rows.length) this.empty('Add cost, quality and latency estimates to explore 3D.', { left: 0, right: this.width, top: 0, bottom: this.height });
   }
@@ -316,7 +323,9 @@ export class TradeoffChart {
     const positions=this.plottedSubset(allPositions);
     this.renderedPositions=positions;
     this.summary.textContent=allPositions.length>positions.length?`${positions.length} / ${allPositions.length} plotted · full table below`:`${positions.length} plotted` ;
-    this.summary.title=allPositions.length>positions.length?'Deterministic overview sample; the selected candidate and a representative Pareto sample are retained. Brush queries all valid candidates. Use the table for every model.':'All candidates with known axes are plotted.';
+    const qualityAxis=this.state.mode==='3d'||MODES[this.state.mode]?.quality;const intervalCount=qualityAxis?positions.filter(p=>qualityInterval(p.row,this.state.constraints)).length:positions.filter(p=>responseInterval(p.row)).length;const provisionalCount=positions.filter(p=>!p.row.qualified&&candidateReadiness(p.row,this.state.constraints).status==='pending').length;
+    if(intervalCount)this.summary.textContent+=` · ${intervalCount} with intervals`;else if(positions.length&&positions.some(p=>!p.row.model.demo))this.summary.textContent+=' · intervals not supplied';if(provisionalCount)this.summary.textContent+=` · ${provisionalCount} awaiting verification`;
+    this.summary.title=allPositions.length>positions.length?'Deterministic overview sample; the selected candidate and a representative Pareto sample are retained. Brush queries all valid candidates. Use the table for every model.':'All candidates with known, comparable axes are plotted. Hollow points await verification; red points fail a known limit. Whiskers show only supported metric intervals; missing bounds are not estimated.';
     const ids = new Set(positions.map(point => point.row.model.id));
     if(this.focusId&&!ids.has(this.focusId))this.focusId=null;
     for (const [id, node] of this.points) if (!ids.has(id)) { node.remove(); this.points.delete(id); }
@@ -351,19 +360,20 @@ export class TradeoffChart {
       }
       node.row = row; node.position = position;
       const isSelected = id === this.state.selectedId;
-      node.setAttribute('class', `chart-point ${row.qualified ? 'is-qualified' : row.unknownFields?.length ? 'is-unknown' : 'is-rejected'}${isSelected ? ' is-selected' : ''}${this.brushedIds.size&&!this.brushedIds.has(id)?' is-dimmed':''}`);
+      node.setAttribute('class', `chart-point ${row.qualified ? 'is-qualified' : candidateReadiness(row,this.state.constraints).status==='outside'||candidateReadiness(row,this.state.constraints).status==='reported_gap'?'is-rejected':'is-unknown'}${isSelected ? ' is-selected' : ''}${this.brushedIds.size&&!this.brushedIds.has(id)?' is-dimmed':''}`);
       node.setAttribute('tabindex',id===(this.focusId||this.state.selectedId||positions[0]?.row.model.id)?'0':'-1');
-      node.setAttribute('aria-label', `${row.model.name}${row.model.demo ? ' (fictional demo)' : ''}, ${money(row.monthlyCost)} per month, quality ${formatNumber(qualityValue(row))}, response ${formatNumber(row.estimatedLatency)} seconds${pareto.has(id) ? ', Pareto option' : ''}. ${constraintIssues(row).join('. ')}`);
+      node.setAttribute('aria-label', `${row.model.name}${row.model.demo ? ' (fictional demo)' : ''}, ${money(row.monthlyCost)} per month, quality ${formatNumber(qualityValue(row))}, response ${formatNumber(row.estimatedLatency)} seconds${pareto.has(id) ? ', Pareto option' : ''}. ${constraintIssues(row).join('. ')}${qualityInterval(row,this.state.constraints)?'. Supplied metric interval '+formatNumber(qualityInterval(row,this.state.constraints).low)+' to '+formatNumber(qualityInterval(row,this.state.constraints).high):''}`);
       node.querySelector('title').textContent = `${row.model.name}: ${constraintIssues(row).join(' · ') || 'Meets all limits'}`;
       node.setAttribute('aria-pressed', String(isSelected));
       node.style.transform = `translate(${x}px,${y}px)`;
       node.querySelector('.point-pareto').style.display = pareto.has(id) ? '' : 'none';
       this.pointLayer.append(node);
-      const evidence=row.qualityEvidence||row.model.quality_evidence||{};
-      if(this.state.mode!=='3d'&&this.plotScales?.config.quality&&(!this.state.constraints.qualityScale||!!scoreInterval(row,this.state.constraints,{quality:.4,cost:.3,latency:.3}).axes.quality)&&finite(evidence.ci_low)&&finite(evidence.ci_high)&&evidence.ci_low>=0&&evidence.ci_low<=qualityValue(row)&&evidence.ci_high>=qualityValue(row)&&evidence.ci_high<=100){
-        const low=clamp(this.plotScales.y(evidence.ci_low),box.top,box.bottom),high=clamp(this.plotScales.y(evidence.ci_high),box.top,box.bottom);
-        const line=svgNode('path',{d:`M${x} ${high}V${low} M${x-3} ${high}H${x+3} M${x-3} ${low}H${x+3}`,class:'chart-ci'});
-        line.append(svgNode('title',{},`Supplied quality interval ${formatNumber(evidence.ci_low)}–${formatNumber(evidence.ci_high)}; ${evidence.metric||evidence.scale||'metric unspecified'}; ${finite(evidence.confidence_level)?formatNumber(evidence.confidence_level*100)+'% confidence; ':''}${finite(evidence.n)?'n='+evidence.n+'; ':''}${evidence.ci_method||'method unspecified'}`));this.background.append(line);
+      const evidence=row.qualityEvidence||row.model.quality_evidence||{},qi=qualityInterval(row,this.state.constraints);
+      if(qi&&qualityAxis){
+        let d=null,underlay=null;
+        if(this.state.mode==='3d'&&this.plot3D){const {project,costDomain,latencyDomain}=this.plot3D,point=v=>project([row.monthlyCost/costDomain.max-.5,v/100-.5,row.estimatedLatency/latencyDomain.max-.5]);const lo=point(qi.low),hi=point(qi.high);d=`M${lo.x} ${lo.y}L${hi.x} ${hi.y} M${lo.x-4} ${lo.y}H${lo.x+4} M${hi.x-4} ${hi.y}H${hi.x+4}`;underlay=`M${lo.x} ${lo.y}L${hi.x} ${hi.y}`;}
+        else if(this.plotScales?.config.quality){const low=clamp(this.plotScales.y(qi.low),box.top,box.bottom),high=clamp(this.plotScales.y(qi.high),box.top,box.bottom);d=`M${x} ${high}V${low} M${x-5} ${high}H${x+5} M${x-5} ${low}H${x+5}`;underlay=`M${x} ${high}V${low}`;}
+        if(d){this.background.append(svgNode('path',{d:underlay,class:'chart-ci-underlay', 'data-model-id':id}));const line=svgNode('path',{d,class:'chart-ci chart-quality-ci','data-model-id':id,'data-low':qi.low,'data-high':qi.high});line.append(svgNode('title',{},`${formatNumber(qi.level*100)}% ${evidence.metric||evidence.scale||'metric'} interval ${formatNumber(qi.low)}–${formatNumber(qi.high)}; n=${qi.n}; ${qi.method}. Published evidence does not verify this serving endpoint.`));this.background.append(line);}
       }
       const responseCI=responseInterval(row);
       if(responseCI && ['latency-quality','cost-latency'].includes(this.state.mode)){
@@ -408,7 +418,8 @@ export class TradeoffChart {
     const issues = constraintIssues(row);
     if (issues.length) { const failures = document.createElement('ul'); failures.className='chart-violations'; for (const issue of issues) { const item=document.createElement('li'); item.textContent=issue; failures.append(item); } this.tooltip.append(failures); }
     const e=row.qualityEvidence||row.model.quality_evidence||{};
-    if(finite(e.ci_low)&&finite(e.ci_high)){const ci=document.createElement('p');ci.textContent=`Supplied quality interval: ${formatNumber(e.ci_low)}–${formatNumber(e.ci_high)}${finite(e.confidence_level)?' · '+formatNumber(e.confidence_level*100)+'%':''}${finite(e.n)?' · n='+e.n:''}. ${e.metric||e.scale||'Metric unspecified'} · ${e.ci_method||'Confidence method not supplied.'}`;this.tooltip.append(ci);}
+    const qi=qualityInterval(row,this.state.constraints);if(qi){const ci=document.createElement('p');ci.textContent=`Supplied quality interval: ${formatNumber(qi.low)}–${formatNumber(qi.high)} · ${formatNumber(qi.level*100)}% · n=${qi.n}. ${e.metric||e.scale||'Metric unspecified'} · ${qi.method}`;this.tooltip.append(ci);}else if(!row.model.demo&&finite(qualityValue(row))){const ci=document.createElement('p');ci.textContent='No applicable confidence interval supplied. No band inferred.';this.tooltip.append(ci);}
+    const readiness=candidateReadiness(row,this.state.constraints);const scoreBounds=scoreInterval(row,this.state.constraints,this.state.weights||{quality:.4,cost:.3,latency:.3});if(scoreBounds.lower!==null||readiness.interval){const ci=document.createElement('p');ci.textContent=scoreBounds.lower!==null?`Conditional weighted fit range: ${formatNumber(scoreBounds.lower*100)}–${formatNumber(scoreBounds.upper*100)}/100; not a joint confidence interval.`:`Provisional discovery fit range: ${formatNumber(readiness.interval.low*100)}–${formatNumber(readiness.interval.high*100)}/100; latency excluded, not a production score.`;this.tooltip.append(ci);}
     const responseCI=responseInterval(row);if(responseCI){const ci=document.createElement('p');ci.textContent=`${formatNumber(responseCI.confidence*100)}% response-statistic interval: ${formatNumber(responseCI.low)}–${formatNumber(responseCI.high)}s · n=${responseCI.n}. ${responseCI.method}. Not a predicted range for individual requests.`;this.tooltip.append(ci);}
     if(row.latencyDistribution?.summary){const evidence=document.createElement('p'),m=row.latencyDistribution.summary;evidence.textContent=`${m.n} successful / ${m.attempts} attempts · observed ${m.date}. ${m.tailSampleWarning||'Empirical samples; not an SLA.'}`;this.tooltip.append(evidence);}this.tooltip.append(list, note);
     this.tooltip.hidden = false;

@@ -1,3 +1,10 @@
+# V15.5 — Validation first
+
+- Zero-click provisional shortlist from an exact observed catalog association, without relaxing limits.
+- Separate evidence-pending candidates from known hard failures; direct validation actions.
+- Prominent applicable quality interval whiskers and conditional score ranges.
+- Collapsed, paginated association search and source-aware model identities.
+
 # V15.4 — Evidence discovery
 
 - Automatically discover the observed catalog and public benchmark cohorts on first use.

@@ -1,3 +1,7 @@
+# V15.5 validation first
+
+See [VALIDATION-FIRST-UPDATE.md](VALIDATION-FIRST-UPDATE.md) and [VALIDATION-FIRST-VERIFICATION.md](VALIDATION-FIRST-VERIFICATION.md). API compatibility remains 15.0; `/health.build_revision` is `15.5-validation-first`.
+
 # V15.4 evidence discovery
 
 See [EVIDENCE-DISCOVERY-UPDATE.md](EVIDENCE-DISCOVERY-UPDATE.md) for the first-run benchmark preview, exact-ID/canonical-slug matching, named metric gates, and deployment verification. API compatibility remains 15.0.
