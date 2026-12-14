@@ -189,3 +189,6 @@ This package does not deploy itself or create hosting accounts. The remaining ho
 
 ### 15.2 platform update
 See [PLATFORM-UPDATE.md](PLATFORM-UPDATE.md) for the new OIDC, reviewed tariff, uncertainty, evidence inventory, alert-delivery, signed data-plugin, subscription and recovery controls, plus explicit external acceptance boundaries. Existing 15.0 API contracts remain compatible.
+
+### 15.3 decision-loop update
+See [DECISION-LOOP-UPDATE.md](DECISION-LOOP-UPDATE.md) for direct public cohort attachment, live ranking controls, the reproducible ZIP, tariff builder, manual installation and operating limitations. [DECISION-LOOP-VERIFICATION.md](DECISION-LOOP-VERIFICATION.md) records acceptance and test scope.

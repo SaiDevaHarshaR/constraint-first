@@ -1,7 +1,7 @@
 {
-  "release": "15.2.0",
+  "release": "15.3.0",
   "api_compatibility": "15.0",
-  "build_revision": "15.2-platform",
+  "build_revision": "15.3-decision-loop",
   "engine_versions": [
     "14.0.0",
     "15.0.0",
@@ -9,17 +9,16 @@
   ],
   "date": "2026-12-14",
   "tests": {
-    "javascript": 151,
+    "javascript": 156,
     "backend": 175,
     "backend_subtests": 8,
-    "existing_dom_scripts": 13,
-    "native_offline_chromium_suites": 2,
-    "additional_native_platform_suite": true,
+    "new_dom_workflow": true,
+    "native_offline_chromium_suites": 1,
     "static_html_ids": 216
   },
   "deployed": false,
   "live_provider_calls": 0,
   "production_certified": false,
-  "verification": "PLATFORM-VERIFICATION.md",
-  "acceptance": "PLATFORM-UPDATE.md"
+  "verification": "DECISION-LOOP-VERIFICATION.md",
+  "acceptance": "DECISION-LOOP-UPDATE.md"
 }

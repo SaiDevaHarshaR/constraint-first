@@ -97,3 +97,10 @@ Introduced empty/real-catalog-first startup, explicit examples, quality provenan
 
 ## 15.2 — Platform implementation
 OIDC-only optional identity; reviewed volume tariff ranking; paired joint uncertainty and hierarchical beta-binomial; public evidence coverage and private measured archive; signed data-only plugin protocol; durable signed alert delivery; opt-in recurring subscription entitlements; authenticated encrypted backup; external-inference residency block; operator acceptance documentation. Existing decision artifacts retain compatible legacy calculation modes. No live provider, payment, hosting or audit certification.
+
+## 15.3 — Evidence-to-decision workflow
+- Inline public evidence cohorts with exact IDs, preserved existing observations, named protocols and original metrics; 48 additional historical publisher measurements.
+- Direct scoring-method and weight controls; applicable conditional ranking bounds in UI and Markdown.
+- Connected shortlist comparison, Playground, timing, evaluation, offline reproducibility and monitoring paths.
+- Offline decision archive with compatible engine sources, manifests, and verification command; visual tariff builder and signed data-plugin file import.
+- API 15.0 compatible. External evidence, enterprise hosting and live delivery remain acceptance gates.

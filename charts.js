@@ -362,7 +362,7 @@ export class TradeoffChart {
       if(this.state.mode!=='3d'&&this.plotScales?.config.quality&&finite(evidence.ci_low)&&finite(evidence.ci_high)&&evidence.ci_low>=0&&evidence.ci_low<=qualityValue(row)&&evidence.ci_high>=qualityValue(row)&&evidence.ci_high<=100){
         const low=clamp(this.plotScales.y(evidence.ci_low),box.top,box.bottom),high=clamp(this.plotScales.y(evidence.ci_high),box.top,box.bottom);
         const line=svgNode('path',{d:`M${x} ${high}V${low} M${x-3} ${high}H${x+3} M${x-3} ${low}H${x+3}`,class:'chart-ci'});
-        line.append(svgNode('title',{},`Supplied quality interval ${formatNumber(evidence.ci_low)}–${formatNumber(evidence.ci_high)}; ${evidence.ci_method||'method unspecified'}`));this.background.append(line);
+        line.append(svgNode('title',{},`Supplied quality interval ${formatNumber(evidence.ci_low)}–${formatNumber(evidence.ci_high)}; ${evidence.metric||evidence.scale||'metric unspecified'}; ${finite(evidence.confidence_level)?formatNumber(evidence.confidence_level*100)+'% confidence; ':''}${finite(evidence.n)?'n='+evidence.n+'; ':''}${evidence.ci_method||'method unspecified'}`));this.background.append(line);
       }
       const responseCI=responseInterval(row);
       if(responseCI && ['latency-quality','cost-latency'].includes(this.state.mode)){
@@ -407,7 +407,7 @@ export class TradeoffChart {
     const issues = constraintIssues(row);
     if (issues.length) { const failures = document.createElement('ul'); failures.className='chart-violations'; for (const issue of issues) { const item=document.createElement('li'); item.textContent=issue; failures.append(item); } this.tooltip.append(failures); }
     const e=row.qualityEvidence||row.model.quality_evidence||{};
-    if(finite(e.ci_low)&&finite(e.ci_high)){const ci=document.createElement('p');ci.textContent=`Supplied quality interval: ${formatNumber(e.ci_low)}–${formatNumber(e.ci_high)}. ${e.ci_method||'Confidence method not supplied.'}`;this.tooltip.append(ci);}
+    if(finite(e.ci_low)&&finite(e.ci_high)){const ci=document.createElement('p');ci.textContent=`Supplied quality interval: ${formatNumber(e.ci_low)}–${formatNumber(e.ci_high)}${finite(e.confidence_level)?' · '+formatNumber(e.confidence_level*100)+'%':''}${finite(e.n)?' · n='+e.n:''}. ${e.metric||e.scale||'Metric unspecified'} · ${e.ci_method||'Confidence method not supplied.'}`;this.tooltip.append(ci);}
     const responseCI=responseInterval(row);if(responseCI){const ci=document.createElement('p');ci.textContent=`${formatNumber(responseCI.confidence*100)}% response-statistic interval: ${formatNumber(responseCI.low)}–${formatNumber(responseCI.high)}s · n=${responseCI.n}. ${responseCI.method}. Not a predicted range for individual requests.`;this.tooltip.append(ci);}
     if(row.latencyDistribution?.summary){const evidence=document.createElement('p'),m=row.latencyDistribution.summary;evidence.textContent=`${m.n} successful / ${m.attempts} attempts · observed ${m.date}. ${m.tailSampleWarning||'Empirical samples; not an SLA.'}`;this.tooltip.append(evidence);}this.tooltip.append(list, note);
     this.tooltip.hidden = false;
