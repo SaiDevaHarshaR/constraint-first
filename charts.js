@@ -1,3 +1,4 @@
+import {scoreInterval} from './engine/score-uncertainty.js';
 /* Dependency-free, data-driven tradeoff plots. Decorative artwork is not used as data. */
 const NS = 'http://www.w3.org/2000/svg';
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -240,7 +241,7 @@ export class TradeoffChart {
     }
     this.background.append(svgNode('path', { d: `M ${box.left} ${box.top} V ${box.bottom} H ${box.right}`, fill: 'none', class: 'chart-axis' }));
     this.background.append(textNode(config.xLabel, (box.left + box.right) / 2, this.height - 8, { class: 'chart-axis-label', 'text-anchor': 'middle' }));
-    this.background.append(textNode(config.yLabel, 12, (box.top + box.bottom) / 2, { class: 'chart-axis-label', 'text-anchor': 'middle', transform: `rotate(-90 12 ${(box.top + box.bottom) / 2})` }));
+    this.background.append(textNode(config.quality&&this.state.constraints.qualityScale ? (this.state.constraints.qualityDimension||'metric').replaceAll('_',' ')+' (named scale)' : config.yLabel, 12, (box.top + box.bottom) / 2, { class: 'chart-axis-label', 'text-anchor': 'middle', transform: `rotate(-90 12 ${(box.top + box.bottom) / 2})` }));
     if (finite(xLimit)) {
       const px = clamp(x(xLimit), box.left, box.right);
       this.background.append(svgNode('line', { x1: px, y1: box.top, x2: px, y2: box.bottom, class: 'chart-boundary', 'data-limit': config.xLimit, 'data-value': xLimit }));
@@ -359,7 +360,7 @@ export class TradeoffChart {
       node.querySelector('.point-pareto').style.display = pareto.has(id) ? '' : 'none';
       this.pointLayer.append(node);
       const evidence=row.qualityEvidence||row.model.quality_evidence||{};
-      if(this.state.mode!=='3d'&&this.plotScales?.config.quality&&finite(evidence.ci_low)&&finite(evidence.ci_high)&&evidence.ci_low>=0&&evidence.ci_low<=qualityValue(row)&&evidence.ci_high>=qualityValue(row)&&evidence.ci_high<=100){
+      if(this.state.mode!=='3d'&&this.plotScales?.config.quality&&(!this.state.constraints.qualityScale||!!scoreInterval(row,this.state.constraints,{quality:.4,cost:.3,latency:.3}).axes.quality)&&finite(evidence.ci_low)&&finite(evidence.ci_high)&&evidence.ci_low>=0&&evidence.ci_low<=qualityValue(row)&&evidence.ci_high>=qualityValue(row)&&evidence.ci_high<=100){
         const low=clamp(this.plotScales.y(evidence.ci_low),box.top,box.bottom),high=clamp(this.plotScales.y(evidence.ci_high),box.top,box.bottom);
         const line=svgNode('path',{d:`M${x} ${high}V${low} M${x-3} ${high}H${x+3} M${x-3} ${low}H${x+3}`,class:'chart-ci'});
         line.append(svgNode('title',{},`Supplied quality interval ${formatNumber(evidence.ci_low)}–${formatNumber(evidence.ci_high)}; ${evidence.metric||evidence.scale||'metric unspecified'}; ${finite(evidence.confidence_level)?formatNumber(evidence.confidence_level*100)+'% confidence; ':''}${finite(evidence.n)?'n='+evidence.n+'; ':''}${evidence.ci_method||'method unspecified'}`));this.background.append(line);
@@ -399,7 +400,7 @@ export class TradeoffChart {
     this.tooltip.replaceChildren();
     const name = document.createElement('strong'); name.textContent = (row.model.name || row.model.id) + (row.model.demo ? ' · DEMO' : '');
     const list = document.createElement('dl');
-    const entries = [['Monthly cost', money(row.monthlyCost)], [row.estimateBasis==='confidence_bounds'?'Quality lower bound':'Quality', finite(qualityValue(row)) ? formatNumber(qualityValue(row)) + ' / 100' : 'Unknown'], [row.estimateBasis==='confidence_bounds'?'Response upper bound':(row.latencyDistribution?.statistic||'Response').toUpperCase(), finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
+    const entries = [['Monthly cost', money(row.monthlyCost)], [row.estimateBasis==='confidence_bounds'?'Quality lower bound':'Quality', finite(qualityValue(row)) ? formatNumber(qualityValue(row)) + ' '+(row.qualityEvidence?.unit||'points') : 'Unknown'], [row.estimateBasis==='confidence_bounds'?'Response upper bound':(row.latencyDistribution?.statistic||'Response').toUpperCase(), finite(row.estimatedLatency) ? formatNumber(row.estimatedLatency) + 's' : 'Unknown']];
     for (const [key, value] of entries) { const term = document.createElement('dt'), detail = document.createElement('dd'); term.textContent = key; detail.textContent = value; list.append(term, detail); }
     const note = document.createElement('p');
     note.textContent = (row.model.demo ? 'Fictional demo. ' : '') + (row.qualified ? 'Meets all configured constraints.' : row.unknownFields?.length ? 'Incomplete evidence.' : 'Outside limits.');

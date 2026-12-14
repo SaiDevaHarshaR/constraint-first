@@ -1,3 +1,10 @@
+# V15.4 — Evidence discovery
+
+- Automatically discover the observed catalog and public benchmark cohorts on first use.
+- Integrate the OpenRouter Artificial Analysis feed with cached observations and exact provider identifiers; expand historical reviewed associations.
+- Direct per-row attach, named objectives, provisional validation shortlist, interval labels, distinct coverage counts and preserved prior evidence.
+- Unknown latency and unverified feed protocols never qualify.
+
 # V15.1 — 14 December 2026
 
 - Versioned LiveBench source with reviewed provisional cohort import.

@@ -1,24 +1,21 @@
 {
-  "release": "15.3.0",
+  "release": "15.4.0",
   "api_compatibility": "15.0",
-  "build_revision": "15.3-decision-loop",
-  "engine_versions": [
-    "14.0.0",
-    "15.0.0",
-    "16.0.0"
-  ],
+  "build_revision": "15.4-evidence-discovery",
   "date": "2026-12-14",
   "tests": {
-    "javascript": 156,
-    "backend": 175,
-    "backend_subtests": 8,
-    "new_dom_workflow": true,
+    "javascript": 160,
+    "targeted_backend": 17,
+    "targeted_backend_subtests": 5,
+    "full_backend_completed": false,
     "native_offline_chromium_suites": 1,
-    "static_html_ids": 216
+    "static_html_ids": 217
   },
+  "historical_associated_ids": 47,
+  "live_coverage_verified": false,
   "deployed": false,
   "live_provider_calls": 0,
   "production_certified": false,
-  "verification": "DECISION-LOOP-VERIFICATION.md",
-  "acceptance": "DECISION-LOOP-UPDATE.md"
+  "verification": "EVIDENCE-DISCOVERY-VERIFICATION.md",
+  "acceptance": "EVIDENCE-DISCOVERY-UPDATE.md"
 }

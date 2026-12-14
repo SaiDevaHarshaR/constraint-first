@@ -1,3 +1,7 @@
+# V15.4 evidence discovery
+
+See [EVIDENCE-DISCOVERY-UPDATE.md](EVIDENCE-DISCOVERY-UPDATE.md) for the first-run benchmark preview, exact-ID/canonical-slug matching, named metric gates, and deployment verification. API compatibility remains 15.0.
+
 # Constraint First V15.1 — Decision science update
 
 **14 December 2026.** Start with [SCIENCE-UPDATE.md](SCIENCE-UPDATE.md) for the new workflows, [GROK-AUDIT.md](GROK-AUDIT.md) for each requested point, and [SCIENCE-VERIFICATION.md](SCIENCE-VERIFICATION.md) for this patch’s tests. The API remains 15.0-compatible; `/health.build_revision` must be `15.1-science`. Legacy V15 instructions below remain applicable.
