@@ -1,0 +1,13 @@
+# Optional isolated/offline mode: denies all pod egress if the CNI implements NetworkPolicy.
+# This also blocks live SSO, billing, public catalog refresh and outbound alert delivery.
+# Use approved infrastructure egress policies for deployments that need those services.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: constraint-isolated-egress
+spec:
+  podSelector:
+    matchLabels:
+      app: constraint-first
+  policyTypes: [Egress]
+  egress: []

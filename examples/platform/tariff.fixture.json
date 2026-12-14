@@ -1,0 +1,26 @@
+{
+  "schema": "constraint-volume-tariff/v1",
+  "currency": "USD",
+  "billing_scope": "model_month",
+  "provider": "Example",
+  "region": "US",
+  "source_url": "https://example.com/contract",
+  "observed_at": "2026-12-14T00:00:00Z",
+  "contract_version": "fixture-v1",
+  "conditions": "Synthetic example only. Replace with reviewed contract.",
+  "lines": {
+    "realtime input": {
+      "mode": "marginal",
+      "brackets": [
+        {
+          "from": 0,
+          "price": 4
+        },
+        {
+          "from": 10,
+          "price": 2
+        }
+      ]
+    }
+  }
+}

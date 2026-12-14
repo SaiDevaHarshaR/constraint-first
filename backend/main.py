@@ -13,6 +13,9 @@ import datasets
 import guest_access
 import scheduler
 import integrations
+import enterprise_identity
+import subscriptions
+import platform_api
 from errors import ServiceError
 from gateway import key_configured
 from judge import judge_model
@@ -27,11 +30,17 @@ manager = JobManager()
 async def lifespan(app):
     from release_security import assert_storage_configuration
     assert_storage_configuration()
+    if os.getenv("CONSTRAINT_REQUIRE_DATA_RESIDENCY")=="1" and not os.getenv("CONSTRAINT_HOST_REGION", "").strip():raise RuntimeError("Strict data policy requires an operator-declared hosting region.")
+    if os.getenv("OIDC_ONLY")=="1" and not enterprise_identity.configured():raise RuntimeError("OIDC_ONLY requires a complete OIDC configuration.")
     if accounts.enabled(): accounts.seed_invite()
+    maintenance=asyncio.create_task(platform_api.maintenance_loop()) if any(os.getenv(k)=="1" for k in ("CATALOG_AUTO_REFRESH_ENABLED","ALERT_DELIVERY_ENABLED","SUBSCRIPTION_RECONCILE_ENABLED")) else None
     worker=asyncio.create_task(scheduler.loop(manager)) if scheduler.runtime_enabled() else None
     try:
         yield
     finally:
+        if maintenance:
+            maintenance.cancel()
+            await asyncio.gather(maintenance,return_exceptions=True)
         if worker:
             worker.cancel()
             await asyncio.gather(worker,return_exceptions=True)
@@ -75,10 +84,10 @@ async def health(request: Request):
     from release_security import benchmark_call_limit
     execution_limits={'benchmark_max_calls':benchmark_call_limit(),'max_benchmark_config':240}
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','version':'15.0','build_revision':'15.1-science','account_mode':'multi','guest':True,'key_configured':False,
+        return {'status':'running','version':'15.0','build_revision':'15.2-platform','account_mode':'multi','guest':True,'key_configured':False,
                 'execution_limits':execution_limits,'guest_live_enabled':guest_access.enabled(),'guest_live_limits':guest_access.limits(),
                 'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}
-    return {'status': 'running', 'version': '15.0', 'build_revision':'15.1-science', 'free_only': True,'execution_limits':execution_limits,
+    return {'status': 'running', 'version': '15.0', 'build_revision':'15.2-platform', 'free_only': True,'execution_limits':execution_limits,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy(),
             'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}
@@ -221,10 +230,10 @@ async def workspace_guard(request: Request, call_next):
         request.state.integration=integration
     if multi and not integration:
         user=await run_in_threadpool(accounts.user_for,request.cookies.get(accounts.COOKIE))
-        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/models/history','/models/snapshots','/models/evidence','/models/freshness','/evidence/public','/prices/changes') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register','/guest/compare'))
+        public = (request.method in ('GET','HEAD') and (path in ('/','/guest','/signin','/health','/models','/models/history','/models/snapshots','/models/evidence','/models/freshness','/evidence/public','/prices/changes','/auth/oidc/start','/auth/oidc/callback','/platform/capabilities','/platform/evidence-coverage') or allowed_asset(path.lstrip('/')))) or (request.method=='POST' and path in ('/account/login','/account/register','/guest/compare','/billing/subscription-webhook'))
         if not user and not public:
             return JSONResponse({'detail':{'code':'account_required','message':'Sign in to use live AI or private workspace features.','hint':'The calculator and public model comparison remain available as a guest.'}},status_code=401,headers={'Cache-Control':'no-store'})
-        if path in ('/account/login','/account/register'):
+        if path in ('/account/login','/account/register','/auth/oidc/start'):
             now=time.monotonic()
             while AUTH_FAILURES and now-AUTH_FAILURES[0]>60: AUTH_FAILURES.popleft()
             if len(AUTH_FAILURES)>=15:return JSONResponse({'detail':{'message':'Too many authentication attempts.'}},status_code=429,headers={'Retry-After':'60'})
@@ -316,7 +325,10 @@ def guest_entry():
 @app.get('/signin',include_in_schema=False)
 def signin(request:Request):
     if not accounts.enabled() or getattr(request.state,'account',None):return RedirectResponse('/',status_code=303)
-    return FileResponse(ROOT/'signin.html')
+    html=(ROOT/'signin.html').read_text(encoding='utf-8')
+    if enterprise_identity.configured():html=html.replace('id="oidc-signin" hidden','id="oidc-signin"')
+    if os.getenv('OIDC_ONLY')=='1':html=html.replace('id="signin-form"','id="signin-form" hidden').replace('id="signin-switch"','id="signin-switch" hidden')
+    return HTMLResponse(html)
 
 def account_required(request):
     user=getattr(request.state,'account',None)
@@ -325,12 +337,14 @@ def account_required(request):
 
 @app.post('/account/register',status_code=201)
 def register_account(data:accounts.Registration):
+    if os.getenv('OIDC_ONLY')=='1':raise ServiceError('oidc_required','Password registration is disabled by the organization.',http_status=403)
     if not accounts.enabled():raise ServiceError('account_disabled','Account mode is not active.',http_status=404)
     accounts.register(data)
     return {'registered':True}
 
 @app.post('/account/login')
 def login_account(data:accounts.Credentials):
+    if os.getenv('OIDC_ONLY')=='1':raise ServiceError('oidc_required','Use enterprise sign-in.',http_status=403)
     if not accounts.enabled():raise ServiceError('account_disabled','Account mode is not active.',http_status=404)
     token=accounts.login(data)
     response=JSONResponse({'signed_in':True})
@@ -348,7 +362,7 @@ def logout_account(request:Request):
 @app.get('/account/me')
 def account_me(request:Request):
     user=account_required(request)
-    return {'username':user['username'],'plan':user['plan'],'id':user['id'],'billing':'Sandbox only; no real charges.','sandbox_billing_enabled':billing.configured()}
+    return {'username':user['username'],'plan':user['plan'],'id':user['id'],'billing':'Operator-configured recurring subscription or legacy sandbox.','sandbox_billing_enabled':billing.configured() and subscriptions.mode()=='off','subscription_enabled':subscriptions.configured(),'subscription_mode':subscriptions.mode()}
 
 @app.get('/account/workspace')
 def load_workspace(request:Request):
@@ -363,12 +377,14 @@ def save_workspace(request:Request,data:dict=Body(...)):
 @app.post('/account/billing/checkout')
 async def billing_checkout(request:Request):
     account_required(request)
+    if subscriptions.mode()!='off':raise ServiceError('subscription_required','Use recurring subscription controls.',http_status=409)
     origin=(os.getenv('WORKSPACE_ORIGIN') or os.getenv('RENDER_EXTERNAL_URL') or str(request.base_url)).rstrip('/')
     return await billing.start_checkout(origin)
 
 @app.post('/account/billing/reconcile')
 async def billing_reconcile(request:Request):
     account_required(request)
+    if subscriptions.mode()!='off':raise ServiceError('subscription_required','Use recurring subscription controls.',http_status=409)
     return await billing.reconcile()
 
 @app.get('/account/history')
@@ -394,6 +410,10 @@ from operations_api import build_router as operations_router
 app.include_router(operations_router(manager))
 from measurement_api import build_router as measurement_router
 app.include_router(measurement_router(manager))
+
+app.include_router(enterprise_identity.router)
+app.include_router(subscriptions.router)
+app.include_router(platform_api.router)
 
 @app.get('/{asset_path:path}', include_in_schema=False)
 def frontend_asset(asset_path: str):

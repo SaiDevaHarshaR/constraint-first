@@ -1,3 +1,4 @@
+import {canonicalTariff} from '../engine/tariffs.js';
 import {methodErrors,formulaFor} from '../engine/decision-science.js';
 /* Versioned, portable decision evidence. Hashes detect changes; they are not signatures. */
 import { runCalculator, validateModel, LATENCY_SCOPE_KEYS, COST_DEFAULTS, REALISM_DEFAULTS } from '../engine/index.js';
@@ -10,6 +11,7 @@ import { verifyDecision as verifyV13Decision } from './decision-artifact-v13.js'
 export const ARTIFACT_SCHEMA = 'constraint-decision';
 export const ENGINE_VERSION = '14.0.0';
 export const SCIENCE_ENGINE_VERSION = '15.0.0';
+export const TARIFF_ENGINE_VERSION = '16.0.0';
 const MAX_BYTES = 6_000_000;
 const PRICE_KEYS=['input_price_per_million','output_price_per_million','cached_read_price_per_million','cached_write_price_per_million','batch_input_price_per_million','batch_output_price_per_million','request_price_usd'];
 const MODEL_SCALARS=['id','name','provider','demo',...PRICE_KEYS,'quality_score','ttft_ms','output_tokens_per_second','latency_mode','latency_source','context_window','open_weights','pricing_source','pricing_source_url','pricing_override','pricing_override_at','observed_at','source_note','source','model_version','model_card_version','catalog_version','catalog_sha256','catalog_snapshot_id','last_seen','content_sha256','snapshot_sha256','currency','expiration_date','availability','pricing_currency','pricing_region','pricing_service_tier','executable','free_to_run','pricing_scope','pricing_unit','provider_created_at','canonical_slug','provider_record_sha256','lifecycle_status','note','is_router','identity_status','identity_source_url','identity_note'];
@@ -88,6 +90,8 @@ export async function sha256(value) {
 
 export function snapshotModel(model) {
   const result=pickScalars(model,MODEL_SCALARS,'model');
+  if(model.volume_tariff!=null)result.volume_tariff=canonicalTariff(model.volume_tariff);
+  if(model.plugin_provenance!==undefined){if(!Array.isArray(model.plugin_provenance)||model.plugin_provenance.length>20)throw Error('Invalid plugin provenance.');result.plugin_provenance=model.plugin_provenance.map(x=>pickScalars(x,['plugin_id','version','kind','issued_at','manifest_sha256','public_key_sha256'],'plugin provenance'));}
   if(model.quality_evidence!==undefined)result.quality_evidence=qualityRecord(model.quality_evidence,'quality evidence');
   for(const [key,allowed]of [['latency_evidence',LATENCY_KEYS],['cost_evidence',COST_KEYS],['governance',GOVERNANCE_KEYS],['rate_limits',RATE_KEYS],['pricing_evidence',PROFILE_KEYS]])if(model[key]!==undefined)result[key]=optionalRecord(model[key],allowed,key);
   if(model.latency_evidence?.workload_scope!==undefined)result.latency_evidence.workload_scope=pickScalars(model.latency_evidence.workload_scope,LATENCY_SCOPE_KEYS,'latency workload scope');
@@ -166,7 +170,7 @@ export async function createDecision({models,constraints,workload,weights,priori
   const analysis=runCalculator(cards,inputs.constraints,inputs.workload,inputs.weights);
   if(!analysis.success)throw Error(analysis.errors.join(' '));
   const cleanCatalog=pickScalars(catalog||{},CATALOG_KEYS,'catalog');
-  const snapshot={schema:ARTIFACT_SCHEMA,schema_version:1,engine_version:inputs.constraints.decisionMethod?SCIENCE_ENGINE_VERSION:ENGINE_VERSION,created_at:new Date().toISOString(),title:String(title).slice(0,160),service:String(service).slice(0,120),notes:String(notes).slice(0,2000),includes_fictional:cards.some(m=>m.demo),inputs,models:cards,catalog:{source:'Unverified or user-supplied',fetched_at:null,stale:null,snapshot_sha256:null,...cleanCatalog},result:recordedResult(analysis,inputs.constraints,inputs.weights)};
+  const snapshot={schema:ARTIFACT_SCHEMA,schema_version:1,engine_version:cards.some(m=>m.volume_tariff||m.plugin_provenance)?TARIFF_ENGINE_VERSION:inputs.constraints.decisionMethod?SCIENCE_ENGINE_VERSION:ENGINE_VERSION,created_at:new Date().toISOString(),title:String(title).slice(0,160),service:String(service).slice(0,120),notes:String(notes).slice(0,2000),includes_fictional:cards.some(m=>m.demo),inputs,models:cards,catalog:{source:'Unverified or user-supplied',fetched_at:null,stale:null,snapshot_sha256:null,...cleanCatalog},result:recordedResult(analysis,inputs.constraints,inputs.weights)};
   const serialized=canonicalJSON(snapshot);
   if(new TextEncoder().encode(serialized).length>MAX_BYTES)throw Error('Snapshot exceeds 6 MB. Export a smaller reviewed candidate set.');
   // Detached, JSON-normalized bytes are the artifact: no shared references or negative-zero roundtrip difference.
@@ -179,8 +183,9 @@ export async function verifyDecision(envelope, {recompute=true}={}) {
   if(s.schema!==ARTIFACT_SCHEMA||s.schema_version!==1)throw Error('Unsupported decision schema.');
   if(s.engine_version==='12.0.0')return verifyLegacyDecision(envelope,{recompute});
   if(s.engine_version==='13.0.0')return verifyV13Decision(envelope,{recompute});
-  if(![ENGINE_VERSION,SCIENCE_ENGINE_VERSION].includes(s.engine_version))throw Error('This decision requires engine '+String(s.engine_version)+'. Keep its recorded results; use the matching release to reproduce it.');
-  if((s.engine_version===SCIENCE_ENGINE_VERSION)!==!!s.inputs?.constraints?.decisionMethod)throw Error('Decision method and engine version do not match.');
+  if(![ENGINE_VERSION,SCIENCE_ENGINE_VERSION,TARIFF_ENGINE_VERSION].includes(s.engine_version))throw Error('This decision requires engine '+String(s.engine_version)+'. Keep its recorded results; use the matching release to reproduce it.');
+  if(s.engine_version!==TARIFF_ENGINE_VERSION&&(s.engine_version===SCIENCE_ENGINE_VERSION)!==!!s.inputs?.constraints?.decisionMethod)throw Error('Decision method and engine version do not match.');
+  if((s.engine_version===TARIFF_ENGINE_VERSION)!==!!s.models?.some?.(m=>m.volume_tariff||m.plugin_provenance))throw Error('Tariff evidence and engine version do not match.');
   if(Object.keys(s).some(k=>!['schema','schema_version','engine_version','created_at','title','service','notes','includes_fictional','inputs','models','catalog','result'].includes(k)))throw Error('Unsupported snapshot fields.');
   if(!Array.isArray(s.models)||s.models.length>5000||!s.models.every(m=>!validateModel(m,{allowUnknown:true}).length))throw Error('Invalid model evidence.');
   if(!object(s.inputs)||!object(s.result))throw Error('Snapshot has no inputs or results.');

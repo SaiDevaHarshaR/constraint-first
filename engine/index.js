@@ -1,3 +1,4 @@
+import {tariffErrors,tariffMismatch,priceLine} from './tariffs.js';
 import {methodErrors, comparabilityGate, scienceScore} from './decision-science.js';
 /* Constraint-first arithmetic. Unknown measurements never become zeroes. */
 import { empiricalLatencyStatus, latencyProfilesErrors, queueScenarioErrors } from './latency.js';
@@ -118,6 +119,7 @@ export function validateModel(model, { allowUnknown = false } = {}) {
       }
     }
   }
+  if(model.volume_tariff!=null)errors.push(...tariffErrors(model.volume_tariff));
   if(model.raw_pricing!=null&&(!ownObject(model.raw_pricing)||(model.raw_pricing.overrides!=null&&(!Array.isArray(model.raw_pricing.overrides)||!model.raw_pricing.overrides.every(ownObject)))))errors.push('Raw pricing must be an object with an array of override objects.');
   return errors;
 }
@@ -137,10 +139,13 @@ export function costBreakdown(model, workload) {
   if(declaredCurrency!=='USD')return {total:null,components,missing:['currency / FX unknown: the scalar prices are declared in '+String(declaredCurrency)+'. Apply a reviewed conversion profile and explicitly record USD pricing before comparison.'],billedInput:input,billedOutput:output,billedRequests:w.requests*attempts*volume,usageSubtotal:null,usageDiscount:null,currency:null,targetCurrency:'USD',declaredCurrency,assumptions:{conversion:'No exchange rate is inferred.'}};
   if(model.raw_pricing?.overrides!=null&&!Array.isArray(model.raw_pricing.overrides))missing.push('invalid conditional pricing metadata');
   if(Array.isArray(model.raw_pricing?.overrides)&&model.raw_pricing.overrides.length&&model.pricing_override!==true)missing.push('conditional pricing: apply a reviewed fixed-rate regional/context profile before estimating monthly spend');
+  const tariff=model.volume_tariff;
+  const tariffProblem=tariffMismatch(model,tariff);if(tariffProblem)missing.push(tariffProblem);
   const bill = (key, tokens, price, divisor=1e6) => {
     if (tokens===0) { components[key]=0; return; }
-    if (!nonnegative(price)) { missing.push(key); return; }
-    const amount = tokens/divisor*price;
+    const rule=tariffProblem?null:tariff?.lines?.[key];
+    if (!rule&&!nonnegative(price)) { missing.push(key); return; }
+    const amount = rule?priceLine(rule,tokens/divisor):tokens/divisor*price;
     if (!nonnegative(amount)) missing.push(key); else components[key]=amount;
   };
   // Cache assumptions apply only to realtime input. Batch cache discounts are not assumed.
@@ -150,11 +155,13 @@ export function costBreakdown(model, workload) {
   bill('realtime output', output*(1-batch), model.output_price_per_million);
   bill('batch input', input*batch, model.batch_input_price_per_million);
   bill('batch output', output*batch, model.batch_output_price_per_million);
-  if (model.request_price_usd > 0 && !w.requests) missing.push('monthly requests (provider request fee)');
-  if (model.request_price_usd > 0 && batch > 0) missing.push('batch request fee (not modeled)');
+  const hasRequestFee=model.request_price_usd > 0||(!tariffProblem&&tariff?.lines?.['listed request fees']?.brackets?.some(x=>x.price>0));
+  if (hasRequestFee && !w.requests) missing.push('monthly requests (provider request fee)');
+  if (hasRequestFee && batch > 0) missing.push('batch request fee (not modeled)');
   bill('listed request fees', w.requests*attempts*volume, nonnegative(model.request_price_usd) ? model.request_price_usd : 0, 1);
   bill('additional fees', w.requests*attempts*volume, w.extraFeePerRequest, 1);
   const usageSubtotal = Object.entries(components).filter(([key])=> !['listed request fees','additional fees'].includes(key)).reduce((sum,[,amount])=>sum+amount,0);
+  if(tariff&&!tariffProblem&&w.negotiatedDiscountPct>0)missing.push('volume tariff plus negotiated discount: remove the extra discount to avoid double counting');
   const usageDiscount = usageSubtotal*w.negotiatedDiscountPct/100;
   components['negotiated usage discount'] = usageDiscount === 0 ? 0 : -usageDiscount;
   components['monthly evaluation'] = w.monthlyEvalCost;
@@ -163,7 +170,7 @@ export function costBreakdown(model, workload) {
   components['monthly operations'] = w.monthlyOpsCost;
   components['amortized fine-tuning'] = w.fineTuneCost/w.amortizationMonths;
   const total = Object.values(components).reduce((a,b)=>a+b,0);
-  return {total: missing.length || !finite(total) || total<0 ? null : total, components, missing, billedInput:input, billedOutput:output, billedRequests:w.requests*attempts*volume, usageSubtotal, usageDiscount, currency:'USD', assumptions:{cacheShares:'Shares of realtime INPUT TOKEN volume, not per-request hit rates',discount:'User-supplied discount applies only to token usage',retry:'Extra attempts billed at the same token mix',region:model.pricing_region||null,requestFees:nonnegative(model.request_price_usd)?'Explicit supplied rate':'No per-request fee assumed; verify provider terms'}};
+  return {total: missing.length || !finite(total) || total<0 ? null : total, components, missing, billedInput:input, billedOutput:output, billedRequests:w.requests*attempts*volume, usageSubtotal, usageDiscount, currency:'USD', ...(tariff?{volume_tariff:tariff,tariff_applied:!tariffProblem}:{}), assumptions:{cacheShares:'Shares of realtime INPUT TOKEN volume, not per-request hit rates',discount:'User-supplied discount applies only to token usage',retry:'Extra attempts billed at the same token mix',region:model.pricing_region||null,requestFees:nonnegative(model.request_price_usd)?'Explicit supplied rate':'No per-request fee assumed; verify provider terms'}};
 }
 export function calculateCost(model, inputTokens, outputTokens, assumptions={}) {
   // Preserve unknown baseline price semantics, even with zero volume.

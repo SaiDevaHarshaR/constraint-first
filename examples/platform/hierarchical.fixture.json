@@ -1,0 +1,31 @@
+{
+  "schema": "constraint-hierarchical-counts/v1",
+  "source": "Synthetic test fixture; not production evidence",
+  "dataset_id": "fictional-set",
+  "dataset_version": "1",
+  "protocol": "binary exact match",
+  "dimension": "overall",
+  "scale": "fixture-exact",
+  "observed_at": "2026-12-14T00:00:00Z",
+  "exchangeable_strata": true,
+  "disjoint_cases": true,
+  "model_id": "example/model",
+  "endpoint_version": "fixture-v1",
+  "groups": [
+    {
+      "id": "s0",
+      "n": 100,
+      "passed": 80
+    },
+    {
+      "id": "s1",
+      "n": 100,
+      "passed": 85
+    },
+    {
+      "id": "s2",
+      "n": 100,
+      "passed": 70
+    }
+  ]
+}

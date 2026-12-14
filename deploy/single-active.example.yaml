@@ -1,0 +1,108 @@
+# Operator review required. Replace image digest, region and storage class.
+# This is a single-active SQLite deployment, not multi-replica HA.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: constraint-storage
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: replace-with-regional-storage-class
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: constraint-first
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: constraint-first
+  template:
+    metadata:
+      labels:
+        app: constraint-first
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        topology.kubernetes.io/region: replace-with-approved-region
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: application
+          image: replace-with-reviewed-image-digest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: ACCOUNT_MODE
+              value: multi
+            - name: CONSTRAINT_DEPLOYMENT
+              value: '1'
+            - name: CONSTRAINT_STORAGE_DIR
+              value: /app-storage
+            - name: CONSTRAINT_REQUIRE_PERSISTENT_STORAGE
+              value: '1'
+            - name: CONSTRAINT_HOST_REGION
+              value: replace-with-approved-region
+            - name: CONSTRAINT_REQUIRE_DATA_RESIDENCY
+              value: '1'
+            - name: SUBSCRIPTIONS_MODE
+              value: 'off'
+            - name: PYTHONDONTWRITEBYTECODE
+              value: '1'
+          envFrom:
+            - secretRef:
+                name: constraint-first-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: '2'
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 30
+          volumeMounts:
+            - name: records
+              mountPath: /app-storage
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: records
+          persistentVolumeClaim:
+            claimName: constraint-storage
+        - name: temporary
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: constraint-first
+spec:
+  selector:
+    app: constraint-first
+  ports:
+    - port: 8000
+      targetPort: 8000

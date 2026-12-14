@@ -70,7 +70,16 @@ def user_for(token):
     if not token or len(token)>128:return None
     with db() as conn:
         row=conn.execute('SELECT u.id,u.username,u.plan FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>?',(digest(token),int(time.time()))).fetchone()
-        return dict(row) if row else None
+        if not row:return None
+        if os.getenv('OIDC_ONLY')=='1':
+            from enterprise_identity import ensure, configured
+            if not configured():return None
+            ensure(conn)
+            if not conn.execute('SELECT 1 FROM oidc_sessions WHERE hash=? AND issuer=? AND user_id=? AND expires>?',(digest(token),os.getenv('OIDC_ISSUER','').strip(),row['id'],int(time.time()))).fetchone():return None
+        result=dict(row)
+        from subscriptions import effective_plan
+        result['plan']=effective_plan(conn,row['id'],row['plan'])
+        return result
 
 def logout(token):
     if token:
@@ -131,4 +140,6 @@ def call_cap(ident):
         return value
     with db() as conn:
         row=conn.execute('SELECT plan FROM users WHERE id=?',(ident,)).fetchone()
-    return 24 if row and row['plan']=='pro' else 12
+        from subscriptions import effective_plan
+        plan=effective_plan(conn,ident,row['plan']) if row else 'free'
+    return 24 if plan=='pro' else 12

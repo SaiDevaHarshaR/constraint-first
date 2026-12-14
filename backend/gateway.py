@@ -30,6 +30,8 @@ def key_configured() -> bool:
 
 
 def ensure_ready() -> None:
+    if os.getenv("CONSTRAINT_REQUIRE_DATA_RESIDENCY")=="1" or os.getenv("CONSTRAINT_DISABLE_EXTERNAL_INFERENCE")=="1":
+        raise ServiceError("external_inference_disabled","External model calls are blocked by the host data policy. Local calculation and imported evidence remain available.",http_status=403)
     if not key_configured():
         raise ServiceError('api_key_missing', 'No OpenRouter API key is configured.',
                            'Set OPENROUTER_API_KEY in backend/.env, then restart the backend.', http_status=503)

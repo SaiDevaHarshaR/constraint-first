@@ -1,0 +1,184 @@
+{
+  "schema": "constraint-joint-blocks/v1",
+  "source": "Synthetic test fixture; not production evidence",
+  "dataset_id": "fictional-set",
+  "dataset_version": "1",
+  "protocol": "binary exact match",
+  "dimension": "overall",
+  "scale": "fixture-exact",
+  "observed_at": "2026-12-14T00:00:00Z",
+  "exchangeable_blocks": true,
+  "latency_statistic": "p95",
+  "blocks": [
+    {
+      "id": "b0",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 85,
+          "cost": 48,
+          "p95": 2.3
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 90,
+          "cost": 75,
+          "p95": 3.5
+        }
+      }
+    },
+    {
+      "id": "b1",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 86,
+          "cost": 49,
+          "p95": 2.4
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 89,
+          "cost": 76,
+          "p95": 3.6
+        }
+      }
+    },
+    {
+      "id": "b2",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 87,
+          "cost": 50,
+          "p95": 2.5
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 88,
+          "cost": 77,
+          "p95": 3.7
+        }
+      }
+    },
+    {
+      "id": "b3",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 85,
+          "cost": 51,
+          "p95": 2.5999999999999996
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 90,
+          "cost": 78,
+          "p95": 3.8
+        }
+      }
+    },
+    {
+      "id": "b4",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 86,
+          "cost": 52,
+          "p95": 2.6999999999999997
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 89,
+          "cost": 79,
+          "p95": 3.9
+        }
+      }
+    },
+    {
+      "id": "b5",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 87,
+          "cost": 53,
+          "p95": 2.8
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 88,
+          "cost": 80,
+          "p95": 4.0
+        }
+      }
+    },
+    {
+      "id": "b6",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 85,
+          "cost": 54,
+          "p95": 2.9
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 90,
+          "cost": 81,
+          "p95": 4.1
+        }
+      }
+    },
+    {
+      "id": "b7",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 86,
+          "cost": 55,
+          "p95": 3.0
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 89,
+          "cost": 82,
+          "p95": 4.2
+        }
+      }
+    },
+    {
+      "id": "b8",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 87,
+          "cost": 56,
+          "p95": 3.0999999999999996
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 88,
+          "cost": 83,
+          "p95": 4.3
+        }
+      }
+    },
+    {
+      "id": "b9",
+      "models": {
+        "example/a": {
+          "n": 100,
+          "quality": 85,
+          "cost": 57,
+          "p95": 3.1999999999999997
+        },
+        "example/b": {
+          "n": 100,
+          "quality": 90,
+          "cost": 84,
+          "p95": 4.4
+        }
+      }
+    }
+  ]
+}

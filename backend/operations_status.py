@@ -7,6 +7,7 @@ import operations_store as ops
 import review_store as store
 import registry
 import scheduler
+import alert_delivery
 from provenance import now
 from release_security import storage_dir,quota_status
 from errors import ServiceError
@@ -43,4 +44,4 @@ def report(team_id=None):
     return {'version':'15.0','scope':{'team_id':team_id,'role':role,'authenticated':store.actor()!='local'},
             'checked_at':now(),'counts':{**counts,'services':len(services)},'checks':checks,
             'audit':integrity,'quota':quota,'monitoring':monitor,'active_policies':[{'id':p['id'],'service_id':p['service_id'],'gates':p['gates']} for p in policies],
-            'production_certified':False,'note':'Observed setup and enforceable gates. This endpoint cannot certify a host, benchmark representativeness, independent data accuracy or production availability.'}
+            'alert_delivery':alert_delivery.status(store.actor(),team_id),'production_certified':False,'note':'Observed setup and enforceable gates. This endpoint cannot certify a host, benchmark representativeness, independent data accuracy or production availability.'}
