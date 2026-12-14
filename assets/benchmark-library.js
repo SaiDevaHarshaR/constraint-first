@@ -1,3 +1,4 @@
+import {DEFAULT_METHOD} from '../engine/decision-science.js';
 import { element as el, action, input, select, sourceLink, request } from './ui-kit.js';
 
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -26,11 +27,14 @@ export function mountBenchmarkLibrary({ getState, getApiBase, patchModel, applyI
   const header = el('div', undefined, 'modal-heading'), titleWrap = el('div'), title = el('h2', 'Start with attributable evidence.'); title.id = 'benchmark-library-title';
   titleWrap.append(el('p', 'PUBLIC BENCHMARK LIBRARY', 'eyebrow'), title);
   header.append(titleWrap, action('Close', () => dialog.close(), 'button secondary compact'));
-  const intro = el('p', 'Published coding results retain their tested checkpoint, benchmark settings and case count. Provider prices are fetched separately. These results do not measure your workload or hosted endpoint.', 'field-hint');
+  const intro = el('p', 'Published results retain their configuration, benchmark release, and any reported case counts. Provider prices are fetched separately. These results do not measure your workload or hosted endpoint.', 'field-hint');
   const toolbar = el('div', undefined, 'benchmark-library-tools'), search = input('Find a checkpoint', 'benchmark-library-search', { type: 'search' });
   search.control.placeholder = 'Search model, checkpoint or benchmark';
+  const sourceChoice=select('Benchmark source','benchmark-library-source',[['aider','Aider coding (published runs)'],['livebench','LiveBench v1 (28 historical configurations)']]);
+  const category=select('Metric dimension','benchmark-library-dimension',[['all','All dimensions'],['coding','Coding'],['reasoning','Reasoning'],['agentic_coding','Agentic coding'],['mathematics','Mathematics'],['data_analysis','Data analysis'],['language','Language'],['instruction_following','Instruction following']]);
   const refresh = action('Refresh public source', () => load(true), 'text-button');
-  toolbar.append(search.wrap, refresh);
+  toolbar.append(sourceChoice.wrap,category.wrap,search.wrap, refresh);
+  sourceChoice.control.onchange=()=>{payload=null;load(false);};category.control.onchange=draw;
   const status = el('p', undefined, 'lab-status'); status.id = 'benchmark-library-status'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   const source = el('div', undefined, 'benchmark-source'), list = el('div', undefined, 'benchmark-records');
   list.id = 'benchmark-library-records';
@@ -44,8 +48,9 @@ export function mountBenchmarkLibrary({ getState, getApiBase, patchModel, applyI
     list.setAttribute('aria-busy', 'true'); say('Loading published benchmark records…');
     try {
       let data, local = false;
-      try { data = await request(getApiBase(), '/evidence/public' + (force ? '?refresh=true' : '')); }
+      try { if(sourceChoice.control.value==='livebench'){const r=await fetch('./data/livebench-evidence.json');if(!r.ok)throw Error('Bundled LiveBench source unavailable.');data=await r.json();}else data = await request(getApiBase(), '/evidence/public' + (force ? '?refresh=true' : '')); }
       catch (error) {
+        if(sourceChoice.control.value==='livebench')throw error;
         const response = await fetch('./data/aider-evidence.json');
         if (!response.ok) throw error;
         data = await response.json(); local = true;
@@ -54,7 +59,7 @@ export function mountBenchmarkLibrary({ getState, getApiBase, patchModel, applyI
       if (!Array.isArray(data.records)) throw Error('The evidence source did not return benchmark records.');
       payload = data; payload.localFallback = local;
       if(local&&payload.snapshot){const age=(Date.now()-Date.parse(payload.snapshot.observed_at))/1000;payload.snapshot.stale=payload.snapshot.stale===true||!Number.isFinite(age)||age<0||Number.isFinite(payload.snapshot.max_age_seconds)&&age>payload.snapshot.max_age_seconds;}
-      say(local ? 'Showing the bundled published snapshot. Source refresh is unavailable; original run dates remain visible.' : `${data.records.length} published results loaded. Review the checkpoint mapping before attachment.`);
+      say(sourceChoice.control.value==='livebench'?`${data.configuration_count} historical configurations · ${data.records.length} category records. This is a frozen release, not a live refresh.`:local ? 'Showing the bundled published snapshot. Source refresh is unavailable; original run dates remain visible.' : `${data.records.length} published results loaded. Review the checkpoint mapping before attachment.`);
       draw();
     } catch (error) {
       if (ticket !== revision) return;
@@ -71,11 +76,25 @@ export function mountBenchmarkLibrary({ getState, getApiBase, patchModel, applyI
     if (metadata.license) source.append(el('small', `${metadata.license} · ${metadata.attribution || 'See original attribution'}`, 'field-hint'));
     for (const warning of payload.warnings || []) source.append(el('p', warning, 'field-hint'));
     const query = search.control.value.trim().toLowerCase();
-    const records = payload.records.filter(r => Array.isArray(r.catalog_ids) && (!focusedId || r.catalog_ids.includes(focusedId)) &&
+    const records = payload.records.filter(r => (category.control.value==='all'||r.quality?.dimension===category.control.value)&&Array.isArray(r.catalog_ids) && (!focusedId || r.catalog_ids.includes(focusedId)) &&
       (!query || [r.display_name, r.checkpoint, r.benchmark, ...(r.catalog_ids || [])].join(' ').toLowerCase().includes(query)))
       .sort((a,b)=>(b.quality?.score??b.score??-1)-(a.quality?.score??a.score??-1));
     source.append(el('p',`${records.length} matching published configurations, ordered by score. Multiple rows for one model represent different test settings; they are not independent endpoint measurements.`,'field-hint'));
     if (focusedId) source.append(action('Show every reviewed checkpoint', () => { focusedId = null; draw(); }, 'text-button'));
+    if(sourceChoice.control.value==='livebench'&&!focusedId){
+      const dims=category.control.value==='all'?'coding':category.control.value;
+      const cohort=payload.records.filter(r=>r.quality.dimension===dims&&r.catalog_ids.length);
+      const cohortButton=action('Import reviewed '+dims.replaceAll('_',' ')+' cohort',async()=>{
+        if(getState().sharedLocked||busy)return;cohortButton.disabled=true;
+        try{if(!confirm('Import current matching catalog listings and attach historical LiveBench scores on ONE common scale? These model-family matches are provisional; no endpoint parity, timing or confidence intervals are claimed. Existing quality evidence on this dimension will be replaced.'))return;
+          const state=getState(),started=revision,sourceSnapshot=payload.snapshot;const data=await request(getApiBase(),'/models');if(started!==revision||sourceChoice.control.value!=='livebench'||!dialog.open)throw Error('Evidence source changed; reopen the cohort.');if(!Array.isArray(data.models))throw Error('Catalog response is invalid.');if(getState().sharedLocked)throw Error('Workspace is locked.');
+          let count=0;for(const record of cohort)for(const listing of data.models.filter(m=>record.catalog_ids.includes(m.id)&&!m.demo)){const current=getState().models.find(m=>m.id===listing.id)||listing;const updated=attachPublicBenchmark(current,record,sourceSnapshot);if(patchModel(updated))count++;}
+          if(!count)throw Error('No currently available listing matches the reviewed mappings. No model was fabricated.');
+          applyInputs({...state.constraints,qualityDimension:dims,qualityScale:cohort[0].quality.evidence.scale,decisionMethod:{...DEFAULT_METHOD}},state.workload);
+          say(`${count} current listings with provisional ${dims} evidence. Attach matching latency evidence or validate your golden set before a recommendation.`);toast('Historical cohort imported; endpoint validation remains necessary.');
+        }catch(error){say(error.message,true);}finally{cohortButton.disabled=false;}
+      },'button primary compact');cohortButton.disabled=!cohort.length||getState().sharedLocked;source.append(cohortButton,el('p','Imports only exact currently returned IDs with a reviewed family association; no invented prices or speed.','field-hint'));
+    }
     if (!records.length) { list.append(el('p', focusedId ? 'This exact catalog ID has no reviewed public result in this source. Use your golden set or provide another attributable benchmark.' : 'No matching checkpoint in this published source. Try another model name.', 'operation-state')); return; }
     for (const [recordIndex, record] of records.slice(0, 100).entries()) {
       const quality = record.quality || {}, evidence = quality.evidence || {}, card = el('article', undefined, 'benchmark-record');
@@ -122,11 +141,11 @@ export function mountBenchmarkLibrary({ getState, getApiBase, patchModel, applyI
       const current = state.models.find(m => m.id === model.id) || model;
       const updated = attachPublicBenchmark(current, record, payload.snapshot);
       if (!patchModel(updated)) throw Error('The model could not be updated. Review its required fields.');
-      applyInputs({ ...state.constraints, qualityDimension: record.quality.dimension, qualityScale: record.quality.evidence.scale }, state.workload);
+      applyInputs({ ...state.constraints, qualityDimension: record.quality.dimension, qualityScale: record.quality.evidence.scale, ...(record.quality.evidence.publisher==='LiveBench'?{decisionMethod:{...DEFAULT_METHOD}}:{}) }, state.workload);
       outcome.replaceChildren(el('p', 'Published evidence attached. Its original run date and test settings are preserved. Hosted endpoint identity and workload latency still need validation.', 'operation-state'));
       const actions = el('div', undefined, 'research-actions');
       actions.append(action('Validate on my golden set', () => { dialog.close(); onValidate(updated); }), action('Measure this endpoint', () => { dialog.close(); onMeasure(updated); }), action('Review quality requirement', () => { dialog.close(); navigate('select'); const control=document.getElementById('quality');control?.scrollIntoView({behavior:'auto',block:'center'});control?.focus(); }, 'text-button'));
-      outcome.append(actions); toast('Published benchmark attached on its named coding scale.');
+      outcome.append(actions); toast('Published benchmark attached on its named '+record.quality.dimension+' scale.');
     } catch (error) { outcome.replaceChildren(el('p', error.message, 'lab-status error')); }
   }
   async function open(model) {

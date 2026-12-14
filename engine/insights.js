@@ -1,3 +1,4 @@
+import {utilities,formulaFor} from './decision-science.js';
 /* Auditable decision diagnostics. No provider calls and no invented measurements. */
 import { DEFAULT_WEIGHTS, observedLatencyStatus, calculateWeightedScore, calculateLatency, rowQuality, dominates, getParetoFrontier, runCalculator, costBreakdown, validateWeights, REALISM_DEFAULTS } from './index.js';
 import { empiricalLatencyStatus } from './latency.js';
@@ -10,9 +11,10 @@ export const METHODOLOGY_VERSION='constraint-first/14.0';
 export function scoreBreakdown(row,constraints,weights=DEFAULT_WEIGHTS){
   const eligible=row?.qualified===true;
   const values={quality:row?rowQuality(row):null,cost:row?.monthlyCost??null,latency:row?.estimatedLatency??null};
-  const normalized={quality:finite(values.quality)?values.quality/100:null,cost:finite(values.cost)&&constraints.budget>0?1-values.cost/constraints.budget:null,latency:finite(values.latency)&&constraints.maxLatency>0?1-values.latency/constraints.maxLatency:null};
-  const components=keys.map(key=>({key,raw:values[key],normalized:normalized[key],weight:weights[key],contribution:eligible&&finite(normalized[key])?100*normalized[key]*weights[key]:null}));
-  return {eligible,score:eligible?calculateWeightedScore(row,constraints,weights)*100:null,components,formula:SCORE_FORMULA,normalization:'Fixed quality scale and headroom relative to your hard limits. No candidate-pool min/max normalization.',reason:eligible?'Hard limits passed before scoring.':(row?.unknownFields?.length?'Missing evidence prevents ranking.':'A failed hard limit prevents ranking; soft weights cannot rescue it.')};
+  const method=constraints.decisionMethod;
+  const normalized=row?utilities(row,constraints):{quality:null,cost:null,latency:null};
+  const components=keys.map(key=>({key,raw:values[key],normalized:normalized[key],weight:weights[key],contribution:eligible&&finite(normalized[key])&&(!method||['linear','fixed_utility'].includes(method.method))?100*normalized[key]*weights[key]:null}));
+  return {eligible,score:eligible?calculateWeightedScore(row,constraints,weights)*100:null,components,formula:method?formulaFor(method):SCORE_FORMULA,normalization:method&&method.method!=='linear'?'Fixed reference utilities, independent of candidate pool and hard limits. Product/distance scores do not have additive contributions.':'Fixed quality scale and headroom relative to your hard limits. No candidate-pool min/max normalization.',reason:eligible?'Hard limits passed before scoring.':(row?.unknownFields?.length?'Missing evidence prevents ranking.':'A failed hard limit prevents ranking; soft weights cannot rescue it.')};
 }
 
 /** Change one objective; preserve the other two weights' ratio. Never changes hard eligibility. */

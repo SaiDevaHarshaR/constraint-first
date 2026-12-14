@@ -1,0 +1,39 @@
+{
+  "runtime": "v22.16.0",
+  "method": "Synthetic identical-protocol candidates; five samples after warmup. Compute only; no rendering, worker transfer or network. No latency guarantee.",
+  "results": [
+    {
+      "candidates": 466,
+      "core": {
+        "median_ms": 5.98,
+        "max_ms": 6.99
+      },
+      "stress128": {
+        "median_ms": 25.09,
+        "max_ms": 37.42
+      }
+    },
+    {
+      "candidates": 1000,
+      "core": {
+        "median_ms": 6.94,
+        "max_ms": 9.71
+      },
+      "stress128": {
+        "median_ms": 31.77,
+        "max_ms": 43.96
+      }
+    },
+    {
+      "candidates": 5000,
+      "core": {
+        "median_ms": 38.67,
+        "max_ms": 51.19
+      },
+      "stress128": {
+        "median_ms": 169.52,
+        "max_ms": 198.5
+      }
+    }
+  ]
+}

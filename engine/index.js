@@ -1,3 +1,4 @@
+import {methodErrors, comparabilityGate, scienceScore} from './decision-science.js';
 /* Constraint-first arithmetic. Unknown measurements never become zeroes. */
 import { empiricalLatencyStatus, latencyProfilesErrors, queueScenarioErrors } from './latency.js';
 import { validateEvidencePolicy, evaluateEvidenceReadiness } from './evidence.js';
@@ -34,6 +35,7 @@ export function validateConstraints(constraints) {
   }
   if (typeof constraints.requiresOpenWeights !== 'boolean') errors.push('Open-weights preference must be true or false.');
   if (constraints.evidencePolicy !== undefined) errors.push(...validateEvidencePolicy(constraints.evidencePolicy));
+  errors.push(...methodErrors(constraints.decisionMethod));
   return errors;
 }
 
@@ -268,6 +270,7 @@ export function getParetoFrontier(models) {
 
 export function calculateWeightedScore(row, constraints, weights = DEFAULT_WEIGHTS) {
   if (!row.qualified) return null;
+  if(constraints.decisionMethod && constraints.decisionMethod.method!=='linear')return scienceScore(row,constraints,weights);
   return rowQuality(row) / 100 * weights.quality
     + (1 - row.monthlyCost / constraints.budget) * weights.cost
     + (1 - row.estimatedLatency / constraints.maxLatency) * weights.latency;
@@ -396,8 +399,10 @@ export function runCalculator(models, constraints, workload, weights = DEFAULT_W
   const scales = new Set(scoredReal.map(m=>modelQuality(m,constraints).evidence.scale || ''));
   const scaleConflict = !constraints.qualityScale && scoredReal.length > 1 && (scales.size > 1 || scales.has(''));
   const effectiveConstraints = scaleConflict ? {...constraints, qualityScale: '__select_a_common_evaluation_scale__'} : constraints;
+  const comparability= comparabilityGate(models,effectiveConstraints,modelQuality);
   const evaluatedModels = models.map(model => {
     const row = evaluateModel(model, effectiveConstraints, workload.inputTokens, workload.outputTokens, workload.avgResponseTokens, workload);
+    if(comparability.has(model.id)){row.qualified=false;row.failedConstraints.push('Comparability');row.unknownFields.push('quality_protocol');row.nonRelaxableConstraints.push('Comparability');row.explanations.push(...comparability.get(model.id));}
     row.weightedScore = calculateWeightedScore(row, constraints, weights);
     return row;
   });

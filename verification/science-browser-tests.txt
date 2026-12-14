@@ -1,0 +1,2 @@
+PASS: actual V15 frontend and native engine worker, offline mocked API, empty-first, live constraints, optional blanks, charts, diagnostics, local golden sets/reviews, immutable decision lock, light theme and five-view mobile overflow.
+PASS: V15 guest dataset versions, supplied-answer grading, intervals/win matrix, local review claims, exact shortlist validation with failed cases, mobile width, provider key clears/no browser storage, private review revisions.

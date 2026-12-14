@@ -8,7 +8,8 @@ from browser_diagnostics import capture_failure, assert_mobile_width
 ROOT=Path(__file__).resolve().parents[1]
 css='\n'.join((ROOT/f).read_text() for f in ['style.css','lab.css'])
 research=(ROOT/'assets/lab-research.js').read_text();exports=re.findall(r'^export (?:async )?(?:const|function|class) (\w+)',research,re.M)
-research='window.LabResearch=(()=>{'+re.sub(r'^export ','',research,flags=re.M)+'\nreturn {'+','.join(exports)+'};})();'
+stats=re.sub(r'^export ','',(ROOT/'engine/statistical-design.js').read_text(),flags=re.M)
+research='window.LabResearch=(()=>{'+stats+'\n'+re.sub(r'^import[^\n]+\n','',re.sub(r'^export ','',research,flags=re.M),flags=re.M)+'\nreturn {'+','.join(exports)+'};})();'
 lab=(ROOT/'lab.js').read_text().replace("import { initResearchLab, normalizeImportedRun, latencyProfileFromProbe, evaluationEvidenceSummary } from './assets/lab-research.js';","const {initResearchLab,normalizeImportedRun,latencyProfileFromProbe,evaluationEvidenceSummary}=window.LabResearch;")
 lab=re.sub(r'^export ','',lab,flags=re.M)
 fixture=r'''

@@ -2,6 +2,7 @@
 import {DEFAULT_WEIGHTS} from './index.js';
 import {createCalculator,weightSensitivity,objectiveAblation,uncertaintyReport,kneePoint,constraintGapAnalysis} from './insights.js';
 import {optimizePortfolio} from './portfolio.js';
+import {robustness} from './decision-science.js';
 import {bootstrapLatencyInterval} from './latency.js';
 const now=()=>globalThis.performance?.now?.()??Date.now();
 
@@ -22,7 +23,8 @@ export function createEngineRunner(){
       const request=payload.latencyInterval,model=models.find(m=>m.id===request.modelId),profile=model?.latency_profiles?.find(p=>p.id===request.profileId);
       latencyInterval=bootstrapLatencyInterval(profile,request);
     }
+    const scienceReport=analysis.success&&payload.science?robustness(analysis.evaluatedModels,constraints,weights,payload.science):null;
     const finished=now();
-    return {analysis,diagnostics,portfolio,latencyInterval,timing:{engineMs:engineDone-start,diagnosticsMs:diagnosticsDone-engineDone,portfolioMs:portfolioDone-diagnosticsDone,resamplingMs:finished-portfolioDone,computeMs:finished-start}};
+    return {analysis,diagnostics,portfolio,latencyInterval,scienceReport,timing:{engineMs:engineDone-start,diagnosticsMs:diagnosticsDone-engineDone,portfolioMs:portfolioDone-diagnosticsDone,resamplingMs:finished-portfolioDone,computeMs:finished-start}};
   };
 }

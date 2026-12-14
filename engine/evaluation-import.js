@@ -1,6 +1,6 @@
 /** Offline evaluation artifact importer. No network calls or prompt uploads. */
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
-function parseCSV(text){
+export function parseCSV(text){
  if(typeof text!=='string'||text.length>4_000_000)throw Error('CSV must be text smaller than 4 MB.');
  const rows=[],row=[];let val='',quoted=false;
  for(let i=0;i<text.length;i++){

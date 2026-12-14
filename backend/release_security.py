@@ -6,6 +6,15 @@ from datetime import datetime, timezone
 from errors import ServiceError
 
 
+def assert_storage_configuration():
+    """An opt-in preflight, not proof that a volume is durable."""
+    if os.getenv('CONSTRAINT_REQUIRE_PERSISTENT_STORAGE','0')!='1':return
+    raw=os.getenv('CONSTRAINT_STORAGE_DIR','').strip()
+    path=Path(raw).expanduser().resolve() if raw else None
+    if path is None or any(path==base or base in path.parents for base in (Path('/tmp').resolve(),Path('/var/tmp').resolve(),Path('/dev/shm').resolve())):
+        raise RuntimeError('Persistent storage required: set CONSTRAINT_STORAGE_DIR to the mounted, verified durable volume (not a temporary directory).')
+
+
 def storage_dir():
     path = Path(os.getenv('CONSTRAINT_STORAGE_DIR', str(Path(__file__).parent)))
     path.mkdir(parents=True, exist_ok=True)

@@ -1,3 +1,4 @@
+import {exactBinomialTwoSided,pairedPowerPlan,duplicateAudit} from '../engine/statistical-design.js';
 /* Reproducible local review tools. No provider requests are made by the statistics below. */
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const grade = value => finite(value) && value >= 0 && value <= 100;
@@ -46,12 +47,7 @@ export function evaluationEvidenceSummary(run, modelId) {
   return {model_id:modelId,source:run?.measurement_source||run?.run_id||run?.dataset_id||run?.dataset_name||'Supplied evaluation',measurement_observed_at:observedAt,expected:cases.length,completed:scored.length,successful:successful.length,failed,missing,ungraded,complete,can_apply:complete&&!run?.fixture&&!changingRouter,mean_quality:mean(scored.map(r=>r.quality_score)),observed_at:observedAt,date:observedAt?.slice(0,10)||null,n:scored.length,ci_low:interval?.low??null,ci_high:interval?.high??null,ci_method:interval?.method||null,confidence_level:interval?.level??null,interval,exact_only:exactOnly,source_verified:false,source_kind:run?.fixture?'fictional':imported?'supplied':'hosted_or_supplied_record',dataset_id:run?.dataset_id||null,dataset_version:run?.dataset_version||null,dataset_sha256:run?.dataset_sha256||null,run_id:run?.run_id||null,notes};
 }
 
-export function signTest(wins,losses) {
-  const n=wins+losses;if(!n)return null;
-  const k=Math.min(wins,losses);let term=2**(-n),sum=term;
-  for(let i=1;i<=k;i++){term*= (n-i+1)/i;sum+=term;}
-  return Math.min(1,2*sum);
-}
+export function signTest(wins,losses){return exactBinomialTwoSided(wins,losses);}
 export function normalizeImportedRun(value) {
   if(!value || typeof value !== 'object')throw Error('Import a benchmark result or {dataset, responses} object.');
   const input=value.result?.cases ? value.result : value;
@@ -106,7 +102,7 @@ export function statisticsForRun(run) {
     pairs.push({a:ids[i],b:ids[j],n:differences.length,wins,losses,ties,exact_n:exactPairs.length,win_share:differences.length?(wins+.5*ties)/differences.length:null,mean_difference:mean(differences),interval:bootstrapMean(differences),p:exactPairs.length?(signTest(exactWins,exactLosses)??1):null,p_holm:null});
   }
   const tested=pairs.filter(p=>p.p!==null).sort((a,b)=>a.p-b.p);let last=0;tested.forEach((p,i)=>{last=Math.max(last,Math.min(1,p.p*(tested.length-i)));p.p_holm=last;});
-  return {models,pairs,method:'Case-level paired analysis; 2,000 seeded bootstrap resamples; exact-case McNemar/binomial test on discordant pairs; Holm correction across exact model comparisons.',limitations:'Exploratory intervals assume representative, independent cases and the same rubric per paired case. They do not cover judge bias, dataset leakage, provider drift, correlated prompts or repeated-run randomness. Very small sets are descriptive, not evidence of general superiority.'};
+  return {models,pairs,duplicate_audit:duplicateAudit(cases),method:'Case-level paired analysis; 2,000 seeded bootstrap resamples; exact-case McNemar/binomial test on discordant pairs; Holm correction across exact model comparisons.',limitations:'Exploratory intervals assume representative, independent cases and the same rubric per paired case. They do not cover judge bias, dataset leakage, provider drift, correlated prompts or repeated-run randomness. Very small sets are descriptive, not evidence of general superiority.'};
 }
 export function reviewAgreement(reviews, run) {
   const latest=new Map();
@@ -224,6 +220,9 @@ export function renderRunStatistics(host,run){
   host.append(table(['Model','Graded / total','Mean grade','95% bootstrap interval','Exact matches','95% Wilson interval'],stats.models.map(m=>[m.id,`${m.n} / ${run.cases.length}`,num(m.mean),interval(m.interval),`${m.correct} / ${m.exact_n}`,m.wilson?interval(m.wilson):'No exact cases']),'Intervals use available, completed grades only; inspect missing-case counts.'));
   if(stats.pairs.length){host.append(table(['Pair','Paired n','Win / tie / loss','Mean A − B','95% paired interval','Exact p (Holm)'],stats.pairs.map(p=>[`${p.a} vs ${p.b}`,p.n,`${p.wins} / ${p.ties} / ${p.losses}`,num(p.mean_difference),interval(p.interval),p.p_holm===null?'No exact pairs':p.p_holm.toPrecision(3)+' (n='+p.exact_n+')']),'Matched-case comparisons. P values cover exact-match cases only; no significance claim is made for subjective judge grades. Confidence intervals are unadjusted.'));
     const matrix=stats.models.map(a=>[a.id,...stats.models.map(b=>{if(a.id===b.id)return'—';const p=stats.pairs.find(p=>(p.a===a.id&&p.b===b.id)||(p.b===a.id&&p.a===b.id));if(!p?.n)return'No pairs';return`${num(100*(p.a===a.id?p.win_share:1-p.win_share))}% (n=${p.n})`;})]);host.append(table(['Row model wins',...stats.models.map(m=>m.id)],matrix,'Paired win-rate matrix: a tie counts as one half win. This is not accuracy.'));}
+  host.append(el('p',`Prompt overlap audit: ${stats.duplicate_audit.duplicates} repeated normalized prompts. ${stats.duplicate_audit.method}`,'lab-help'));
+  const design=el('details',undefined,'lab-help-details');design.append(el('summary','Plan paired sample size & check supplied training overlap'));
+  const controls=el('div',undefined,'lab-review-fields'),fields={};for(const [k,label,value]of [['difference','Minimum detectable difference (%)',5],['discordance','Expected discordant pairs (%)',20],['alpha','Significance level (%)',5],['power','Target power (%)',80]]){const l=el('label',label),i=el('input');i.type='number';i.min='0.01';i.max='100';i.step='any';i.value=value;i.setAttribute('aria-label',label);l.append(i);controls.append(l);fields[k]=i;}const out=el('p',undefined,'lab-help');out.setAttribute('role','status');const calculate=()=>{try{const plan=pairedPowerPlan(Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,Number(i.value)/100])));out.textContent=plan.pairedCases+' paired cases. '+plan.method;}catch(e){out.textContent=e.message;}};for(const i of Object.values(fields))i.oninput=calculate;calculate();const overlap=el('textarea');overlap.setAttribute('aria-label','Known training prompts, one per line');overlap.placeholder='Optional: known training prompts, one per line (local only)';const overlapResult=el('p',undefined,'lab-help');design.append(controls,out,overlap,btn('Check exact overlap',()=>{const known=overlap.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const audit=duplicateAudit(run.cases,known);overlapResult.textContent=(known.length?`${audit.trainingOverlap} evaluation prompts match ${known.length} supplied training prompts. `:'No training set supplied. ')+audit.method;}),overlapResult);host.append(design);
   host.append(btn('Download statistical report',()=>save('constraint-statistics.json',{dataset_id:run.dataset_id,run_id:run.run_id,generated_at:new Date().toISOString(),...stats})));
 }
 

@@ -47,7 +47,9 @@ let timeoutId=0;const timeouts=new Map();
 const localMemory=new Map();const localStorage={getItem:k=>localMemory.get(k)||null,setItem:(k,v)=>localMemory.set(k,String(v)),removeItem:k=>localMemory.delete(k)};
 const context=vm.createContext({TextEncoder,crypto:webcrypto,structuredClone,localStorage,confirm:()=>true,document,window:{addEventListener(){},matchMedia(){return {matches:true}}},Option,fetch,console,URL,AbortController,Blob,Date,Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,options={}){this.type=type;Object.assign(this,options);}},navigator:{clipboard:{writeText:async()=>{}}},setTimeout:(fn,ms)=>{const id=++timeoutId;if(ms<3000)timeouts.set(id,setTimeout(fn,1));return id;},clearTimeout:id=>{clearTimeout(timeouts.get(id));timeouts.delete(id);},setInterval:()=>++timeoutId,clearInterval(){}});
 
-const research=fs.readFileSync(new URL('../assets/lab-research.js',import.meta.url),'utf8').replace(/^export /gm,'');
+const stats=fs.readFileSync(new URL('../engine/statistical-design.js',import.meta.url),'utf8').replace(/^export /gm,'');
+vm.runInContext(stats,context);
+const research=fs.readFileSync(new URL('../assets/lab-research.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/m,'').replace(/^export /gm,'');
 const names=[...research.matchAll(/^function (\w+)/gm)].map(m=>m[1]);
 vm.runInContext('window.LabResearch=(()=>{'+research+';return {initResearchLab,normalizeImportedRun,latencyProfileFromProbe,evaluationEvidenceSummary};})();',context);
 const source=fs.readFileSync(new URL('../lab.js',import.meta.url),'utf8').replace("import { initResearchLab, normalizeImportedRun, latencyProfileFromProbe, evaluationEvidenceSummary } from './assets/lab-research.js';","const {initResearchLab,normalizeImportedRun,latencyProfileFromProbe,evaluationEvidenceSummary}=window.LabResearch;").replace(/^export /gm,'');
