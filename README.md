@@ -186,3 +186,6 @@ This package does not deploy itself or create hosting accounts. The remaining ho
 - [VERIFICATION.md](VERIFICATION.md), [PERFORMANCE.md](PERFORMANCE.md): actual checks and measurement scope.
 - [backend/V15-API.md](backend/V15-API.md), [backend/V14-API.md](backend/V14-API.md), [backend/V13-API.md](backend/V13-API.md), [engine/API.md](engine/API.md): current and retained API/engine contracts.
 - [CHANGELOG.md](CHANGELOG.md): release history.
+
+### 15.2 platform update
+See [PLATFORM-UPDATE.md](PLATFORM-UPDATE.md) for the new OIDC, reviewed tariff, uncertainty, evidence inventory, alert-delivery, signed data-plugin, subscription and recovery controls, plus explicit external acceptance boundaries. Existing 15.0 API contracts remain compatible.

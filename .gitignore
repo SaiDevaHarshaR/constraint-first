@@ -16,3 +16,6 @@ qa-previews/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+*.enc
+*.pem
+*.key

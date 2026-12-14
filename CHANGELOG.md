@@ -94,3 +94,6 @@ Catalog availability is checked by a real run, not inferred from a name. Confide
 ## 11.7 — Evidence-first research beta
 
 Introduced empty/real-catalog-first startup, explicit examples, quality provenance fields, compatible-scale checks, advanced cost assumptions, volume sensitivity, candidate filters, local scenarios and decision export primitives. V12 replaces the older input-only sharing and extends these foundations with complete evidence snapshots, measured validation and team review.
+
+## 15.2 — Platform implementation
+OIDC-only optional identity; reviewed volume tariff ranking; paired joint uncertainty and hierarchical beta-binomial; public evidence coverage and private measured archive; signed data-only plugin protocol; durable signed alert delivery; opt-in recurring subscription entitlements; authenticated encrypted backup; external-inference residency block; operator acceptance documentation. Existing decision artifacts retain compatible legacy calculation modes. No live provider, payment, hosting or audit certification.

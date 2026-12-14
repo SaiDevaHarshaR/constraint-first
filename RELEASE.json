@@ -1,22 +1,25 @@
 {
-  "release": "15.1.0",
+  "release": "15.2.0",
   "api_compatibility": "15.0",
-  "build_revision": "15.1-science",
-  "scientific_engine": "15.0.0",
-  "legacy_engine": "14.0.0",
+  "build_revision": "15.2-platform",
+  "engine_versions": [
+    "14.0.0",
+    "15.0.0",
+    "16.0.0"
+  ],
   "date": "2026-12-14",
   "tests": {
-    "javascript": 143,
-    "backend": 164,
-    "backend_subtests": 3,
-    "existing_dom_scripts": 12,
-    "new_dom_script": 1,
-    "static_html_ids": 216,
-    "offline_native_chromium_suites": 2
+    "javascript": 151,
+    "backend": 175,
+    "backend_subtests": 8,
+    "existing_dom_scripts": 13,
+    "native_offline_chromium_suites": 2,
+    "additional_native_platform_suite": true,
+    "static_html_ids": 216
   },
   "deployed": false,
   "live_provider_calls": 0,
   "production_certified": false,
-  "verification": "SCIENCE-VERIFICATION.md",
-  "audit": "GROK-AUDIT.md"
+  "verification": "PLATFORM-VERIFICATION.md",
+  "acceptance": "PLATFORM-UPDATE.md"
 }

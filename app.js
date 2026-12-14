@@ -1,3 +1,4 @@
+import {mountPlatformUI} from './assets/platform-ui.js';
 import { runCalculator, validateModel, DEFAULT_WEIGHTS, COST_DEFAULTS, REALISM_DEFAULTS, rowQuality, modelQuality, sensitivityCosts, calculateCost, validateWeights } from './engine/index.js';
 import { empiricalLatencyStatus } from './engine/latency.js';
 import { EngineClient } from './engine/client.js';
@@ -235,6 +236,10 @@ assuranceTools=mountAssuranceUI({getState:researchState,getApiBase:()=>apiBase,o
 operationsTools=mountOperationsUI({getApiBase:()=>apiBase,guestMode,navigate,toast,download,accountId});
 trustAuditTools=mountTrustAudit({host:$('evidence-readiness'),getState:researchState,onEdit:id=>{const m=models.find(x=>x.id===id);if(m)editModel(m);},onCatalog:browseRealModels,onValidate:validateShortlist,onDecisions:()=>navigate('decisions'),onAssumptions:()=>{const e=$('cost-assumptions');e.open=true;e.scrollIntoView({behavior:'smooth',block:'center'});e.querySelector('summary')?.focus();}});
 scienceTools=mountScienceUI({getState:researchState,download});
+const platformTools=mountPlatformUI({getState:researchState,patchModel:patchEvidence,download,getApiBase:()=>apiBase,navigate,onValidate:validateCandidate,toast});
+const platformButton=button('Platform research tools',()=>platformTools.open('coverage'),'button secondary compact');platformButton.id='platform-tools';primaryEvidenceButton.after(platformButton);
+const tariffButton=button('Volume tariffs & plugins',()=>platformTools.open('tariff'),'button secondary compact');tariffButton.id='platform-tariff-button';$('cost-assumptions').append(tariffButton);
+const uncertaintyButton=button('Joint uncertainty & hierarchical inference',()=>platformTools.open('uncertainty'),'button secondary compact');uncertaintyButton.id='platform-uncertainty-button';$('science-method-panel').append(uncertaintyButton);
 if(!saved)scienceTools.writeMethod(DEFAULT_METHOD);
 evaluationImportTools=mountEvaluationImport({getModels:()=>activeModels(),onApply:m=>{if(!patchEvidence(m))return false;writeInputs({...constraints,qualityDimension:'overall',qualityScale:m.quality_evidence.scale,decisionMethod:m.quality_evidence.protocol_version?{...DEFAULT_METHOD}:constraints.decisionMethod},workload);analyze();return true;},onToast:toast});
 $('open-local-evidence-import').addEventListener('click',()=>evaluationImportTools.open());
