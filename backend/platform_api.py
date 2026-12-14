@@ -27,15 +27,16 @@ def auth(request):
 @router.get('/platform/capabilities')
 def capabilities(request:Request):
     u=getattr(request.state,'account',None)
-    return {'identity':{'oidc':enterprise_identity.configured(),'saml':'External SAML-to-OIDC broker required','password_allowed':os.getenv('OIDC_ONLY')!='1'},'billing':{'configured':subscriptions.configured(),'mode':subscriptions.mode(),'plan':u['plan'] if u else 'guest'},'build':'15.2-platform','data_residency':{'configured_region':os.getenv('CONSTRAINT_HOST_REGION') or None,'provider_regions_verified':False,'external_inference_blocked':os.getenv('CONSTRAINT_REQUIRE_DATA_RESIDENCY')=='1' or os.getenv('CONSTRAINT_DISABLE_EXTERNAL_INFERENCE')=='1'},'production_certified':False}
+    return {'identity':{'oidc':enterprise_identity.configured(),'saml':'External SAML-to-OIDC broker required','password_allowed':os.getenv('OIDC_ONLY')!='1'},'billing':{'configured':subscriptions.configured(),'mode':subscriptions.mode(),'plan':u['plan'] if u else 'guest'},'build':'15.3-decision-loop','data_residency':{'configured_region':os.getenv('CONSTRAINT_HOST_REGION') or None,'provider_regions_verified':False,'external_inference_blocked':os.getenv('CONSTRAINT_REQUIRE_DATA_RESIDENCY')=='1' or os.getenv('CONSTRAINT_DISABLE_EXTERNAL_INFERENCE')=='1'},'production_certified':False}
 
 @router.get('/platform/evidence-coverage')
 async def coverage(refresh:bool=False):
     rows=await registry.get_cached_models(force=refresh)
     aider=(await public_evidence.get_public_evidence(refresh=False)).get('records',[])
     live=json.loads((DATA/'livebench-evidence.json').read_text(encoding='utf-8')).get('records',[])
-    mapped={};sources={}
-    for r in aider+live:
+    publisher=json.loads((DATA/'publisher-cohort.json').read_text(encoding='utf-8')).get('records',[])
+    mapped={}
+    for r in aider+live+publisher:
         for mid in r.get('catalog_ids',[]):
             mapped.setdefault(mid,[]).append({'id':r.get('id'),'checkpoint':r.get('checkpoint'),'benchmark':r.get('benchmark'),'match_kind':r.get('match_kind'),'reported_at':r.get('reported_at'),'n':r.get('n'),'source_url':(r.get('quality') or {}).get('evidence',{}).get('source_url'),'endpoint_verified':False})
     # Query metadata once instead of N independent database connections; no inference.

@@ -1,0 +1,2709 @@
+{
+  "source": {
+    "label": "Qwen Team published instruction-model comparisons",
+    "url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+    "methodology_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+    "attribution": "Qwen Team; factual table values with attribution"
+  },
+  "snapshot": {
+    "observed_at": "2026-12-14",
+    "origin": "bundled reviewed factual transcription",
+    "content_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+    "stale": true
+  },
+  "warnings": [
+    "Historical published data only; not a current hosted endpoint observation. No sample size, confidence interval or latency inferred."
+  ],
+  "records": [
+    {
+      "id": "qwen-report-2024-09-19/7B/Gemma2-9b-IT/HumanEval",
+      "checkpoint": "Gemma2-9b-IT",
+      "display_name": "Gemma2-9b-IT",
+      "benchmark": "Qwen 2024-09-19 7B comparison / HumanEval",
+      "catalog_ids": [
+        "google/gemma-2-9b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "HumanEval",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 68.9,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / HumanEval",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported HumanEval score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "HumanEval",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-9b-IT",
+          "dataset_id": "Qwen-report-7B/HumanEval",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "0e39531e9290a641e0bb79049b4afa5f447cba7ab672f9fd7177695912538a95",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Gemma2-9b-IT/MATH",
+      "checkpoint": "Gemma2-9b-IT",
+      "display_name": "Gemma2-9b-IT",
+      "benchmark": "Qwen 2024-09-19 7B comparison / MATH",
+      "catalog_ids": [
+        "google/gemma-2-9b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "MATH",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 44.3,
+        "dimension": "mathematics",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / MATH",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MATH score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MATH",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-9b-IT",
+          "dataset_id": "Qwen-report-7B/MATH",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "2997594212ed3c3b1a3235d00a9494cb4077e5e72b3289e033ae5b6320386055",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Gemma2-9b-IT/IFeval strict-prompt",
+      "checkpoint": "Gemma2-9b-IT",
+      "display_name": "Gemma2-9b-IT",
+      "benchmark": "Qwen 2024-09-19 7B comparison / IFeval strict-prompt",
+      "catalog_ids": [
+        "google/gemma-2-9b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "IFeval strict-prompt",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 70.1,
+        "dimension": "instruction_following",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / IFeval strict-prompt",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported IFeval strict-prompt score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "IFeval strict-prompt",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-9b-IT",
+          "dataset_id": "Qwen-report-7B/IFeval strict-prompt",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "32f6648a7e774a1ed3c14e06c127c08a31bb949a556c3eca4f5f36e57c73f359",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Gemma2-9b-IT/MMLU-Pro",
+      "checkpoint": "Gemma2-9b-IT",
+      "display_name": "Gemma2-9b-IT",
+      "benchmark": "Qwen 2024-09-19 7B comparison / MMLU-Pro",
+      "catalog_ids": [
+        "google/gemma-2-9b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "MMLU-Pro",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 52.1,
+        "dimension": "knowledge",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / MMLU-Pro",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MMLU-Pro score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MMLU-Pro",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-9b-IT",
+          "dataset_id": "Qwen-report-7B/MMLU-Pro",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "d9c283e07a978fd720bdcbcf8664cef1971cb946142575495e5dba4be62c4bd1",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Gemma2-9b-IT/LiveCodeBench 2305-2409",
+      "checkpoint": "Gemma2-9b-IT",
+      "display_name": "Gemma2-9b-IT",
+      "benchmark": "Qwen 2024-09-19 7B comparison / LiveCodeBench 2305-2409",
+      "catalog_ids": [
+        "google/gemma-2-9b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "LiveCodeBench 2305-2409",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 18.9,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / LiveCodeBench 2305-2409",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported LiveCodeBench 2305-2409 score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "LiveCodeBench 2305-2409",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-9b-IT",
+          "dataset_id": "Qwen-report-7B/LiveCodeBench 2305-2409",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "22294fa2ada6117fcee03a6c7965639109ac7bb3acdd52b56e45dfab73a587e3",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Gemma2-9b-IT/GPQA",
+      "checkpoint": "Gemma2-9b-IT",
+      "display_name": "Gemma2-9b-IT",
+      "benchmark": "Qwen 2024-09-19 7B comparison / GPQA",
+      "catalog_ids": [
+        "google/gemma-2-9b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "GPQA",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 32.8,
+        "dimension": "reasoning",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / GPQA",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported GPQA score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "GPQA",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-9b-IT",
+          "dataset_id": "Qwen-report-7B/GPQA",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "6ddbe91443292442852c041fdf93d92a953517d6e0b1e47f74b056f43eeeb3c2",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Llama3.1-8B-Instruct/HumanEval",
+      "checkpoint": "Llama3.1-8B-Instruct",
+      "display_name": "Llama3.1-8B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / HumanEval",
+      "catalog_ids": [
+        "meta-llama/llama-3.1-8b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "HumanEval",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 72.6,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / HumanEval",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported HumanEval score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "HumanEval",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Llama3.1-8B-Instruct",
+          "dataset_id": "Qwen-report-7B/HumanEval",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "31cfb9806174a427054f5a04712c9797da2b459c73429a03867ac9e3fc9ca7bb",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Llama3.1-8B-Instruct/MATH",
+      "checkpoint": "Llama3.1-8B-Instruct",
+      "display_name": "Llama3.1-8B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / MATH",
+      "catalog_ids": [
+        "meta-llama/llama-3.1-8b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "MATH",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 51.9,
+        "dimension": "mathematics",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / MATH",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MATH score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MATH",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Llama3.1-8B-Instruct",
+          "dataset_id": "Qwen-report-7B/MATH",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "fba453a823fe83e09d9e0462d50fa2e35aa939c5eb355338b7f3567af955df5f",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Llama3.1-8B-Instruct/IFeval strict-prompt",
+      "checkpoint": "Llama3.1-8B-Instruct",
+      "display_name": "Llama3.1-8B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / IFeval strict-prompt",
+      "catalog_ids": [
+        "meta-llama/llama-3.1-8b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "IFeval strict-prompt",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 75.9,
+        "dimension": "instruction_following",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / IFeval strict-prompt",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported IFeval strict-prompt score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "IFeval strict-prompt",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Llama3.1-8B-Instruct",
+          "dataset_id": "Qwen-report-7B/IFeval strict-prompt",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "1d178afd2a6c55094667fe0b0fc2b4182231b657d30b421b3ef5f385708595b6",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Llama3.1-8B-Instruct/MMLU-Pro",
+      "checkpoint": "Llama3.1-8B-Instruct",
+      "display_name": "Llama3.1-8B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / MMLU-Pro",
+      "catalog_ids": [
+        "meta-llama/llama-3.1-8b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "MMLU-Pro",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 48.3,
+        "dimension": "knowledge",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / MMLU-Pro",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MMLU-Pro score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MMLU-Pro",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Llama3.1-8B-Instruct",
+          "dataset_id": "Qwen-report-7B/MMLU-Pro",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "0b698a425f76d0cf86c399bd8bf841d3876ecdff5fefce3fa36d7e43595e5fb8",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Llama3.1-8B-Instruct/LiveCodeBench 2305-2409",
+      "checkpoint": "Llama3.1-8B-Instruct",
+      "display_name": "Llama3.1-8B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / LiveCodeBench 2305-2409",
+      "catalog_ids": [
+        "meta-llama/llama-3.1-8b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "LiveCodeBench 2305-2409",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 8.3,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / LiveCodeBench 2305-2409",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported LiveCodeBench 2305-2409 score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "LiveCodeBench 2305-2409",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Llama3.1-8B-Instruct",
+          "dataset_id": "Qwen-report-7B/LiveCodeBench 2305-2409",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "cd1b0d6633a141220487a4cbe48074f546adc549a96511b7059166cda19517fb",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Llama3.1-8B-Instruct/GPQA",
+      "checkpoint": "Llama3.1-8B-Instruct",
+      "display_name": "Llama3.1-8B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / GPQA",
+      "catalog_ids": [
+        "meta-llama/llama-3.1-8b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "GPQA",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 32.8,
+        "dimension": "reasoning",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / GPQA",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported GPQA score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "GPQA",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Llama3.1-8B-Instruct",
+          "dataset_id": "Qwen-report-7B/GPQA",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "980ca6c6cead8a670e373fab34d31c0d1d75f9979d5db746c78401b9a212d22f",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2-7B-Instruct/HumanEval",
+      "checkpoint": "Qwen2-7B-Instruct",
+      "display_name": "Qwen2-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / HumanEval",
+      "catalog_ids": [
+        "qwen/qwen-2-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "HumanEval",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 79.9,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / HumanEval",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported HumanEval score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "HumanEval",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/HumanEval",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "9a1b1200c9e89f0b6beeb7aa2b60af480769d0f312aa996e71b069e1004e0f3c",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2-7B-Instruct/MATH",
+      "checkpoint": "Qwen2-7B-Instruct",
+      "display_name": "Qwen2-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / MATH",
+      "catalog_ids": [
+        "qwen/qwen-2-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "MATH",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 52.9,
+        "dimension": "mathematics",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / MATH",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MATH score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MATH",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/MATH",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "43a93bcd5882a0a238b4a2e5acf1cbcf620a2c6b39d81468a215375f4d2a2216",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2-7B-Instruct/IFeval strict-prompt",
+      "checkpoint": "Qwen2-7B-Instruct",
+      "display_name": "Qwen2-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / IFeval strict-prompt",
+      "catalog_ids": [
+        "qwen/qwen-2-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "IFeval strict-prompt",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 54.7,
+        "dimension": "instruction_following",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / IFeval strict-prompt",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported IFeval strict-prompt score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "IFeval strict-prompt",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/IFeval strict-prompt",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "91620e4a207137e6a2fec78a72d14651fa2a66300300a2035a89802b25e17f6a",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2-7B-Instruct/MMLU-Pro",
+      "checkpoint": "Qwen2-7B-Instruct",
+      "display_name": "Qwen2-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / MMLU-Pro",
+      "catalog_ids": [
+        "qwen/qwen-2-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "MMLU-Pro",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 44.1,
+        "dimension": "knowledge",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / MMLU-Pro",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MMLU-Pro score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MMLU-Pro",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/MMLU-Pro",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "42a2d3c0c7cc0cedcf6234dcb8eb84cac1de41454f1808047548ca9aaf13a97b",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2-7B-Instruct/LiveCodeBench 2305-2409",
+      "checkpoint": "Qwen2-7B-Instruct",
+      "display_name": "Qwen2-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / LiveCodeBench 2305-2409",
+      "catalog_ids": [
+        "qwen/qwen-2-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "LiveCodeBench 2305-2409",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 23.9,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / LiveCodeBench 2305-2409",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported LiveCodeBench 2305-2409 score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "LiveCodeBench 2305-2409",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/LiveCodeBench 2305-2409",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "5b2d90259563aca2703306d30c8b597aae5e59897fa297733d75fdc2fe33bca7",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2-7B-Instruct/GPQA",
+      "checkpoint": "Qwen2-7B-Instruct",
+      "display_name": "Qwen2-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / GPQA",
+      "catalog_ids": [
+        "qwen/qwen-2-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "GPQA",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 34.3,
+        "dimension": "reasoning",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / GPQA",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported GPQA score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "GPQA",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/GPQA",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "babfd997eeee7424088e74a920c4af9f61991ff730b3211bb7da7f0ebeea2b80",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2.5-7B-Instruct/HumanEval",
+      "checkpoint": "Qwen2.5-7B-Instruct",
+      "display_name": "Qwen2.5-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / HumanEval",
+      "catalog_ids": [
+        "qwen/qwen-2.5-7b-instruct",
+        "qwen/qwen2.5-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "HumanEval",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 84.8,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / HumanEval",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported HumanEval score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "HumanEval",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/HumanEval",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "fda227d46988e003d73e7ac0cf4f201b7e1e142dd6ca24a2aa198ffae3884551",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2.5-7B-Instruct/MATH",
+      "checkpoint": "Qwen2.5-7B-Instruct",
+      "display_name": "Qwen2.5-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / MATH",
+      "catalog_ids": [
+        "qwen/qwen-2.5-7b-instruct",
+        "qwen/qwen2.5-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "MATH",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 75.5,
+        "dimension": "mathematics",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / MATH",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MATH score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MATH",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/MATH",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "f97419c43e8c1a7fb2eab6313f685296bf3730b3e693a28cf2de6b419da53302",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2.5-7B-Instruct/IFeval strict-prompt",
+      "checkpoint": "Qwen2.5-7B-Instruct",
+      "display_name": "Qwen2.5-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / IFeval strict-prompt",
+      "catalog_ids": [
+        "qwen/qwen-2.5-7b-instruct",
+        "qwen/qwen2.5-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "IFeval strict-prompt",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 71.2,
+        "dimension": "instruction_following",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / IFeval strict-prompt",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported IFeval strict-prompt score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "IFeval strict-prompt",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/IFeval strict-prompt",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "57d66aa7eb3b40b456715810e52959a5909982ec964051e5efebe3d8ef4dd3d1",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2.5-7B-Instruct/MMLU-Pro",
+      "checkpoint": "Qwen2.5-7B-Instruct",
+      "display_name": "Qwen2.5-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / MMLU-Pro",
+      "catalog_ids": [
+        "qwen/qwen-2.5-7b-instruct",
+        "qwen/qwen2.5-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "MMLU-Pro",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 56.3,
+        "dimension": "knowledge",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / MMLU-Pro",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MMLU-Pro score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MMLU-Pro",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/MMLU-Pro",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "cb69379168c4521f562d0a6f5a87f142f7150cf5a5483ccda35e609562ccd8eb",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2.5-7B-Instruct/LiveCodeBench 2305-2409",
+      "checkpoint": "Qwen2.5-7B-Instruct",
+      "display_name": "Qwen2.5-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / LiveCodeBench 2305-2409",
+      "catalog_ids": [
+        "qwen/qwen-2.5-7b-instruct",
+        "qwen/qwen2.5-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "LiveCodeBench 2305-2409",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 28.7,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / LiveCodeBench 2305-2409",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported LiveCodeBench 2305-2409 score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "LiveCodeBench 2305-2409",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/LiveCodeBench 2305-2409",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "1011cc90a9d95d50ea5dcf87314afae2d1ab7b7cddcf5ba0eab1924bf36858d7",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/7B/Qwen2.5-7B-Instruct/GPQA",
+      "checkpoint": "Qwen2.5-7B-Instruct",
+      "display_name": "Qwen2.5-7B-Instruct",
+      "benchmark": "Qwen 2024-09-19 7B comparison / GPQA",
+      "catalog_ids": [
+        "qwen/qwen-2.5-7b-instruct",
+        "qwen/qwen2.5-7b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "7B",
+        "published_metric": "GPQA",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 36.4,
+        "dimension": "reasoning",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 7B comparison / GPQA",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported GPQA score from the instruction-model 7B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "GPQA",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-7B-Instruct",
+          "dataset_id": "Qwen-report-7B/GPQA",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 7B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "c60a1cb9daa29f9c11b156477702b151de1ac6876e65ca936ae66332e4e34c3a",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Gemma2-2B-IT/HumanEval",
+      "checkpoint": "Gemma2-2B-IT",
+      "display_name": "Gemma2-2B-IT",
+      "benchmark": "Qwen 2024-09-19 3B comparison / HumanEval",
+      "catalog_ids": [
+        "google/gemma-2-2b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "HumanEval",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 68.9,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / HumanEval",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported HumanEval score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "HumanEval",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-2B-IT",
+          "dataset_id": "Qwen-report-3B/HumanEval",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "6932e32aa5fcee363e2c9183d9e368a7330b68829eff9165822d9e4783f1a88b",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Gemma2-2B-IT/MATH",
+      "checkpoint": "Gemma2-2B-IT",
+      "display_name": "Gemma2-2B-IT",
+      "benchmark": "Qwen 2024-09-19 3B comparison / MATH",
+      "catalog_ids": [
+        "google/gemma-2-2b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "MATH",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 26.6,
+        "dimension": "mathematics",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / MATH",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MATH score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MATH",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-2B-IT",
+          "dataset_id": "Qwen-report-3B/MATH",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "f2880745873a3508acee5c178d2d9e490acdaf19a58373c33366bb6f02e9013c",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Gemma2-2B-IT/IFeval strict-prompt",
+      "checkpoint": "Gemma2-2B-IT",
+      "display_name": "Gemma2-2B-IT",
+      "benchmark": "Qwen 2024-09-19 3B comparison / IFeval strict-prompt",
+      "catalog_ids": [
+        "google/gemma-2-2b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "IFeval strict-prompt",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 51.0,
+        "dimension": "instruction_following",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / IFeval strict-prompt",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported IFeval strict-prompt score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "IFeval strict-prompt",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-2B-IT",
+          "dataset_id": "Qwen-report-3B/IFeval strict-prompt",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "7d4316ffca7034ce0b5bb7bb873ec5cba4020afec05695a07e3ccaa0190280fe",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Gemma2-2B-IT/MMLU-Pro",
+      "checkpoint": "Gemma2-2B-IT",
+      "display_name": "Gemma2-2B-IT",
+      "benchmark": "Qwen 2024-09-19 3B comparison / MMLU-Pro",
+      "catalog_ids": [
+        "google/gemma-2-2b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "MMLU-Pro",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 26.7,
+        "dimension": "knowledge",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / MMLU-Pro",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MMLU-Pro score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MMLU-Pro",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-2B-IT",
+          "dataset_id": "Qwen-report-3B/MMLU-Pro",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "27610751f3d6547676620b42ec7a3e11916e8dfbb5c4500249401b92290bfd09",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Gemma2-2B-IT/LiveCodeBench 2305-2409",
+      "checkpoint": "Gemma2-2B-IT",
+      "display_name": "Gemma2-2B-IT",
+      "benchmark": "Qwen 2024-09-19 3B comparison / LiveCodeBench 2305-2409",
+      "catalog_ids": [
+        "google/gemma-2-2b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "LiveCodeBench 2305-2409",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 5.8,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / LiveCodeBench 2305-2409",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported LiveCodeBench 2305-2409 score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "LiveCodeBench 2305-2409",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-2B-IT",
+          "dataset_id": "Qwen-report-3B/LiveCodeBench 2305-2409",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "c8fca6b376baf89b727910959608681857bd34576ebec726b88262b098f41124",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Gemma2-2B-IT/GPQA",
+      "checkpoint": "Gemma2-2B-IT",
+      "display_name": "Gemma2-2B-IT",
+      "benchmark": "Qwen 2024-09-19 3B comparison / GPQA",
+      "catalog_ids": [
+        "google/gemma-2-2b-it"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "GPQA",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 29.3,
+        "dimension": "reasoning",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / GPQA",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported GPQA score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "GPQA",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Gemma2-2B-IT",
+          "dataset_id": "Qwen-report-3B/GPQA",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "c30b3206c602700bbe9908c790adebf7ff4e3b139bf40f3967f8a9758fb764bc",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Phi3.5-mini-Instruct/HumanEval",
+      "checkpoint": "Phi3.5-mini-Instruct",
+      "display_name": "Phi3.5-mini-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / HumanEval",
+      "catalog_ids": [
+        "microsoft/phi-3.5-mini-128k-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "HumanEval",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 72.6,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / HumanEval",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported HumanEval score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "HumanEval",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Phi3.5-mini-Instruct",
+          "dataset_id": "Qwen-report-3B/HumanEval",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "4e311ef226f604b779897b1af9a0ffe6520513574a83389a5be765466a6e928d",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Phi3.5-mini-Instruct/MATH",
+      "checkpoint": "Phi3.5-mini-Instruct",
+      "display_name": "Phi3.5-mini-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / MATH",
+      "catalog_ids": [
+        "microsoft/phi-3.5-mini-128k-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "MATH",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 48.5,
+        "dimension": "mathematics",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / MATH",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MATH score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MATH",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Phi3.5-mini-Instruct",
+          "dataset_id": "Qwen-report-3B/MATH",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "a00607ab7bc98eae2a376f20c1057f34104da95739857050ce699581941115af",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Phi3.5-mini-Instruct/IFeval strict-prompt",
+      "checkpoint": "Phi3.5-mini-Instruct",
+      "display_name": "Phi3.5-mini-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / IFeval strict-prompt",
+      "catalog_ids": [
+        "microsoft/phi-3.5-mini-128k-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "IFeval strict-prompt",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 52.1,
+        "dimension": "instruction_following",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / IFeval strict-prompt",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported IFeval strict-prompt score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "IFeval strict-prompt",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Phi3.5-mini-Instruct",
+          "dataset_id": "Qwen-report-3B/IFeval strict-prompt",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "7389b7ee703b6c24d6ae813170505823695621ff1827e4a5112429270550bdf8",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Phi3.5-mini-Instruct/MMLU-Pro",
+      "checkpoint": "Phi3.5-mini-Instruct",
+      "display_name": "Phi3.5-mini-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / MMLU-Pro",
+      "catalog_ids": [
+        "microsoft/phi-3.5-mini-128k-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "MMLU-Pro",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 47.5,
+        "dimension": "knowledge",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / MMLU-Pro",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MMLU-Pro score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MMLU-Pro",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Phi3.5-mini-Instruct",
+          "dataset_id": "Qwen-report-3B/MMLU-Pro",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "d679de0b6f055e63c46c8db16ee0953f2c517f4dbbe88069023ca4aca3174dad",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Phi3.5-mini-Instruct/LiveCodeBench 2305-2409",
+      "checkpoint": "Phi3.5-mini-Instruct",
+      "display_name": "Phi3.5-mini-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / LiveCodeBench 2305-2409",
+      "catalog_ids": [
+        "microsoft/phi-3.5-mini-128k-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "LiveCodeBench 2305-2409",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 15.8,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / LiveCodeBench 2305-2409",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported LiveCodeBench 2305-2409 score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "LiveCodeBench 2305-2409",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Phi3.5-mini-Instruct",
+          "dataset_id": "Qwen-report-3B/LiveCodeBench 2305-2409",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "2e3f2b96de2fb33efff818b34676395b323c7e8f4bcf617514a5e095293fcbb0",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Phi3.5-mini-Instruct/GPQA",
+      "checkpoint": "Phi3.5-mini-Instruct",
+      "display_name": "Phi3.5-mini-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / GPQA",
+      "catalog_ids": [
+        "microsoft/phi-3.5-mini-128k-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "GPQA",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 27.2,
+        "dimension": "reasoning",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / GPQA",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported GPQA score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "GPQA",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Phi3.5-mini-Instruct",
+          "dataset_id": "Qwen-report-3B/GPQA",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "27266a6bb59e849674554d39eafcf80b0e59e1ac91a91068a038d654a939199d",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/MiniCPM3-4B/HumanEval",
+      "checkpoint": "MiniCPM3-4B",
+      "display_name": "MiniCPM3-4B",
+      "benchmark": "Qwen 2024-09-19 3B comparison / HumanEval",
+      "catalog_ids": [],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "HumanEval",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 74.4,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / HumanEval",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported HumanEval score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "HumanEval",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "MiniCPM3-4B",
+          "dataset_id": "Qwen-report-3B/HumanEval",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "c350b3f7f812e7991f04f6e08e73ca28f86100a5b55cee28ac0214d4107441fc",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/MiniCPM3-4B/MATH",
+      "checkpoint": "MiniCPM3-4B",
+      "display_name": "MiniCPM3-4B",
+      "benchmark": "Qwen 2024-09-19 3B comparison / MATH",
+      "catalog_ids": [],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "MATH",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 46.6,
+        "dimension": "mathematics",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / MATH",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MATH score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MATH",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "MiniCPM3-4B",
+          "dataset_id": "Qwen-report-3B/MATH",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "564c4b2061a83a17f31b9106e77f56e595929789e34bbcea9648bde7b01dd194",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/MiniCPM3-4B/IFeval strict-prompt",
+      "checkpoint": "MiniCPM3-4B",
+      "display_name": "MiniCPM3-4B",
+      "benchmark": "Qwen 2024-09-19 3B comparison / IFeval strict-prompt",
+      "catalog_ids": [],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "IFeval strict-prompt",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 68.4,
+        "dimension": "instruction_following",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / IFeval strict-prompt",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported IFeval strict-prompt score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "IFeval strict-prompt",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "MiniCPM3-4B",
+          "dataset_id": "Qwen-report-3B/IFeval strict-prompt",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "2cb38141e804470212613b4913c04aa31e18fa0fdf0e9fe42b184022b4b69a42",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/MiniCPM3-4B/MMLU-Pro",
+      "checkpoint": "MiniCPM3-4B",
+      "display_name": "MiniCPM3-4B",
+      "benchmark": "Qwen 2024-09-19 3B comparison / MMLU-Pro",
+      "catalog_ids": [],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "MMLU-Pro",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 43.0,
+        "dimension": "knowledge",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / MMLU-Pro",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MMLU-Pro score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MMLU-Pro",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "MiniCPM3-4B",
+          "dataset_id": "Qwen-report-3B/MMLU-Pro",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "ce8e39570474e17271407e7da0c97892ee51407501735f8b87c28ed224ce7d95",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/MiniCPM3-4B/LiveCodeBench 2305-2409",
+      "checkpoint": "MiniCPM3-4B",
+      "display_name": "MiniCPM3-4B",
+      "benchmark": "Qwen 2024-09-19 3B comparison / LiveCodeBench 2305-2409",
+      "catalog_ids": [],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "LiveCodeBench 2305-2409",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 23.8,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / LiveCodeBench 2305-2409",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported LiveCodeBench 2305-2409 score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "LiveCodeBench 2305-2409",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "MiniCPM3-4B",
+          "dataset_id": "Qwen-report-3B/LiveCodeBench 2305-2409",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "4e95f4a0da01b7460c35dc503a39c958e0fae07e93b66c4900c782be717ca1da",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/MiniCPM3-4B/GPQA",
+      "checkpoint": "MiniCPM3-4B",
+      "display_name": "MiniCPM3-4B",
+      "benchmark": "Qwen 2024-09-19 3B comparison / GPQA",
+      "catalog_ids": [],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "GPQA",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 31.3,
+        "dimension": "reasoning",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / GPQA",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported GPQA score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "GPQA",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "MiniCPM3-4B",
+          "dataset_id": "Qwen-report-3B/GPQA",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "cc98ca75c5573c4a6b4fe339431e9a3769f2860b8613f39d9070b0bd440780f6",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Qwen2.5-3B-Instruct/HumanEval",
+      "checkpoint": "Qwen2.5-3B-Instruct",
+      "display_name": "Qwen2.5-3B-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / HumanEval",
+      "catalog_ids": [
+        "qwen/qwen-2.5-3b-instruct",
+        "qwen/qwen2.5-3b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "HumanEval",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 74.4,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / HumanEval",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported HumanEval score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "HumanEval",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-3B-Instruct",
+          "dataset_id": "Qwen-report-3B/HumanEval",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "5720dfd60be2fc45a8ee71eceff64c32c42b9789103d665b53f5e315ccd17992",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Qwen2.5-3B-Instruct/MATH",
+      "checkpoint": "Qwen2.5-3B-Instruct",
+      "display_name": "Qwen2.5-3B-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / MATH",
+      "catalog_ids": [
+        "qwen/qwen-2.5-3b-instruct",
+        "qwen/qwen2.5-3b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "MATH",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 65.9,
+        "dimension": "mathematics",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / MATH",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MATH score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MATH",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-3B-Instruct",
+          "dataset_id": "Qwen-report-3B/MATH",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "3a89e1c24a751ae3a06067714ca736db8ad823b55adcf137d2d22df7592c3c3e",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Qwen2.5-3B-Instruct/IFeval strict-prompt",
+      "checkpoint": "Qwen2.5-3B-Instruct",
+      "display_name": "Qwen2.5-3B-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / IFeval strict-prompt",
+      "catalog_ids": [
+        "qwen/qwen-2.5-3b-instruct",
+        "qwen/qwen2.5-3b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "IFeval strict-prompt",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 58.2,
+        "dimension": "instruction_following",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / IFeval strict-prompt",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported IFeval strict-prompt score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "IFeval strict-prompt",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-3B-Instruct",
+          "dataset_id": "Qwen-report-3B/IFeval strict-prompt",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "3d22351d1650800bcb24337d98f0d3d0c225337aa10fe44fb71f8fa1dbe93a1e",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Qwen2.5-3B-Instruct/MMLU-Pro",
+      "checkpoint": "Qwen2.5-3B-Instruct",
+      "display_name": "Qwen2.5-3B-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / MMLU-Pro",
+      "catalog_ids": [
+        "qwen/qwen-2.5-3b-instruct",
+        "qwen/qwen2.5-3b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "MMLU-Pro",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 43.7,
+        "dimension": "knowledge",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / MMLU-Pro",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported MMLU-Pro score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "MMLU-Pro",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-3B-Instruct",
+          "dataset_id": "Qwen-report-3B/MMLU-Pro",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "907a7785315f444d6f3e4179ba66f675f07154224eb1bcd79821505d3ad31bf9",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Qwen2.5-3B-Instruct/LiveCodeBench 2305-2409",
+      "checkpoint": "Qwen2.5-3B-Instruct",
+      "display_name": "Qwen2.5-3B-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / LiveCodeBench 2305-2409",
+      "catalog_ids": [
+        "qwen/qwen-2.5-3b-instruct",
+        "qwen/qwen2.5-3b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "LiveCodeBench 2305-2409",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 19.9,
+        "dimension": "coding",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / LiveCodeBench 2305-2409",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported LiveCodeBench 2305-2409 score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "LiveCodeBench 2305-2409",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-3B-Instruct",
+          "dataset_id": "Qwen-report-3B/LiveCodeBench 2305-2409",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "533ca0391acfafd17c87131c0f8a162fa75882fd6aa1f082211c0d799fc001fa",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    },
+    {
+      "id": "qwen-report-2024-09-19/3B/Qwen2.5-3B-Instruct/GPQA",
+      "checkpoint": "Qwen2.5-3B-Instruct",
+      "display_name": "Qwen2.5-3B-Instruct",
+      "benchmark": "Qwen 2024-09-19 3B comparison / GPQA",
+      "catalog_ids": [
+        "qwen/qwen-2.5-3b-instruct",
+        "qwen/qwen2.5-3b-instruct"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Exact catalog-ID allowlist for a named checkpoint family; current endpoint/configuration equivalence unverified.",
+      "version_pinned": false,
+      "reported_at": null,
+      "n": null,
+      "settings": {
+        "table": "3B",
+        "published_metric": "GPQA",
+        "publication_date": "2024-09-19"
+      },
+      "quality": {
+        "score": 30.3,
+        "dimension": "reasoning",
+        "evidence": {
+          "kind": "public_benchmark",
+          "scale": "Qwen 2024-09-19 3B comparison / GPQA",
+          "source": "Qwen Team / Qwen2.5-LLM",
+          "source_url": "https://qwenlm.github.io/blog/qwen2.5-llm/",
+          "method": "Publisher-reported GPQA score from the instruction-model 3B comparison table. No new run, case weighting, endpoint parity or confidence interval inferred.",
+          "date": null,
+          "published_at": "2024-09-19",
+          "checked_at": "2026-12-14",
+          "n": null,
+          "ci_low": null,
+          "ci_high": null,
+          "ci_method": null,
+          "metric": "GPQA",
+          "unit": "published points",
+          "score_type": "publisher-reported benchmark score",
+          "publisher": "Qwen Team",
+          "checkpoint": "Qwen2.5-3B-Instruct",
+          "dataset_id": "Qwen-report-3B/GPQA",
+          "dataset_version": "2024-09-19",
+          "protocol_version": "publisher table 3B/2024-09-19",
+          "grading": "publisher reported / exact protocol details not reproduced",
+          "source_revision": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_snapshot_sha256": "377e90eb3cda467b6aaad669d2bfd351a667b2fd8877d0a993db6f5aaf7ac342",
+          "source_record_sha256": "7403ae2935a13d4b0e9d306a3e1b497ee68999c1f5140c052744897c685bebd2",
+          "endpoint_verified": false,
+          "source_verified": false,
+          "contamination_notes": "Historical publisher comparison; training overlap, exact evaluation protocol and hosted endpoint equivalence not independently established."
+        }
+      },
+      "limitations": [
+        "Publisher comparison, not an independent reproduction. Unknown measurement date, case count, CI and current provider equivalence.",
+        "Only compare within the same named table and metric."
+      ]
+    }
+  ],
+  "configuration_count": 8,
+  "category_count": 6
+}

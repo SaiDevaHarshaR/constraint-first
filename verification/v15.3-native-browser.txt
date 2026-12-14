@@ -1,0 +1,1 @@
+PASS: actual V15.3 frontend and native engine worker, mocked APIs, empty-first, live constraints, diagnostics, golden sets/reviews, locked decision, light theme, inline cohort import and live weights, compare/validation handoff, five-view mobile overflow.

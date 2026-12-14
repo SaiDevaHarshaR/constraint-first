@@ -136,5 +136,5 @@ export function mountOperationsUI({getApiBase,guestMode,navigate,toast,download,
     audit.body.append(out,action('Verify audit trail',()=>perform(async()=>{const report=await api('/audit/verify'+qs());out.textContent=(report.valid?'Verified':'Verification failed')+' · '+report.event_count+' events · '+(report.head_sha256||'Empty chain');if(!report.valid)out.append(el('pre',JSON.stringify(report.issues||[],null,2),'json-preview'));})),action('Export audit checkpoint',()=>perform(async()=>{const archive=await api('/audit/export'+qs());if(!download)throw Error('Download is unavailable in this client.');download('constraint-audit-checkpoint.json',JSON.stringify(archive,null,2),'application/json');message(status,'Scoped audit archive and checkpoint exported. Keep a copy outside the application host.');})),el('p','Append-only application records and hashes detect ordinary edits. A database administrator can rewrite storage; this is not external notarization.','field-hint'));body.append(audit.root);
   }
   syncTabs();if(guestMode)guest();
-  return {onEnter,refresh:loadPane,showRecords};
+  return {onEnter,refresh:loadPane,showRecords,showMonitoring:()=>tabs.monitor.click()};
 }

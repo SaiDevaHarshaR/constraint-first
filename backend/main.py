@@ -84,10 +84,10 @@ async def health(request: Request):
     from release_security import benchmark_call_limit
     execution_limits={'benchmark_max_calls':benchmark_call_limit(),'max_benchmark_config':240}
     if accounts.enabled() and not getattr(request.state, 'account', None):
-        return {'status':'running','version':'15.0','build_revision':'15.2-platform','account_mode':'multi','guest':True,'key_configured':False,
+        return {'status':'running','version':'15.0','build_revision':'15.3-decision-loop','account_mode':'multi','guest':True,'key_configured':False,
                 'execution_limits':execution_limits,'guest_live_enabled':guest_access.enabled(),'guest_live_limits':guest_access.limits(),
                 'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}
-    return {'status': 'running', 'version': '15.0', 'build_revision':'15.2-platform', 'free_only': True,'execution_limits':execution_limits,
+    return {'status': 'running', 'version': '15.0', 'build_revision':'15.3-decision-loop', 'free_only': True,'execution_limits':execution_limits,
             'key_configured': key_configured(), 'judge_model': judge_model(),
             'judge_is_router': judge_model() == 'openrouter/free', 'job_active': manager.busy(),
             'catalog_freshness':registry.freshness(),'scheduler_enabled':scheduler.runtime_enabled()}

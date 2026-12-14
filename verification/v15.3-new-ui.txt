@@ -1,0 +1,1 @@
+PASS inline evidence workflow: observed catalog, exact cohort, atomic attach, no fictional/timing claims, live method/weights, shortlist compare, validation and monitoring handoffs.

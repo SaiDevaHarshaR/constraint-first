@@ -167,7 +167,7 @@ export function mountAssuranceUI({ getState, getApiBase, onChange, onEvidence, o
       const version = String(health.version || 'unknown');
       const match = version === '15.0' || version.startsWith('15.0.');
       build.dataset.state = match ? 'ready' : 'mismatch';
-      buildText.textContent = match ? `Frontend 15.2 platform · API ${version} · ${health.build_revision==='15.2-platform'?'matching platform build':'compatible API; deploy platform patch for matching build'}` : `Frontend 15.0 · API ${version}. Update the backend to the matching release, then hard-refresh.`;
+      buildText.textContent = match ? `Frontend 15.3 decision loop · API ${version} · ${health.build_revision==='15.3-decision-loop'?'matching decision-loop build':'compatible API; deploy decision-loop patch for matching build'}` : `Frontend 15.0 · API ${version}. Update the backend to the matching release, then hard-refresh.`;
     } catch {
       build.dataset.state = 'offline'; buildText.textContent = 'Frontend 15.0 · API unavailable. Local analysis works; check the server address in Settings.';
     } finally { buildCheck.disabled = false; }
