@@ -237,7 +237,7 @@ export function qualityMinimumChecks(model,constraints={}) {
   if(!ownObject(constraints.qualityMinimums))return [];
   return Object.entries(constraints.qualityMinimums).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([dimension,requirement])=>{
     const {score,evidence}=modelQuality(model,{qualityDimension:dimension}),scale=ownObject(requirement)?requirement.scale:null,required=ownObject(requirement)?requirement.min:null;
-    const status=!quality(score)||!quality(required)?'missing':typeof scale!=='string'||!scale.trim()||evidence.scale!==scale?'scale_mismatch':score<required?'fail':'pass';
+    const status=!quality(score)||!quality(required)||evidence.discovery_only===true?'missing':typeof scale!=='string'||!scale.trim()||evidence.scale!==scale?'scale_mismatch':score<required?'fail':'pass';
     return {dimension,required,score,scale,observedScale:typeof evidence.scale==='string'?evidence.scale:null,status,gap:['pass','fail'].includes(status)?Math.max(0,required-score):null};
   });
 }
@@ -313,6 +313,7 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   if (!nonnegative(model.output_price_per_million)) unknownFields.push('output_price_per_million');
   if (!quality(effectiveQuality)) unknownFields.push('quality_score');
   if (constraints.qualityScale && qualityEvidence.scale !== constraints.qualityScale) unknownFields.push('quality_scale');
+  if (qualityEvidence.discovery_only === true) {unknownFields.push('published_protocol_unverified');explanations.push('Published association is for discovery only. Validate the underlying metric, protocol and endpoint on a representative workload.');}
   if (!observedMode&&!empiricalMode&&!nonnegative(model.ttft_ms)) unknownFields.push('ttft_ms');
   if (!observedMode&&!empiricalMode&&!positive(model.output_tokens_per_second)) unknownFields.push('output_tokens_per_second');
   if (!context(model.context_window)) unknownFields.push('context_window');
@@ -339,7 +340,7 @@ export function evaluateModel(model, constraints, inputTokens, outputTokens, avg
   } else explanations.push(`${dollars(constraints.budget - monthlyCost)} remains in your monthly budget.`);
 
   if (unknownFields.includes('quality_scale')) explanations.push('Quality evidence does not match the requested evaluation scale.');
-  if (unknownFields.includes('quality_scale')) { /* Not comparable; never report a quality pass. */ }
+  if (unknownFields.includes('quality_scale')||unknownFields.includes('published_protocol_unverified')) { /* Not comparable or verified; never report a quality pass. */ }
   else if (!quality(effectiveQuality)) explanations.push('Quality is unknown: add a score on the same 0–100 evaluation scale.');
   else if (effectiveQuality < constraints.minQuality) {
     failedConstraints.push('minQuality');

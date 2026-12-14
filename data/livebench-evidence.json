@@ -15,7 +15,7 @@
     "max_age_seconds": 604800
   },
   "warnings": [
-    "This historical release is not a current endpoint benchmark. Scores from other releases or effort settings are not interchangeable. Sample sizes, intervals and exact run dates are unknown, not zero. Only four reviewed name associations are included."
+    "This historical release is not a current endpoint benchmark. Scores from other releases or effort settings are not interchangeable. Sample sizes, intervals and exact run dates are unknown, not zero. Twelve reviewed name associations are included. Exact catalog IDs are checked at runtime; effort settings and routes may differ."
   ],
   "records": [
     {
@@ -70,7 +70,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e7f3556f8127a817b4e22f4567af0c7990333127c1f5b17a84ec2e17c364dbae"
         }
       },
       "limitations": [
@@ -128,7 +130,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "282de927a11672721ff23ae915da982fb85565c11c0a9fd29053e9f3c27196b8"
         }
       },
       "limitations": [
@@ -187,7 +191,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "3487b9d0ef27661dfd939fc098815e3b2313e65178361bf8e2680d64137ba5e1"
         }
       },
       "limitations": [
@@ -247,7 +253,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "be019395453666007e9aba11915c03e7a179cb129f6c6b39589598cf84222773"
         }
       },
       "limitations": [
@@ -306,7 +314,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "85eb9cbf176049598b158c3741fdd4c246fb85f617c50cb3f39efeed0a461dd8"
         }
       },
       "limitations": [
@@ -365,7 +375,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ba2bb54b06bccda34228ed590348fc41173fadf309ee78b51935f0f53616fff0"
         }
       },
       "limitations": [
@@ -425,7 +437,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "0f609bd4e0c998d4528e762b20ca686c03f5a48e4f240682fb0cde764bb077f1"
         }
       },
       "limitations": [
@@ -438,9 +452,11 @@
       "checkpoint": "claude-opus-4-6-thinking-auto-high-effort",
       "display_name": "claude-opus-4-6-thinking-auto-high-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Reasoning / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-opus-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-opus-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -485,7 +501,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "401725c6c8a5aab13f54d675f608da1ed141977328d0d0da95e0f000247e22b0"
         }
       },
       "limitations": [
@@ -498,9 +516,11 @@
       "checkpoint": "claude-opus-4-6-thinking-auto-high-effort",
       "display_name": "claude-opus-4-6-thinking-auto-high-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-opus-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-opus-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -543,7 +563,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "3d157b9803c5f34131c6e0272f0d706dc6f609b90d264cd0ccfbce9552317a13"
         }
       },
       "limitations": [
@@ -556,9 +578,11 @@
       "checkpoint": "claude-opus-4-6-thinking-auto-high-effort",
       "display_name": "claude-opus-4-6-thinking-auto-high-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Agentic Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-opus-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-opus-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -602,7 +626,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "7c2535c0a5ec0adddb5ad0b20059bc5491f4a89479c474493e093a51e68defbd"
         }
       },
       "limitations": [
@@ -615,9 +641,11 @@
       "checkpoint": "claude-opus-4-6-thinking-auto-high-effort",
       "display_name": "claude-opus-4-6-thinking-auto-high-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Mathematics / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-opus-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-opus-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -662,7 +690,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "f73d5274d299c2aef6f22691825a6257154ab5cabe1ec12d62c4c983bdf1b1b3"
         }
       },
       "limitations": [
@@ -675,9 +705,11 @@
       "checkpoint": "claude-opus-4-6-thinking-auto-high-effort",
       "display_name": "claude-opus-4-6-thinking-auto-high-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Data Analysis / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-opus-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-opus-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -721,7 +753,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "228f4e908cf854f82a8ba4e1e5971d9cc91bdeadcf4f77d1af062e553d43cb52"
         }
       },
       "limitations": [
@@ -734,9 +768,11 @@
       "checkpoint": "claude-opus-4-6-thinking-auto-high-effort",
       "display_name": "claude-opus-4-6-thinking-auto-high-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Language / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-opus-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-opus-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -780,7 +816,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a92f085cb5db3e9fd218069e22c0e1fb53e465b7036a92eaae652e1e66cb66db"
         }
       },
       "limitations": [
@@ -793,9 +831,11 @@
       "checkpoint": "claude-opus-4-6-thinking-auto-high-effort",
       "display_name": "claude-opus-4-6-thinking-auto-high-effort",
       "benchmark": "LiveBench v1 2026-06-25 / IF / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-opus-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-opus-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -840,7 +880,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "83aefa58b527f048ed412d3f58ca5e86f7a2bf2c735c83091d84217a91cffb7b"
         }
       },
       "limitations": [
@@ -900,7 +942,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "c34e29e1420a499b94ebb3fdfd583675600456f6a3f4da049352d463573d4236"
         }
       },
       "limitations": [
@@ -958,7 +1002,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "5a21fe524552bece3b33000f39eaaac510ec202fe1e526ee9d51fb8a76ce44f9"
         }
       },
       "limitations": [
@@ -1017,7 +1063,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "0196a7f71a5f4eeafcb6c6a28bcee286c89bbbd6c064562f4352c9ea09d10a6f"
         }
       },
       "limitations": [
@@ -1077,7 +1125,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "7a22b599bd3098ef46907c082a0a35437397b1ec258977b98d5b6d4243a96f65"
         }
       },
       "limitations": [
@@ -1136,7 +1186,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "d09fc4d8de55a0042e251df327793801c9e8482892d9dfb7cdd902fe348afd57"
         }
       },
       "limitations": [
@@ -1195,7 +1247,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "8dcbab5cdc530927a4adb72ea56dd3ca59d0cc0ae00a065877c5cf83cca07ba5"
         }
       },
       "limitations": [
@@ -1255,7 +1309,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "544152fb32a9133fccc6a1a85699ea96598844ecf283ded969fd17cf7e63d1a7"
         }
       },
       "limitations": [
@@ -1315,7 +1371,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b0393dbc0e117afc7ddd3f0ac5becc670d14bef5361865224aabd08f373f8c0a"
         }
       },
       "limitations": [
@@ -1373,7 +1431,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "dd1c6249225c252dca1b7201fbca6ff06811742f4e6368b4b7b6e602afa9a03b"
         }
       },
       "limitations": [
@@ -1432,7 +1492,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "3e89ce18a31908dacf9d088e8909083c11c081dfe94f0848dca9dab5a56a17e3"
         }
       },
       "limitations": [
@@ -1492,7 +1554,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "480e0d328ce0fa22dac85db54a37d5e320c7f61013fbc54f78af325c15465747"
         }
       },
       "limitations": [
@@ -1551,7 +1615,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "6883b7626cb88ecf57eb5e372c574e89e2ab49a9ca0f3c6ee33a600a2d54016b"
         }
       },
       "limitations": [
@@ -1610,7 +1676,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "8fd9b551a94058d4b2b2a6086b7df75f8448dc3120afa1057cc28029cbb736d4"
         }
       },
       "limitations": [
@@ -1670,7 +1738,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1d26621d9aa9fe09ae7d28bd02d9875d5d838d140ed4890d89ecd186e7f68c33"
         }
       },
       "limitations": [
@@ -1683,9 +1753,11 @@
       "checkpoint": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "display_name": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Reasoning / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-sonnet-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-sonnet-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -1730,7 +1802,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "377a9d5dd8e72c48e00c5dacd7512da46baadc63b81567ca82dcd955f470fe3b"
         }
       },
       "limitations": [
@@ -1743,9 +1817,11 @@
       "checkpoint": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "display_name": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-sonnet-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-sonnet-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -1788,7 +1864,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1f669595632a275c6390dc941df6da38031e9aab80f9a3d2a8a9f58dd256e139"
         }
       },
       "limitations": [
@@ -1801,9 +1879,11 @@
       "checkpoint": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "display_name": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Agentic Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-sonnet-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-sonnet-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -1847,7 +1927,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "6ce102781b26293be3e1cd6835c045a1c3ae19c5c963540a92b9462020131ddd"
         }
       },
       "limitations": [
@@ -1860,9 +1942,11 @@
       "checkpoint": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "display_name": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Mathematics / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-sonnet-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-sonnet-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -1907,7 +1991,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "9476ee473eec8bed67d652625334756651b4d52241ae2e7d97bde1a381ada589"
         }
       },
       "limitations": [
@@ -1920,9 +2006,11 @@
       "checkpoint": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "display_name": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Data Analysis / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-sonnet-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-sonnet-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -1966,7 +2054,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e162a6e209499e22e183b560fc4fa46b3302caf1f01c63122911610742d20271"
         }
       },
       "limitations": [
@@ -1979,9 +2069,11 @@
       "checkpoint": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "display_name": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "benchmark": "LiveBench v1 2026-06-25 / Language / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-sonnet-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-sonnet-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -2025,7 +2117,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "f4fa1c0ae1588891f1ca50e28688cf3406aea78eb83b5b7890df1aa377366599"
         }
       },
       "limitations": [
@@ -2038,9 +2132,11 @@
       "checkpoint": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "display_name": "claude-sonnet-4-6-thinking-auto-medium-effort",
       "benchmark": "LiveBench v1 2026-06-25 / IF / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "anthropic/claude-sonnet-4.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/anthropic/claude-sonnet-4.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -2085,7 +2181,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "244bc04654896e37fd5f516bef98d75a61eea610255eb9d15bd16da16bb24bf4"
         }
       },
       "limitations": [
@@ -2145,7 +2243,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "800c4a212473e781179139be8782bbc630f059a5231e7b34460b3300dc9ac341"
         }
       },
       "limitations": [
@@ -2203,7 +2303,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "39f5799c7270a76df13c3d67a98c54c122bb37002f774c77fd9ca02a038123d7"
         }
       },
       "limitations": [
@@ -2262,7 +2364,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ebef55a6307d98fd52ee0ff80e6644e0443ac8d891b3dec038cb7cbbd74776e8"
         }
       },
       "limitations": [
@@ -2322,7 +2426,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b72c9548974afc03c4738a7098086a6a8ebeb0fc685c08d29d19dc264bf4f582"
         }
       },
       "limitations": [
@@ -2381,7 +2487,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "86d83faa22e429098badde27c5c47b1a9a49eb95a518b3d0646d0a6bd50510e4"
         }
       },
       "limitations": [
@@ -2440,7 +2548,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1446e4ff856c0e2d9e3ca8f7c63ef5f0606cd5d071054206c1c54bee1339bcef"
         }
       },
       "limitations": [
@@ -2500,7 +2610,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "c5017b829f9628159d341c6d21e12d5cc24b6d66b9d41310d6706440e0a3c770"
         }
       },
       "limitations": [
@@ -2562,7 +2674,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "aedc4f0b8ddcc6c62c37a5f789d02cd3fc213d06ff9c11f869f612e21d434a9c"
         }
       },
       "limitations": [
@@ -2622,7 +2736,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "302c9cdb42bd359f7e5782d2d42abd3c90557a0868a596a90ab26326f544b285"
         }
       },
       "limitations": [
@@ -2683,7 +2799,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e76888b5664603f4ef2fdb3003bc02d9ee0171f8f4a3bb16c02970b71a41e5ae"
         }
       },
       "limitations": [
@@ -2745,7 +2863,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e41f632c8d52c48c3bcddd616d982906677dfd1d11c021ea30978c24964c6809"
         }
       },
       "limitations": [
@@ -2806,7 +2926,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "4c8c88af505de3c00f9e216f5349120f1ef3aeae1699625ab927f42991ec2966"
         }
       },
       "limitations": [
@@ -2867,7 +2989,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1308685dd73a5efb0513051547f6d9b8816cd7014ffa748fecd571ed2e79c577"
         }
       },
       "limitations": [
@@ -2929,7 +3053,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "fd4be28f6ca92684a96928ac4f49c5f2dfe2af158c6b7f1ec0a87cc5bf52c24b"
         }
       },
       "limitations": [
@@ -2991,7 +3117,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "c88d55f89c1aa5ce9f7bd39017e007f919ca338a01ed6c0f86a58a31d9cda662"
         }
       },
       "limitations": [
@@ -3051,7 +3179,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "33f4d2ee93b5910cd69c8b36e50c981ea580e078b4fc30c109cd9e72851639fe"
         }
       },
       "limitations": [
@@ -3112,7 +3242,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ccc91a545c90e347e5b6c443cead2d7a45cc56b5678e5c50026867e69a1af366"
         }
       },
       "limitations": [
@@ -3174,7 +3306,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "803a97b7c5d62e41036023fe1d4e65c9c036318f4b796b8f91beb6dd2b004235"
         }
       },
       "limitations": [
@@ -3235,7 +3369,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "6c192ab1313ddd8afd2c8528fdd9c34bc64f491ce5c1332b8a311353e791e21f"
         }
       },
       "limitations": [
@@ -3296,7 +3432,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "641f7537ac72e5d1942b67da0c437a1799be9c9a3223140fc08183c7cf571c9c"
         }
       },
       "limitations": [
@@ -3358,7 +3496,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1516a35b0db2d9f1e9c9daacfff838ff9b656182a5ee8c7cd034877d87c10ccb"
         }
       },
       "limitations": [
@@ -3420,7 +3560,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b72bb5460face15eb94d032d4fc7233a8782da0f703536b3f84ca80b162667f3"
         }
       },
       "limitations": [
@@ -3480,7 +3622,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "03bb1f388b580c984cfb0b19e6b94465a0f1d3e0360a8179df76c6b4d4440981"
         }
       },
       "limitations": [
@@ -3541,7 +3685,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a599a95bcf7038b9d75650f36e7cee478d8a33aa8065c85af154f3a7d26d4920"
         }
       },
       "limitations": [
@@ -3603,7 +3749,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "3172ec2c611d8aa80b4affe5a719824a4c64d992cd40d6204f2b6b909101ec8d"
         }
       },
       "limitations": [
@@ -3664,7 +3812,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "50c940a7682ea2ca0e5d1782b9a1161137e9d085913640d24772053bedc34574"
         }
       },
       "limitations": [
@@ -3725,7 +3875,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "f4b9bc43d3b1a0e6ec4a852803eaedc7be3cf3686070dc7efd42df16c2673677"
         }
       },
       "limitations": [
@@ -3787,7 +3939,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "c9b1423840792fbecad37cc41c231c52d07b63e64ee30e67ba3d20f098dfe987"
         }
       },
       "limitations": [
@@ -3847,7 +4001,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "fa3d198ca0d7bca7e9962b18782a8113afc57c662a7f66547131028c74ae6c50"
         }
       },
       "limitations": [
@@ -3905,7 +4061,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "8f74c5c50e76e72480e549c6617f6cf15a9a9cbec36de01797d512830de77f6d"
         }
       },
       "limitations": [
@@ -3964,7 +4122,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b10f128d79c3cea763ca3f2b3faebd5a13a87d9678b02ce4ffa7f2647e36e707"
         }
       },
       "limitations": [
@@ -4024,7 +4184,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "4060fee2750869f02c0dccc8c0e25b62ab8a91f6a405d16d15907d305da63b07"
         }
       },
       "limitations": [
@@ -4083,7 +4245,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "f8f4e1d938f66dd0c7cc68029e18c8ca44dbf1c964103f09fe6f26f6d893d70c"
         }
       },
       "limitations": [
@@ -4142,7 +4306,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "6498eb8c2d47030202aefb9a7433ef68e5170215cedb6bf2db72619a35810d71"
         }
       },
       "limitations": [
@@ -4202,7 +4368,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "3472e7b522d38a46801af2a286784a42ea15b3c8e901b8fbe6fc9c83cab2c0aa"
         }
       },
       "limitations": [
@@ -4215,9 +4383,11 @@
       "checkpoint": "glm-5.2",
       "display_name": "glm-5.2",
       "benchmark": "LiveBench v1 2026-06-25 / Reasoning / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "z-ai/glm-5.2"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/z-ai/glm-5.2; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -4262,7 +4432,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "dc1c79ab5567a1d2c30cbd2cc0b219c67365142a363e3a34738e180b5c5ff12b"
         }
       },
       "limitations": [
@@ -4275,9 +4447,11 @@
       "checkpoint": "glm-5.2",
       "display_name": "glm-5.2",
       "benchmark": "LiveBench v1 2026-06-25 / Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "z-ai/glm-5.2"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/z-ai/glm-5.2; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -4320,7 +4494,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "507c05ac0afad24aef7124d8e838f9b74379f4faa39fb80b46ea0f542fee49a3"
         }
       },
       "limitations": [
@@ -4333,9 +4509,11 @@
       "checkpoint": "glm-5.2",
       "display_name": "glm-5.2",
       "benchmark": "LiveBench v1 2026-06-25 / Agentic Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "z-ai/glm-5.2"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/z-ai/glm-5.2; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -4379,7 +4557,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "0882432077b4f0a8f74ce68c7b3a3f731578bd50a4bb308eba82fcfb35c4a856"
         }
       },
       "limitations": [
@@ -4392,9 +4572,11 @@
       "checkpoint": "glm-5.2",
       "display_name": "glm-5.2",
       "benchmark": "LiveBench v1 2026-06-25 / Mathematics / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "z-ai/glm-5.2"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/z-ai/glm-5.2; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -4439,7 +4621,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a232c8c9411d78489b2051783f2aa8eead6484e52f98cb64940fd51f59cd3870"
         }
       },
       "limitations": [
@@ -4452,9 +4636,11 @@
       "checkpoint": "glm-5.2",
       "display_name": "glm-5.2",
       "benchmark": "LiveBench v1 2026-06-25 / Data Analysis / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "z-ai/glm-5.2"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/z-ai/glm-5.2; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -4498,7 +4684,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a465553ca9e632990c851d07e5dbf886c6649a18b92e5ca39cde9b1c71fadee4"
         }
       },
       "limitations": [
@@ -4511,9 +4699,11 @@
       "checkpoint": "glm-5.2",
       "display_name": "glm-5.2",
       "benchmark": "LiveBench v1 2026-06-25 / Language / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "z-ai/glm-5.2"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/z-ai/glm-5.2; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -4557,7 +4747,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "6e31a382a418c5ca53fb9191de93e9959d2b0de75047b8293c8c5999c805fcfe"
         }
       },
       "limitations": [
@@ -4570,9 +4762,11 @@
       "checkpoint": "glm-5.2",
       "display_name": "glm-5.2",
       "benchmark": "LiveBench v1 2026-06-25 / IF / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "z-ai/glm-5.2"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/z-ai/glm-5.2; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -4617,7 +4811,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "76c3062463ebe2cbe7dd2dc4a468266070ce96af45a91f657d727e4e7ffb1a72"
         }
       },
       "limitations": [
@@ -4677,7 +4873,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ed1e089991ae0ce2dcd2e7d4122df847e9ff22478e25f36c4a72f2e92e109559"
         }
       },
       "limitations": [
@@ -4735,7 +4933,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "2c68cf8d2c892114466b72ff7a4a1b482874247eb212f7a47b1d7ed24d0d1278"
         }
       },
       "limitations": [
@@ -4794,7 +4994,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "c160e8af1fe4e9b2aa30a010375f81b755cb6870b6e0b23a71c3cbbbb71c037d"
         }
       },
       "limitations": [
@@ -4854,7 +5056,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "9ebea8d2b34e97915abc72c53e338c06b3cbf50afb5fe1b9d41817fb6a429bea"
         }
       },
       "limitations": [
@@ -4913,7 +5117,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "99d8965495e6fe24816c8e065d05eabc26264c17a9b5b060354e657b3a4c468d"
         }
       },
       "limitations": [
@@ -4972,7 +5178,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ec63323266418cb9c6348475ba41452acbddd54d9cceb44ebdc5001e91adc774"
         }
       },
       "limitations": [
@@ -5032,7 +5240,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "212f995918e13db3b4bdbafd76fcf6e5a9c710b3b34bb3b06cc5605836b11d26"
         }
       },
       "limitations": [
@@ -5094,7 +5304,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ff19ba0ea9ee7ca18dcb285fdcafc10a7a32c83cf49b5befae29f1876a9ddbcb"
         }
       },
       "limitations": [
@@ -5154,7 +5366,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ccc45bb70fce05349cbade3d5c038f1dd9048bb3bc0ea517a318e938f487f86a"
         }
       },
       "limitations": [
@@ -5215,7 +5429,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "06c3a2e70c2010b8c1a24dcc606f96a72a7943d729d4376bfadd2830c3a7f51a"
         }
       },
       "limitations": [
@@ -5277,7 +5493,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "771220d0b092294b16878d23df3ec02539f0b9e172bd22c24ea6a6a91577ad8a"
         }
       },
       "limitations": [
@@ -5338,7 +5556,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "6ccf6270c0d90f0740dbdd6368470d0e6bd966ab31c8b173e642e37d67859906"
         }
       },
       "limitations": [
@@ -5399,7 +5619,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "7f96859c2a790217cf66c54b25fab7fbbdcecf72253e856fe96ac23eb0928128"
         }
       },
       "limitations": [
@@ -5461,7 +5683,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ec0ea9cde8416a3cbd82a663a8e29bb83e4b619c825ac4fb77015c0b13547d73"
         }
       },
       "limitations": [
@@ -5474,9 +5698,11 @@
       "checkpoint": "gpt-5.4-mini-xhigh",
       "display_name": "gpt-5.4-mini-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Reasoning / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-mini"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-mini; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5521,7 +5747,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "0675aecd220591332e4b6fc2611cf4ff7aaef511ba120da33fbffa71af0179f1"
         }
       },
       "limitations": [
@@ -5534,9 +5762,11 @@
       "checkpoint": "gpt-5.4-mini-xhigh",
       "display_name": "gpt-5.4-mini-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-mini"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-mini; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5579,7 +5809,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b74c500e43ca51585e675f7502e066fa9bbfec7d47b2c5618fddffe6bee7bf57"
         }
       },
       "limitations": [
@@ -5592,9 +5824,11 @@
       "checkpoint": "gpt-5.4-mini-xhigh",
       "display_name": "gpt-5.4-mini-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Agentic Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-mini"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-mini; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5638,7 +5872,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "62cb552762f5583cbc0826735d145d600544f1b9f4bfeae841a5e45d30e0fc04"
         }
       },
       "limitations": [
@@ -5651,9 +5887,11 @@
       "checkpoint": "gpt-5.4-mini-xhigh",
       "display_name": "gpt-5.4-mini-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Mathematics / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-mini"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-mini; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5698,7 +5936,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a56b5fcd42b69deb653c8dfccf86e2d277c8481ce54f21b0d0c84a0383af8d00"
         }
       },
       "limitations": [
@@ -5711,9 +5951,11 @@
       "checkpoint": "gpt-5.4-mini-xhigh",
       "display_name": "gpt-5.4-mini-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Data Analysis / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-mini"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-mini; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5757,7 +5999,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "d60eebcf3467b278a9586b1dd0132685fb7be26c3b9b133f3dadaca2cea018c0"
         }
       },
       "limitations": [
@@ -5770,9 +6014,11 @@
       "checkpoint": "gpt-5.4-mini-xhigh",
       "display_name": "gpt-5.4-mini-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Language / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-mini"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-mini; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5816,7 +6062,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "580b3696bfff5a74af8b802fe2f281c01494d83d79def836e32fceb27a4d0ca6"
         }
       },
       "limitations": [
@@ -5829,9 +6077,11 @@
       "checkpoint": "gpt-5.4-mini-xhigh",
       "display_name": "gpt-5.4-mini-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / IF / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-mini"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-mini; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5876,7 +6126,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "fa25da81b32436996f3c08fd265eab145b5371f6e4f9eb677ff944e15fc2ba16"
         }
       },
       "limitations": [
@@ -5889,9 +6141,11 @@
       "checkpoint": "gpt-5.4-nano-xhigh",
       "display_name": "gpt-5.4-nano-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Reasoning / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-nano"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-nano; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5936,7 +6190,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "6e0565931c9731efc630f7fad333f6ac4438dd19fa8e85bbe1c25e936ac7c55a"
         }
       },
       "limitations": [
@@ -5949,9 +6205,11 @@
       "checkpoint": "gpt-5.4-nano-xhigh",
       "display_name": "gpt-5.4-nano-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-nano"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-nano; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -5994,7 +6252,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "452d549664147dcdd25589f9c35aece21a73a6ae3b606529c964f8f40cfc4f77"
         }
       },
       "limitations": [
@@ -6007,9 +6267,11 @@
       "checkpoint": "gpt-5.4-nano-xhigh",
       "display_name": "gpt-5.4-nano-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Agentic Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-nano"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-nano; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -6053,7 +6315,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "83bd8201e64de0da4425437a3aab63da6b3c122ab898c1a9dcf0ccc3eabb44eb"
         }
       },
       "limitations": [
@@ -6066,9 +6330,11 @@
       "checkpoint": "gpt-5.4-nano-xhigh",
       "display_name": "gpt-5.4-nano-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Mathematics / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-nano"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-nano; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -6113,7 +6379,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "fd4bbc97156a90adc8e3fd6ebd12567cf8377dd230a8a86e183c6a77d5ac5cf2"
         }
       },
       "limitations": [
@@ -6126,9 +6394,11 @@
       "checkpoint": "gpt-5.4-nano-xhigh",
       "display_name": "gpt-5.4-nano-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Data Analysis / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-nano"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-nano; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -6172,7 +6442,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "2ab475d44df970a463d33a80a763cb90296017a8c6b1164cba67d5e4cd2f4249"
         }
       },
       "limitations": [
@@ -6185,9 +6457,11 @@
       "checkpoint": "gpt-5.4-nano-xhigh",
       "display_name": "gpt-5.4-nano-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / Language / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-nano"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-nano; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -6231,7 +6505,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "f40a4d33057bf3abd999e7075d06857f60c27d2b76ac12fbfabca3b517141795"
         }
       },
       "limitations": [
@@ -6244,9 +6520,11 @@
       "checkpoint": "gpt-5.4-nano-xhigh",
       "display_name": "gpt-5.4-nano-xhigh",
       "benchmark": "LiveBench v1 2026-06-25 / IF / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "openai/gpt-5.4-nano"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/openai/gpt-5.4-nano; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -6291,7 +6569,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "697cd79853b91ea21db5176cf328b00106af864b1947c0cad6d8ee37eca1b8b4"
         }
       },
       "limitations": [
@@ -6351,7 +6631,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e76695c75999ed3d90556027ea77e667e73930276fa5c07ac2097ed14cbe8bb7"
         }
       },
       "limitations": [
@@ -6409,7 +6691,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "7b20c61d6c4fcc82decca31b746f650d404efff6cbc90d769bb51d732d8e0b20"
         }
       },
       "limitations": [
@@ -6468,7 +6752,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "5674e7d8ca5cada14751c6744307b3544c73718f2ef4683a7df68f5fa317b658"
         }
       },
       "limitations": [
@@ -6528,7 +6814,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "d4b56f8c74bce48b2834f25dd6721338a1d4cc46e808b9388108962bd917d3f4"
         }
       },
       "limitations": [
@@ -6587,7 +6875,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "06aafd37edf3fe9723d960bb7abc9d5c2d43d13a38fc5ab7c01c69f6759326d9"
         }
       },
       "limitations": [
@@ -6646,7 +6936,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "28ee7df8c134d4560f4478997704daf9cb1bd434aeb89785f4fd8faa7a09cb44"
         }
       },
       "limitations": [
@@ -6706,7 +6998,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1dfc8050743effb0d6a23b00833dac85990c715ac44847d46c5ebd3de9d6b8e2"
         }
       },
       "limitations": [
@@ -6766,7 +7060,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e0976dd4a5481bc0d9f26af0a8cf62857751b3fdd0a731d5c88b4144fe2b2349"
         }
       },
       "limitations": [
@@ -6824,7 +7120,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b86ea80353b83a8a9b431874e022df31e8555f31fc654654f62d6011f583d922"
         }
       },
       "limitations": [
@@ -6883,7 +7181,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "8e544dd4e8a3b80ee9babaf4d20607e336297bfd194c143d75557804e134838d"
         }
       },
       "limitations": [
@@ -6943,7 +7243,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1ab8c26380c57fdf7a16398231d5cf4cf88709cf76308444ed2907645bc9654e"
         }
       },
       "limitations": [
@@ -7002,7 +7304,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "31750ed4b2f0a74130e38b97c774bb5d4690fc7cf54ee8621cd517a5b5524305"
         }
       },
       "limitations": [
@@ -7061,7 +7365,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "c2df5ccc86bd5cedf3e9268d177a4b97a860778ada832a8c26e094e08a950a8e"
         }
       },
       "limitations": [
@@ -7121,7 +7427,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1a1e6cf5e295a630167ed0645c8f5e0633c1634c923ac6daf7af11ff71cc02e7"
         }
       },
       "limitations": [
@@ -7181,7 +7489,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "18fcb797f28c503621825199aaa9d916199815b582083553bb4a05a25d81ebb7"
         }
       },
       "limitations": [
@@ -7239,7 +7549,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "79880ac69c7e14c3a357c0ba4121f01b41229a1404b4dbbf414adb282343bb5d"
         }
       },
       "limitations": [
@@ -7298,7 +7610,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "04f4d41987b41dfda92a477971e4c850ec89087df9ca1126d5ea02b3c3843d0e"
         }
       },
       "limitations": [
@@ -7358,7 +7672,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e6071bc1ef049ab040474eb10dd294896f44038ca2567169361dbbed127e9f57"
         }
       },
       "limitations": [
@@ -7417,7 +7733,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e1fd4562fa1228a6eb707584bd4bdc2b9b83fbf1ce68c8ff741070c5b7a4a31a"
         }
       },
       "limitations": [
@@ -7476,7 +7794,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "85d9ca86ffa2f9fa7f27b3555836014b2849a3c5170df0ad8a19956df7079663"
         }
       },
       "limitations": [
@@ -7536,7 +7856,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "7d26dc8f97504372f98a09df01425cd6cedc1558c688878b06f88637d79f9323"
         }
       },
       "limitations": [
@@ -7596,7 +7918,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a104570940069f8e4eed47bca9093fbd1bd4a530f2eaf827344679eab6ee7a47"
         }
       },
       "limitations": [
@@ -7654,7 +7978,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "11314a67ae378c8d1175eefaad04355cfbac37457e739d7f6fe4fd5d055c5e63"
         }
       },
       "limitations": [
@@ -7713,7 +8039,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "4c6fd8ea946ffea205a276901f030dea3c1892cd1b25ac8b0a09e66654c06e34"
         }
       },
       "limitations": [
@@ -7773,7 +8101,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1e7cd3d4e7974be81d194c3f7ad9401e485925311712315da8f28ea626606e4a"
         }
       },
       "limitations": [
@@ -7832,7 +8162,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "4ba1c4a1f97fa3479e5ff745599ba2737fc050bd1fd9e366bdbc4b9276ded683"
         }
       },
       "limitations": [
@@ -7891,7 +8223,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "296b4d3acfa6186cdce0810fa82ded7908a5f767c239993df2080842e50821b0"
         }
       },
       "limitations": [
@@ -7951,7 +8285,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "8087045ed291db2773f8a93c7351c8562d0e1035975ed84090cae2e90da21d22"
         }
       },
       "limitations": [
@@ -8011,7 +8347,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "5454ee912cc1d9e1ed6aba0d2c2e6c453c3b091cefedaaac7270d17f09dde153"
         }
       },
       "limitations": [
@@ -8069,7 +8407,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "77441af3b4df3da18da0593fca1b8579266b92f1d265a88280cbf9f020b0d540"
         }
       },
       "limitations": [
@@ -8128,7 +8468,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "2a2f20a94ee6d65b317bd6335a34e36970ef0849338b99a3d56eb2749d0ac917"
         }
       },
       "limitations": [
@@ -8188,7 +8530,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "d43cee2a811630a7c2048aedd85f0364f6705c712663bec22efd9d83a9da270c"
         }
       },
       "limitations": [
@@ -8247,7 +8591,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e568b316f8eed7bf8b3bdae303f04a8997c3a2f2c670b90557726778e232bdb6"
         }
       },
       "limitations": [
@@ -8306,7 +8652,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "517ffed41c4154a25720c5fe69380e305409f6a19b4e91473689d6ec441540d5"
         }
       },
       "limitations": [
@@ -8366,7 +8714,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "4c47a723cc454c5982c6c059e9281dcbe9a659b0a2b2df65ebe89e492cfd0bb3"
         }
       },
       "limitations": [
@@ -8426,7 +8776,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "942bd6ed042580371c8b2c4aed9ad0f6f39379ffeb113505aadd29e062ad9cb3"
         }
       },
       "limitations": [
@@ -8484,7 +8836,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "2a0d904db74d9fcc2f9a7b53cd4c1bb88a3a5c7da807e66b2cde13346a36e88b"
         }
       },
       "limitations": [
@@ -8543,7 +8897,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "73bcf243b3addbe1f55cece31201090a24acc003660f8b5b96dade756805396f"
         }
       },
       "limitations": [
@@ -8603,7 +8959,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b5658ecb7699113bc3666e8b1840669651bcc00a77e5f74f4c6bb8af0f791307"
         }
       },
       "limitations": [
@@ -8662,7 +9020,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "59ef4471909def0c85f12c1b163f139814cd098c4295b4edd0e1eb5f26bafd8e"
         }
       },
       "limitations": [
@@ -8721,7 +9081,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "97d1e1067e55d684834c858e66f7a0c694c38b2a44174c72710e2e67ae248224"
         }
       },
       "limitations": [
@@ -8781,7 +9143,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "910d61c3de592ec061b23bf8b62c8c339d79819711014a3660909dd41c3ef0f4"
         }
       },
       "limitations": [
@@ -8794,9 +9158,11 @@
       "checkpoint": "kimi-k2.6-thinking",
       "display_name": "kimi-k2.6-thinking",
       "benchmark": "LiveBench v1 2026-06-25 / Reasoning / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "moonshotai/kimi-k2.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/moonshotai/kimi-k2.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -8841,7 +9207,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "2e3c588394e394e1ba2088e294112e39365f0f627500edd3286f0c2e58b799c5"
         }
       },
       "limitations": [
@@ -8854,9 +9222,11 @@
       "checkpoint": "kimi-k2.6-thinking",
       "display_name": "kimi-k2.6-thinking",
       "benchmark": "LiveBench v1 2026-06-25 / Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "moonshotai/kimi-k2.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/moonshotai/kimi-k2.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -8899,7 +9269,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "22e16690dcfa6dbd510291a586f9b40922203cb13c08f6b85d116db739cedd2e"
         }
       },
       "limitations": [
@@ -8912,9 +9284,11 @@
       "checkpoint": "kimi-k2.6-thinking",
       "display_name": "kimi-k2.6-thinking",
       "benchmark": "LiveBench v1 2026-06-25 / Agentic Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "moonshotai/kimi-k2.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/moonshotai/kimi-k2.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -8958,7 +9332,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "cb1ebe711e4bafb8c0da42724a7fa5e1bad01e488f63699448b8e1ea2af117a8"
         }
       },
       "limitations": [
@@ -8971,9 +9347,11 @@
       "checkpoint": "kimi-k2.6-thinking",
       "display_name": "kimi-k2.6-thinking",
       "benchmark": "LiveBench v1 2026-06-25 / Mathematics / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "moonshotai/kimi-k2.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/moonshotai/kimi-k2.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9018,7 +9396,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e59cc18dc86f53349504ccca998dfb2fddbf93b6435f9827f0dcd75920880109"
         }
       },
       "limitations": [
@@ -9031,9 +9411,11 @@
       "checkpoint": "kimi-k2.6-thinking",
       "display_name": "kimi-k2.6-thinking",
       "benchmark": "LiveBench v1 2026-06-25 / Data Analysis / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "moonshotai/kimi-k2.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/moonshotai/kimi-k2.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9077,7 +9459,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "7e55e5793521952e84b08df0e3e7ac250b17ada9717dc50b9c3a3f9bb6aeb92b"
         }
       },
       "limitations": [
@@ -9090,9 +9474,11 @@
       "checkpoint": "kimi-k2.6-thinking",
       "display_name": "kimi-k2.6-thinking",
       "benchmark": "LiveBench v1 2026-06-25 / Language / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "moonshotai/kimi-k2.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/moonshotai/kimi-k2.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9136,7 +9522,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "38f41f4acf5f4de22d9ad0cd1233a96ccee1d77665c59a7c385efe06eceb98f0"
         }
       },
       "limitations": [
@@ -9149,9 +9537,11 @@
       "checkpoint": "kimi-k2.6-thinking",
       "display_name": "kimi-k2.6-thinking",
       "benchmark": "LiveBench v1 2026-06-25 / IF / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "moonshotai/kimi-k2.6"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/moonshotai/kimi-k2.6; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9196,7 +9586,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b1cdf520979b05d5088781aa4c757574a49b9790b70414f6017eea32454817b7"
         }
       },
       "limitations": [
@@ -9256,7 +9648,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a8b7c803ea32558d5905b4a1f0e7cb21912e25733cf2522d888f64a58c052dc3"
         }
       },
       "limitations": [
@@ -9314,7 +9708,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "cca561cea975d4ae74926707544779fcd4dab9a5103e800d1625504469592889"
         }
       },
       "limitations": [
@@ -9373,7 +9769,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "7b710813c19be8656d51511b5c40d0668b765a06481bd5216999666687739eaa"
         }
       },
       "limitations": [
@@ -9433,7 +9831,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "572e0b3ed1185235318d179e39af81ef2967217970ca8e6c4e0db39e25aa905c"
         }
       },
       "limitations": [
@@ -9492,7 +9892,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "9e005742b28921819cfbe68aa8c27e738145778ce66b3b4024d9fb09f40011a2"
         }
       },
       "limitations": [
@@ -9551,7 +9953,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "dbfef2c84a3f6d128c0bcd259020aceef2b4343e913da183b3a82e088ae70dd7"
         }
       },
       "limitations": [
@@ -9611,7 +10015,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "aa8e0cac7cfac2a8066134d22ca77818bd5b5e1954a50b1559d38bbfee925035"
         }
       },
       "limitations": [
@@ -9624,9 +10030,11 @@
       "checkpoint": "minimax-m3",
       "display_name": "minimax-m3",
       "benchmark": "LiveBench v1 2026-06-25 / Reasoning / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "minimax/minimax-m3"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/minimax/minimax-m3; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9671,7 +10079,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "70c848f3d6079082a81861fbf4267c2a0b533cb160fde71e3aadabfefae42a4c"
         }
       },
       "limitations": [
@@ -9684,9 +10094,11 @@
       "checkpoint": "minimax-m3",
       "display_name": "minimax-m3",
       "benchmark": "LiveBench v1 2026-06-25 / Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "minimax/minimax-m3"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/minimax/minimax-m3; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9729,7 +10141,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "6972560e81ca377acabb49cfefac54672355b608a44817a1348de083d004c94d"
         }
       },
       "limitations": [
@@ -9742,9 +10156,11 @@
       "checkpoint": "minimax-m3",
       "display_name": "minimax-m3",
       "benchmark": "LiveBench v1 2026-06-25 / Agentic Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "minimax/minimax-m3"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/minimax/minimax-m3; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9788,7 +10204,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "581a936f0f5d395b7d1f4fa960512b985a8553e8f1192101adb6c8de8d7f05f6"
         }
       },
       "limitations": [
@@ -9801,9 +10219,11 @@
       "checkpoint": "minimax-m3",
       "display_name": "minimax-m3",
       "benchmark": "LiveBench v1 2026-06-25 / Mathematics / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "minimax/minimax-m3"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/minimax/minimax-m3; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9848,7 +10268,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "06f740b1b690656282eead1a1798ddaea17408f7ffa1093248b8efe1e796d6ac"
         }
       },
       "limitations": [
@@ -9861,9 +10283,11 @@
       "checkpoint": "minimax-m3",
       "display_name": "minimax-m3",
       "benchmark": "LiveBench v1 2026-06-25 / Data Analysis / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "minimax/minimax-m3"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/minimax/minimax-m3; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9907,7 +10331,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "d42af9c612dc6799b8aaab2d937c2459f166cd4bfc028ce6ed6468f3f46ddbdb"
         }
       },
       "limitations": [
@@ -9920,9 +10346,11 @@
       "checkpoint": "minimax-m3",
       "display_name": "minimax-m3",
       "benchmark": "LiveBench v1 2026-06-25 / Language / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "minimax/minimax-m3"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/minimax/minimax-m3; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -9966,7 +10394,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "29d0ad976da5124d107b32de9a46faa7b7cfc8c3bbe00ed2596e41f7ae3b6d4e"
         }
       },
       "limitations": [
@@ -9979,9 +10409,11 @@
       "checkpoint": "minimax-m3",
       "display_name": "minimax-m3",
       "benchmark": "LiveBench v1 2026-06-25 / IF / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "minimax/minimax-m3"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/minimax/minimax-m3; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -10026,7 +10458,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "8b2ca94f360ca444635ec3e5c526487142ee38d25d8ac6905da53e30e138f05e"
         }
       },
       "limitations": [
@@ -10039,9 +10473,11 @@
       "checkpoint": "qwen3.6-27b",
       "display_name": "qwen3.6-27b",
       "benchmark": "LiveBench v1 2026-06-25 / Reasoning / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "qwen/qwen3.6-27b"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/qwen/qwen3.6-27b; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -10086,7 +10522,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "df6f722235ce25c7ebe83577f4b827e596551a009189794de76113553bc57c5c"
         }
       },
       "limitations": [
@@ -10099,9 +10537,11 @@
       "checkpoint": "qwen3.6-27b",
       "display_name": "qwen3.6-27b",
       "benchmark": "LiveBench v1 2026-06-25 / Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "qwen/qwen3.6-27b"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/qwen/qwen3.6-27b; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -10144,7 +10584,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "1951d17159fb24b1a28ab2cf3e92a2cd1d02894bb7d3f172060c04c61ce13069"
         }
       },
       "limitations": [
@@ -10157,9 +10599,11 @@
       "checkpoint": "qwen3.6-27b",
       "display_name": "qwen3.6-27b",
       "benchmark": "LiveBench v1 2026-06-25 / Agentic Coding / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "qwen/qwen3.6-27b"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/qwen/qwen3.6-27b; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -10203,7 +10647,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "dada5fce1ed813617fcb7450058ffa118be2a9b5a2794b6740d4e825662b9b26"
         }
       },
       "limitations": [
@@ -10216,9 +10662,11 @@
       "checkpoint": "qwen3.6-27b",
       "display_name": "qwen3.6-27b",
       "benchmark": "LiveBench v1 2026-06-25 / Mathematics / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "qwen/qwen3.6-27b"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/qwen/qwen3.6-27b; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -10263,7 +10711,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "8ac5b5da65e240e986c051e93743bdcd75579ff1c61d95148da072c5021f1aab"
         }
       },
       "limitations": [
@@ -10276,9 +10726,11 @@
       "checkpoint": "qwen3.6-27b",
       "display_name": "qwen3.6-27b",
       "benchmark": "LiveBench v1 2026-06-25 / Data Analysis / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "qwen/qwen3.6-27b"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/qwen/qwen3.6-27b; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -10322,7 +10774,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "eced12823e0061d5b84787f91e4e49e3a177f963a1ad90e493ae39c2319ce4e1"
         }
       },
       "limitations": [
@@ -10335,9 +10789,11 @@
       "checkpoint": "qwen3.6-27b",
       "display_name": "qwen3.6-27b",
       "benchmark": "LiveBench v1 2026-06-25 / Language / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "qwen/qwen3.6-27b"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/qwen/qwen3.6-27b; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -10381,7 +10837,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "3511199b3894ab386bf88031b6f9e98d1a51821585dde51bc383f7ba56c812da"
         }
       },
       "limitations": [
@@ -10394,9 +10852,11 @@
       "checkpoint": "qwen3.6-27b",
       "display_name": "qwen3.6-27b",
       "benchmark": "LiveBench v1 2026-06-25 / IF / equal-subtask mean",
-      "catalog_ids": [],
-      "match_kind": "unmapped",
-      "mapping_note": "Model card not mapped; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
+      "catalog_ids": [
+        "qwen/qwen3.6-27b"
+      ],
+      "match_kind": "reviewed_model_name_association",
+      "mapping_note": "Model card https://openrouter.ai/qwen/qwen3.6-27b; checkpoint, route and inference settings may differ. Do not use as independently verified endpoint quality.",
       "version_pinned": false,
       "reported_at": null,
       "n": null,
@@ -10441,7 +10901,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "11afae84d8d955a7f1bc81fb126b16876dd6145f6514067e41f8551a550a1884"
         }
       },
       "limitations": [
@@ -10501,7 +10963,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "2b2b771b50224aa45f96a04bd561ae75150c0f6f61bd0b3d088889436986badb"
         }
       },
       "limitations": [
@@ -10559,7 +11023,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a19a4d5f1feb80b47497c09a516b0725f7689ae043d8768379586c2172a476fb"
         }
       },
       "limitations": [
@@ -10618,7 +11084,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "fcb6cb7fe40d3d0d059f82c03fc9ff4a47ce20404d4efcd4ff74a8b546cbc38a"
         }
       },
       "limitations": [
@@ -10678,7 +11146,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "34c6f9f967a86eb98fa90e4d696c98462b8cc4378c16e15fc101dee89767b312"
         }
       },
       "limitations": [
@@ -10737,7 +11207,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "75014a85c1a4c046292217cad2454ca78ce5d54bec80f52d6de3b0e12eb5c89f"
         }
       },
       "limitations": [
@@ -10796,7 +11268,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "840d66f6af38693cd6f8a88d8176c5531a9451b2d748d73b338a08ce9893e434"
         }
       },
       "limitations": [
@@ -10856,7 +11330,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "0c75cc70c74b9c6cc8b36b87b42bfbe888a1cacbacf83e94b401aa4351d8f0d5"
         }
       },
       "limitations": [
@@ -10916,7 +11392,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "b5021b5968641947e406ee6c24e49e885c7c43ccba85b4995ccf53892b725947"
         }
       },
       "limitations": [
@@ -10974,7 +11452,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "4ac7929514365bedb838f317d3a8f35e278593c2968d1c23bb6f3d09d466cec0"
         }
       },
       "limitations": [
@@ -11033,7 +11513,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "ecfa8f8cf9064ca671502741df16e175b4a866a3711803739477216ab5804e6e"
         }
       },
       "limitations": [
@@ -11093,7 +11575,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "44da37f6b06161a0e3411d34293698e6807c82b2733a52a7d467c7a1b400945d"
         }
       },
       "limitations": [
@@ -11152,7 +11636,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "29cc48c6ff4bb74f771f56b6fc69dcc27ea841563ede3ea00dd4fa3e6f2d62f6"
         }
       },
       "limitations": [
@@ -11211,7 +11697,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "50d65d8499bbf262ad17cd99e24384b31f14ce822382d18dc2f5594360c5d1d8"
         }
       },
       "limitations": [
@@ -11271,7 +11759,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "be648d355d125962ed6cd810f4a2eade6549ac4c2517deef25c00d486bee401b"
         }
       },
       "limitations": [
@@ -11331,7 +11821,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "cf37aeeade88d451fd4786573c9c6c008fc861ff380183d926b77147bf2f185d"
         }
       },
       "limitations": [
@@ -11389,7 +11881,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "4eedda683d748cf84adf9dafea2907929321c2efb7cf8b83d4b111891f735c4f"
         }
       },
       "limitations": [
@@ -11448,7 +11942,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "8b04e398eaf405d73b4908a00851f3ea587fc1ff4fdd43ce4dc08e02de539d91"
         }
       },
       "limitations": [
@@ -11508,7 +12004,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "c3e5144b5ca2f50a82c5def16cf22ef700723d25c7133603c48f583a9a7b72eb"
         }
       },
       "limitations": [
@@ -11567,7 +12065,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "e6ad6de0981687aef58700f77f68ad183ff8f1abcf79ea5f850059a29fd3c632"
         }
       },
       "limitations": [
@@ -11626,7 +12126,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "2fcbff318d7bfa5a025bd02bc10c71ebf64e68eaa2d4dce4242bb66acc66907b"
         }
       },
       "limitations": [
@@ -11686,7 +12188,9 @@
           "source_verified": false,
           "contamination_notes": "LiveBench uses refreshed questions to reduce leakage; contamination freedom for this model/run is not independently established.",
           "protocol_version": "LiveBench v1 / 2026-06-25",
-          "benchmark_release_date": "2026-06-25"
+          "benchmark_release_date": "2026-06-25",
+          "unit": "index points",
+          "source_record_sha256": "a63f3b19c8b8e6b9d40337528b267b9ea67fb2559f759d48f4031dd67b15be80"
         }
       },
       "limitations": [

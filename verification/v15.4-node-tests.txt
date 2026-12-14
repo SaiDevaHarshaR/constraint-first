@@ -1,0 +1,975 @@
+
+> constraint-first-workspace@15.4.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: Benchmark handoff distinguishes human, exact, imported and mixed grading without inventing a judge
+ok 1 - Benchmark handoff distinguishes human, exact, imported and mixed grading without inventing a judge
+  ---
+  duration_ms: 1.499401
+  type: 'test'
+  ...
+# Subtest: Published benchmark and provider-route provenance survive a locked artifact roundtrip
+ok 2 - Published benchmark and provider-route provenance survive a locked artifact roundtrip
+  ---
+  duration_ms: 60.019664
+  type: 'test'
+  ...
+# Subtest: Frozen V14 decision bytes still verify and reproduce after additive provenance support
+ok 3 - Frozen V14 decision bytes still verify and reproduce after additive provenance support
+  ---
+  duration_ms: 5.157497
+  type: 'test'
+  ...
+# Subtest: Canonical hash ignores object insertion order but preserves array order
+ok 4 - Canonical hash ignores object insertion order but preserves array order
+  ---
+  duration_ms: 6.710122
+  type: 'test'
+  ...
+# Subtest: Decision snapshot reproduces exact candidate outcomes with original order and evidence
+ok 5 - Decision snapshot reproduces exact candidate outcomes with original order and evidence
+  ---
+  duration_ms: 10.141348
+  type: 'test'
+  ...
+# Subtest: Compressed and uncompressed portable links round-trip Unicode without losing evidence
+ok 6 - Compressed and uncompressed portable links round-trip Unicode without losing evidence
+  ---
+  duration_ms: 31.360493
+  type: 'test'
+  ...
+# Subtest: Tampered bytes, incompatible engine versions and malformed links are rejected
+ok 7 - Tampered bytes, incompatible engine versions and malformed links are rejected
+  ---
+  duration_ms: 5.250475
+  type: 'test'
+  ...
+# Subtest: Re-signed altered recorded metrics, reasons, components, duplicates and ordering do not reproduce
+ok 8 - Re-signed altered recorded metrics, reasons, components, duplicates and ordering do not reproduce
+  ---
+  duration_ms: 20.275244
+  type: 'test'
+  ...
+# Subtest: Unknown and nested credential fields do not leak into snapshot inputs or model metadata
+ok 9 - Unknown and nested credential fields do not leak into snapshot inputs or model metadata
+  ---
+  duration_ms: 4.548451
+  type: 'test'
+  ...
+# Subtest: Snapshots retain dimensional, cost-interval, model-version and latency evidence used by diagnostics
+ok 10 - Snapshots retain dimensional, cost-interval, model-version and latency evidence used by diagnostics
+  ---
+  duration_ms: 3.856896
+  type: 'test'
+  ...
+# Subtest: Locked artifact is detached from mutable live inputs and original model evidence
+ok 11 - Locked artifact is detached from mutable live inputs and original model evidence
+  ---
+  duration_ms: 4.395616
+  type: 'test'
+  ...
+# Subtest: Portable decision keeps conditional pricing unknown and preserves reviewed FX/profile provenance
+ok 12 - Portable decision keeps conditional pricing unknown and preserves reviewed FX/profile provenance
+  ---
+  duration_ms: 3.746012
+  type: 'test'
+  ...
+# Subtest: Snapshot cannot advertise different UI priorities than its calculation weights
+ok 13 - Snapshot cannot advertise different UI priorities than its calculation weights
+  ---
+  duration_ms: 4.530764
+  type: 'test'
+  ...
+# Subtest: Observed end-to-end mode and frozen workload scope round-trip without parametric measurements
+ok 14 - Observed end-to-end mode and frozen workload scope round-trip without parametric measurements
+  ---
+  duration_ms: 9.223011
+  type: 'test'
+  ...
+# Subtest: Observed benchmark evidence retains dataset hash, token distributions and measurement conditions
+ok 15 - Observed benchmark evidence retains dataset hash, token distributions and measurement conditions
+  ---
+  duration_ms: 3.818026
+  type: 'test'
+  ...
+# Subtest: Currency uncertainty and explicit converted USD rates replay identically from locked evidence
+ok 16 - Currency uncertainty and explicit converted USD rates replay identically from locked evidence
+  ---
+  duration_ms: 2.27001
+  type: 'test'
+  ...
+# Subtest: Current engine freezes empirical P95 samples, failure counts, dimension minima and provenance through compression
+ok 17 - Current engine freezes empirical P95 samples, failure counts, dimension minima and provenance through compression
+  ---
+  duration_ms: 22.097209
+  type: 'test'
+  ...
+# Subtest: V13 queue assumptions and service-only evidence reproduce without invented percentiles
+ok 18 - V13 queue assumptions and service-only evidence reproduce without invented percentiles
+  ---
+  duration_ms: 8.44556
+  type: 'test'
+  ...
+# Subtest: V13 rejects malformed profiles and re-signed changed empirical summaries or dimensional checks
+ok 19 - V13 rejects malformed profiles and re-signed changed empirical summaries or dimensional checks
+  ---
+  duration_ms: 14.590846
+  type: 'test'
+  ...
+# Subtest: New nested profile, dimension and queue fields do not leak unknown credentials
+ok 20 - New nested profile, dimension and queue fields do not leak unknown credentials
+  ---
+  duration_ms: 4.009988
+  type: 'test'
+  ...
+# Subtest: Frozen V12 envelopes verify and share with their original engine, without silent version migration
+ok 21 - Frozen V12 envelopes verify and share with their original engine, without silent version migration
+  ---
+  duration_ms: 30.362101
+  type: 'test'
+  ...
+# Subtest: Publisher pack groups distinct tables, dimensions and metrics; only exact IDs attach
+ok 22 - Publisher pack groups distinct tables, dimensions and metrics; only exact IDs attach
+  ---
+  duration_ms: 7.648056
+  type: 'test'
+  ...
+# Subtest: Existing measured score preserved; multiple configurations are excluded; coverage not score chooses cohort
+ok 23 - Existing measured score preserved; multiple configurations are excluded; coverage not score chooses cohort
+  ---
+  duration_ms: 3.714576
+  type: 'test'
+  ...
+# Subtest: Intervals propagate only where applicable and compare conditional score bounds, not probabilities
+ok 24 - Intervals propagate only where applicable and compare conditional score bounds, not probabilities
+  ---
+  duration_ms: 2.041633
+  type: 'test'
+  ...
+# Subtest: Tariff builder preserves observed zero rates, refuses invented unknowns, validates marginal tiers
+ok 25 - Tariff builder preserves observed zero rates, refuses invented unknowns, validates marginal tiers
+  ---
+  duration_ms: 1.272687
+  type: 'test'
+  ...
+# Subtest: Reproduction archive verifies offline and detects tampering; contains exact source records
+ok 26 - Reproduction archive verifies offline and detects tampering; contains exact source records
+  ---
+  duration_ms: 1331.067001
+  type: 'test'
+  ...
+# Subtest: Simultaneous hard quality dimensions are separate from the ranking objective
+ok 27 - Simultaneous hard quality dimensions are separate from the ranking objective
+  ---
+  duration_ms: 3.995608
+  type: 'test'
+  ...
+# Subtest: A missing or mismatched dimension scale cannot be treated as a numeric quality pass
+ok 28 - A missing or mismatched dimension scale cannot be treated as a numeric quality pass
+  ---
+  duration_ms: 0.625144
+  type: 'test'
+  ...
+# Subtest: Legacy default rows remain structurally unchanged without new optional features
+ok 29 - Legacy default rows remain structurally unchanged without new optional features
+  ---
+  duration_ms: 0.391626
+  type: 'test'
+  ...
+# Subtest: Empirical quantiles use nearest rank and explicitly count failed attempts
+ok 30 - Empirical quantiles use nearest rank and explicitly count failed attempts
+  ---
+  duration_ms: 2.110465
+  type: 'test'
+  ...
+# Subtest: Changing mean to P95 changes hard eligibility without inventing tail estimates
+ok 31 - Changing mean to P95 changes hard eligibility without inventing tail estimates
+  ---
+  duration_ms: 5.116125
+  type: 'test'
+  ...
+# Subtest: Empirical load strata require exact scope and disambiguation, never interpolation
+ok 32 - Empirical load strata require exact scope and disambiguation, never interpolation
+  ---
+  duration_ms: 5.435817
+  type: 'test'
+  ...
+# Subtest: Malformed empirical data fails closed instead of generating a usable latency
+ok 33 - Malformed empirical data fails closed instead of generating a usable latency
+  ---
+  duration_ms: 4.86416
+  type: 'test'
+  ...
+# Subtest: Accepted queue scenarios match closed-form M/M/1 and Erlang-C M/M/2 means
+ok 34 - Accepted queue scenarios match closed-form M/M/1 and Erlang-C M/M/2 means
+  ---
+  duration_ms: 0.732772
+  type: 'test'
+  ...
+# Subtest: Queue extrapolation rejects wall-time service substitution, unstable load and tail claims
+ok 35 - Queue extrapolation rejects wall-time service substitution, unstable load and tail claims
+  ---
+  duration_ms: 0.825123
+  type: 'test'
+  ...
+# Subtest: Optional resampling intervals are deterministic and never fabricated without actual samples
+ok 36 - Optional resampling intervals are deterministic and never fabricated without actual samples
+  ---
+  duration_ms: 9.903707
+  type: 'test'
+  ...
+# Subtest: Portfolio optimizer matches independent exhaustive allocation arithmetic and counts fixed TCO once
+ok 37 - Portfolio optimizer matches independent exhaustive allocation arithmetic and counts fixed TCO once
+  ---
+  duration_ms: 13.207557
+  type: 'test'
+  ...
+# Subtest: Portfolio preserves budget, serial fallback, global multidimensional and evidence requirements
+ok 38 - Portfolio preserves budget, serial fallback, global multidimensional and evidence requirements
+  ---
+  duration_ms: 2.643919
+  type: 'test'
+  ...
+# Subtest: Portfolio search boundaries are explicit and no singleton or missing model is silently accepted
+ok 39 - Portfolio search boundaries are explicit and no singleton or missing model is silently accepted
+  ---
+  duration_ms: 1.678669
+  type: 'test'
+  ...
+# Subtest: Worker runner computes complete engine/diagnostics with explicit compact diagnostic output
+ok 40 - Worker runner computes complete engine/diagnostics with explicit compact diagnostic output
+  ---
+  duration_ms: 8.737595
+  type: 'test'
+  ...
+# Subtest: Latest-job-wins client terminates superseded work and rejects late stale output
+ok 41 - Latest-job-wins client terminates superseded work and rejects late stale output
+  ---
+  duration_ms: 16.961524
+  type: 'test'
+  ...
+# Subtest: Main-thread fallback is explicit in timing and worker failures are not disguised as results
+ok 42 - Main-thread fallback is explicit in timing and worker failures are not disguised as results
+  ---
+  duration_ms: 2.263208
+  type: 'test'
+  ...
+# Subtest: Unknown points or incompatible quality scales cannot acquire intervals through null-to-zero coercion
+ok 43 - Unknown points or incompatible quality scales cannot acquire intervals through null-to-zero coercion
+  ---
+  duration_ms: 0.183541
+  type: 'test'
+  ...
+# Subtest: Sample arithmetic matches the visible scenario and Atlas ranks first
+ok 44 - Sample arithmetic matches the visible scenario and Atlas ranks first
+  ---
+  duration_ms: 8.005592
+  type: 'test'
+  ...
+# Subtest: Hard constraints filter before ranking and return exact relaxations
+ok 45 - Hard constraints filter before ranking and return exact relaxations
+  ---
+  duration_ms: 0.613399
+  type: 'test'
+  ...
+# Subtest: Unknown registry measurements stay unknown and cannot win
+ok 46 - Unknown registry measurements stay unknown and cannot win
+  ---
+  duration_ms: 0.900592
+  type: 'test'
+  ...
+# Subtest: Open-weights unknown is allowed only when the preference is optional
+ok 47 - Open-weights unknown is allowed only when the preference is optional
+  ---
+  duration_ms: 0.734634
+  type: 'test'
+  ...
+# Subtest: Zero prices are valid while zero generation speed is unknown
+ok 48 - Zero prices are valid while zero generation speed is unknown
+  ---
+  duration_ms: 0.61459
+  type: 'test'
+  ...
+# Subtest: Equality at a hard limit is accepted and equal models do not dominate
+ok 49 - Equality at a hard limit is accepted and equal models do not dominate
+  ---
+  duration_ms: 0.380233
+  type: 'test'
+  ...
+# Subtest: Invalid constraints, invalid weights and duplicate identities are rejected
+ok 50 - Invalid constraints, invalid weights and duplicate identities are rejected
+  ---
+  duration_ms: 0.558697
+  type: 'test'
+  ...
+# Subtest: Incomplete model imports are permitted only by explicit form validation mode
+ok 51 - Incomplete model imports are permitted only by explicit form validation mode
+  ---
+  duration_ms: 0.835473
+  type: 'test'
+  ...
+# Subtest: Empty catalog is a valid empty result and models are never mutated
+ok 52 - Empty catalog is a valid empty result and models are never mutated
+  ---
+  duration_ms: 1.276707
+  type: 'test'
+  ...
+# Subtest: Computes case-level exact pass rate and Wilson interval
+ok 53 - Computes case-level exact pass rate and Wilson interval
+  ---
+  duration_ms: 4.816063
+  type: 'test'
+  ...
+# Subtest: With 100 samples emits descriptive p50 and p95, never an SLA
+ok 54 - With 100 samples emits descriptive p50 and p95, never an SLA
+  ---
+  duration_ms: 0.622735
+  type: 'test'
+  ...
+# Subtest: Rejects duplicate case ids rather than inflating samples
+ok 55 - Rejects duplicate case ids rather than inflating samples
+  ---
+  duration_ms: 2.54091
+  type: 'test'
+  ...
+# Subtest: Rejects invalid grading
+ok 56 - Rejects invalid grading
+  ---
+  duration_ms: 0.262111
+  type: 'test'
+  ...
+# Subtest: Rejects missing provenance
+ok 57 - Rejects missing provenance
+  ---
+  duration_ms: 0.211667
+  type: 'test'
+  ...
+# Subtest: Rejects too-small sample
+ok 58 - Rejects too-small sample
+  ---
+  duration_ms: 0.172915
+  type: 'test'
+  ...
+# Subtest: Parses quoted case IDs and escaped quotes
+ok 59 - Parses quoted case IDs and escaped quotes
+  ---
+  duration_ms: 0.656983
+  type: 'test'
+  ...
+# Subtest: Handles zero or full success Wilson bounds
+ok 60 - Handles zero or full success Wilson bounds
+  ---
+  duration_ms: 0.170519
+  type: 'test'
+  ...
+# Subtest: 466-listing fixture reports distinct associations and excludes aliases; feed improves discovery coverage without inventing measurements
+ok 61 - 466-listing fixture reports distinct associations and excludes aliases; feed improves discovery coverage without inventing measurements
+  ---
+  duration_ms: 21.773481
+  type: 'test'
+  ...
+# Subtest: feed attachment preserves native metric and cannot qualify even with timing estimates or legacy comparability disabled
+ok 62 - feed attachment preserves native metric and cannot qualify even with timing estimates or legacy comparability disabled
+  ---
+  duration_ms: 18.881334
+  type: 'test'
+  ...
+# Subtest: new attached named metrics cannot bypass dataset/scale comparability by switching to legacy method
+ok 63 - new attached named metrics cannot bypass dataset/scale comparability by switching to legacy method
+  ---
+  duration_ms: 2.80096
+  type: 'test'
+  ...
+# Subtest: canonical slug from catalog permits an exact provisional feed association, not a fuzzy or router match
+ok 64 - canonical slug from catalog permits an exact provisional feed association, not a fuzzy or router match
+  ---
+  duration_ms: 3.742124
+  type: 'test'
+  ...
+# Subtest: strict assurance qualifies complete attributed evidence and reports the recorded endpoint and load
+ok 65 - strict assurance qualifies complete attributed evidence and reports the recorded endpoint and load
+  ---
+  duration_ms: 9.741503
+  type: 'test'
+  ...
+# Subtest: explore preserves arithmetic while strict evidence gaps block qualification and cannot be relaxed as a budget
+ok 66 - explore preserves arithmetic while strict evidence gaps block qualification and cannot be relaxed as a budget
+  ---
+  duration_ms: 3.839558
+  type: 'test'
+  ...
+# Subtest: evidence review is reproducible with explicit asOf and rejects missing/invalid dates
+ok 67 - evidence review is reproducible with explicit asOf and rejects missing/invalid dates
+  ---
+  duration_ms: 5.390726
+  type: 'test'
+  ...
+# Subtest: publication and import timestamps never substitute for missing quality observation date or intervals
+ok 68 - publication and import timestamps never substitute for missing quality observation date or intervals
+  ---
+  duration_ms: 2.897875
+  type: 'test'
+  ...
+# Subtest: fictional and claimed reviewed cards cannot acquire authenticated assurance
+ok 69 - fictional and claimed reviewed cards cannot acquire authenticated assurance
+  ---
+  duration_ms: 3.919686
+  type: 'test'
+  ...
+# Subtest: quality endpoint and compatible scale are hard evidence requirements
+ok 70 - quality endpoint and compatible scale are hard evidence requirements
+  ---
+  duration_ms: 0.852415
+  type: 'test'
+  ...
+# Subtest: quality and latency conservative bounds are used consistently for filtering and weighted scores
+ok 71 - quality and latency conservative bounds are used consistently for filtering and weighted scores
+  ---
+  duration_ms: 8.369254
+  type: 'test'
+  ...
+# Subtest: extra quality dimensions each require attributable evidence and use their own lower bounds
+ok 72 - extra quality dimensions each require attributable evidence and use their own lower bounds
+  ---
+  duration_ms: 2.419051
+  type: 'test'
+  ...
+# Subtest: scope changes and unachieved/unknown load do not inherit measured latency assurance
+ok 73 - scope changes and unachieved/unknown load do not inherit measured latency assurance
+  ---
+  duration_ms: 1.371917
+  type: 'test'
+  ...
+# Subtest: incompatible interval sample counts, reversed bounds and confidence levels are not usable
+ok 74 - incompatible interval sample counts, reversed bounds and confidence levels are not usable
+  ---
+  duration_ms: 1.581906
+  type: 'test'
+  ...
+# Subtest: V14 artifact preserves evidence policy, raw timing intervals, conservative components and rejects a re-signed altered readiness result
+ok 75 - V14 artifact preserves evidence policy, raw timing intervals, conservative components and rejects a re-signed altered readiness result
+  ---
+  duration_ms: 64.179311
+  type: 'test'
+  ...
+# Subtest: both frozen V12 and V13 decisions reproduce in V14 with their original engines and hashes
+ok 76 - both frozen V12 and V13 decisions reproduce in V14 with their original engines and hashes
+  ---
+  duration_ms: 33.601678
+  type: 'test'
+  ...
+# Subtest: Wilson intervals reflect binomial uncertainty even at zero/all successes
+ok 77 - Wilson intervals reflect binomial uncertainty even at zero/all successes
+  ---
+  duration_ms: 2.415646
+  type: 'test'
+  ...
+# Subtest: Seeded bootstrap repeats exactly and refuses one-sample confidence claims
+ok 78 - Seeded bootstrap repeats exactly and refuses one-sample confidence claims
+  ---
+  duration_ms: 8.489573
+  type: 'test'
+  ...
+# Subtest: Two-sided sign test removes ties by accepting wins/losses only
+ok 79 - Two-sided sign test removes ties by accepting wins/losses only
+  ---
+  duration_ms: 0.274188
+  type: 'test'
+  ...
+# Subtest: Imported exact answers are rescored, missing/failed responses never score zero
+ok 80 - Imported exact answers are rescored, missing/failed responses never score zero
+  ---
+  duration_ms: 5.146113
+  type: 'test'
+  ...
+# Subtest: Imported identities are preserved and duplicate per-case model answers rejected
+ok 81 - Imported identities are preserved and duplicate per-case model answers rejected
+  ---
+  duration_ms: 0.696272
+  type: 'test'
+  ...
+# Subtest: Agreement uses paired review revisions and does not call constant labels reliable
+ok 82 - Agreement uses paired review revisions and does not call constant labels reliable
+  ---
+  duration_ms: 2.230399
+  type: 'test'
+  ...
+# Subtest: Promptfoo export binds explicit endpoints and never invents a paid grader/key
+ok 83 - Promptfoo export binds explicit endpoints and never invents a paid grader/key
+  ---
+  duration_ms: 0.911311
+  type: 'test'
+  ...
+# Subtest: Subjective judge means do not acquire an exact-match significance claim
+ok 84 - Subjective judge means do not acquire an exact-match significance claim
+  ---
+  duration_ms: 3.145408
+  type: 'test'
+  ...
+# Subtest: Imported pending scores and non-boolean success flags cannot become completed evidence
+ok 85 - Imported pending scores and non-boolean success flags cannot become completed evidence
+  ---
+  duration_ms: 0.667992
+  type: 'test'
+  ...
+# Subtest: Promptfoo failed assertion preserves a successful answer and an explicit zero grade
+ok 86 - Promptfoo failed assertion preserves a successful answer and an explicit zero grade
+  ---
+  duration_ms: 2.959438
+  type: 'test'
+  ...
+# Subtest: External missing assertions remain ungraded and config/key fields never enter the imported run
+ok 87 - External missing assertions remain ungraded and config/key fields never enter the imported run
+  ---
+  duration_ms: 0.351751
+  type: 'test'
+  ...
+# Subtest: Promptfoo JSONL pairs identical questions and references across exact endpoint IDs
+ok 88 - Promptfoo JSONL pairs identical questions and references across exact endpoint IDs
+  ---
+  duration_ms: 0.735616
+  type: 'test'
+  ...
+# Subtest: lm-eval imports only saved generated answers with explicit identity; likelihood arrays are not answers
+ok 89 - lm-eval imports only saved generated answers with explicit identity; likelihood arrays are not answers
+  ---
+  duration_ms: 0.526605
+  type: 'test'
+  ...
+# Subtest: Failed native run outputs may be null without inventing a successful answer or zero grade
+ok 90 - Failed native run outputs may be null without inventing a successful answer or zero grade
+  ---
+  duration_ms: 0.305784
+  type: 'test'
+  ...
+# Subtest: Timing application requires explicit workload acceptance and retains failures without decode-speed inference
+ok 91 - Timing application requires explicit workload acceptance and retains failures without decode-speed inference
+  ---
+  duration_ms: 1.257381
+  type: 'test'
+  ...
+# Subtest: Malformed timing observations cannot become model evidence
+ok 92 - Malformed timing observations cannot become model evidence
+  ---
+  duration_ms: 0.423119
+  type: 'test'
+  ...
+# Subtest: Import time and a generic created_at cannot become actual measurement time
+ok 93 - Import time and a generic created_at cannot become actual measurement time
+  ---
+  duration_ms: 7.755822
+  type: 'test'
+  ...
+# Subtest: Explicit observed time, exact endpoint, dataset identity and Wilson uncertainty survive application summary
+ok 94 - Explicit observed time, exact endpoint, dataset identity and Wilson uncertainty survive application summary
+  ---
+  duration_ms: 1.932152
+  type: 'test'
+  ...
+# Subtest: Missing and failed cases cannot become zero grades or complete evidence
+ok 95 - Missing and failed cases cannot become zero grades or complete evidence
+  ---
+  duration_ms: 0.32212
+  type: 'test'
+  ...
+# Subtest: Mixed or subjective grades use a descriptive mean interval instead of a binomial accuracy interval
+ok 96 - Mixed or subjective grades use a descriptive mean interval instead of a binomial accuracy interval
+  ---
+  duration_ms: 1.31231
+  type: 'test'
+  ...
+# Subtest: One subjective grade has no invented confidence interval and fictional exercises cannot be applied
+ok 97 - One subjective grade has no invented confidence interval and fictional exercises cannot be applied
+  ---
+  duration_ms: 0.217115
+  type: 'test'
+  ...
+# Subtest: A different or changing model cannot inherit complete grades from another endpoint
+ok 98 - A different or changing model cannot inherit complete grades from another endpoint
+  ---
+  duration_ms: 2.428999
+  type: 'test'
+  ...
+# Subtest: Probe application records its method and requested identity without inventing effective identity
+ok 99 - Probe application records its method and requested identity without inventing effective identity
+  ---
+  duration_ms: 3.224961
+  type: 'test'
+  ...
+# Subtest: A public result preserves source measurement date and never certifies a hosted endpoint
+ok 100 - A public result preserves source measurement date and never certifies a hosted endpoint
+  ---
+  duration_ms: 1.009251
+  type: 'test'
+  ...
+# Subtest: Similar model names and unmapped free aliases cannot inherit a benchmark
+ok 101 - Similar model names and unmapped free aliases cannot inherit a benchmark
+  ---
+  duration_ms: 0.374932
+  type: 'test'
+  ...
+# Subtest: Missing scale and nonfinite public scores fail before mutating a model
+ok 102 - Missing scale and nonfinite public scores fail before mutating a model
+  ---
+  duration_ms: 0.22243
+  type: 'test'
+  ...
+# 300-record engine test (not browser timing): 13.3 ms
+# Subtest: Advanced costs preserve baseline and separately charge cache, batch, overhead, retries
+ok 103 - Advanced costs preserve baseline and separately charge cache, batch, overhead, retries
+  ---
+  duration_ms: 2.113638
+  type: 'test'
+  ...
+# Subtest: Unknown cache or batch rates never become zero-priced discounts
+ok 104 - Unknown cache or batch rates never become zero-priced discounts
+  ---
+  duration_ms: 3.022489
+  type: 'test'
+  ...
+# Subtest: Cache shares may not exceed 100 percent and 100 percent cache read works
+ok 105 - Cache shares may not exceed 100 percent and 100 percent cache read works
+  ---
+  duration_ms: 0.163958
+  type: 'test'
+  ...
+# Subtest: Volume sensitivity scales tokens and request fees together
+ok 106 - Volume sensitivity scales tokens and request fees together
+  ---
+  duration_ms: 0.496923
+  type: 'test'
+  ...
+# Subtest: Explicit quality scale prevents comparing incompatible evidence
+ok 107 - Explicit quality scale prevents comparing incompatible evidence
+  ---
+  duration_ms: 0.610097
+  type: 'test'
+  ...
+# Subtest: 300 eligible records remain deterministic
+ok 108 - 300 eligible records remain deterministic
+  ---
+  duration_ms: 15.006151
+  type: 'test'
+  ...
+# Subtest: Unspecified or incompatible real scales cannot silently rank together
+ok 109 - Unspecified or incompatible real scales cannot silently rank together
+  ---
+  duration_ms: 0.323531
+  type: 'test'
+  ...
+# Subtest: Fenwick Pareto algorithm agrees with exhaustive strict dominance, including duplicates
+ok 110 - Fenwick Pareto algorithm agrees with exhaustive strict dominance, including duplicates
+  ---
+  duration_ms: 22.117784
+  type: 'test'
+  ...
+# Subtest: Tied Pareto triples remain; incomplete and invalid objectives cannot qualify for frontier
+ok 111 - Tied Pareto triples remain; incomplete and invalid objectives cannot qualify for frontier
+  ---
+  duration_ms: 0.718325
+  type: 'test'
+  ...
+# Subtest: Weighted formula uses absolute quality and constraint headroom, not candidate pool
+ok 112 - Weighted formula uses absolute quality and constraint headroom, not candidate pool
+  ---
+  duration_ms: 6.74701
+  type: 'test'
+  ...
+# Subtest: Weight sensitivity and objective ablation never reinstate hard-filtered models
+ok 113 - Weight sensitivity and objective ablation never reinstate hard-filtered models
+  ---
+  duration_ms: 2.374356
+  type: 'test'
+  ...
+# Subtest: Quality dimensions use their own comparable scale and missing values never fall back
+ok 114 - Quality dimensions use their own comparable scale and missing values never fall back
+  ---
+  duration_ms: 1.629586
+  type: 'test'
+  ...
+# Subtest: Costs include explicit discount, scaling, and fixed TCO only once
+ok 115 - Costs include explicit discount, scaling, and fixed TCO only once
+  ---
+  duration_ms: 0.693053
+  type: 'test'
+  ...
+# Subtest: Latency adds only explicit additional overhead and rejects wall-time throughput
+ok 116 - Latency adds only explicit additional overhead and rejects wall-time throughput
+  ---
+  duration_ms: 0.973244
+  type: 'test'
+  ...
+# Subtest: Dominance explanation identifies objectives and intervals remain absent unless supplied
+ok 117 - Dominance explanation identifies objectives and intervals remain absent unless supplied
+  ---
+  duration_ms: 1.426708
+  type: 'test'
+  ...
+# Subtest: Knee heuristic returns a Pareto option and is labeled pool-dependent
+ok 118 - Knee heuristic returns a Pareto option and is labeled pool-dependent
+  ---
+  duration_ms: 1.823146
+  type: 'test'
+  ...
+# Subtest: Structured constraint gaps distinguish evidence from relaxable limits
+ok 119 - Structured constraint gaps distinguish evidence from relaxable limits
+  ---
+  duration_ms: 3.035695
+  type: 'test'
+  ...
+# Subtest: Portfolio simulates serial fallback, counts fixed costs once, does not invent routed quality
+ok 120 - Portfolio simulates serial fallback, counts fixed costs once, does not invent routed quality
+  ---
+  duration_ms: 1.464337
+  type: 'test'
+  ...
+# Subtest: Incremental engine reuses only exact input signatures, invalidates in-place mutations
+ok 121 - Incremental engine reuses only exact input signatures, invalidates in-place mutations
+  ---
+  duration_ms: 2.158722
+  type: 'test'
+  ...
+# Subtest: Conservative interval sweep matches exhaustive comparisons, including zero-width intervals
+ok 122 - Conservative interval sweep matches exhaustive comparisons, including zero-width intervals
+  ---
+  duration_ms: 28.292696
+  type: 'test'
+  ...
+# Subtest: Untrusted malformed evidence and dimension arrays are rejected without crashing calculations
+ok 123 - Untrusted malformed evidence and dimension arrays are rejected without crashing calculations
+  ---
+  duration_ms: 1.82118
+  type: 'test'
+  ...
+# Subtest: Conditional provider pricing remains unknown until a reviewed fixed-rate profile is applied
+ok 124 - Conditional provider pricing remains unknown until a reviewed fixed-rate profile is applied
+  ---
+  duration_ms: 0.427677
+  type: 'test'
+  ...
+# Subtest: Explicit expired lifecycle is a deterministic non-relaxable hard failure, future warnings are not expiry
+ok 125 - Explicit expired lifecycle is a deterministic non-relaxable hard failure, future warnings are not expiry
+  ---
+  duration_ms: 0.282909
+  type: 'test'
+  ...
+# Subtest: Scoped observed latency qualifies without invented TTFT/decode and enforces hard response limit
+ok 126 - Scoped observed latency qualifies without invented TTFT/decode and enforces hard response limit
+  ---
+  duration_ms: 1.470352
+  type: 'test'
+  ...
+# Subtest: Any observed workload-scope change or added network/queue overhead invalidates reuse
+ok 127 - Any observed workload-scope change or added network/queue overhead invalidates reuse
+  ---
+  duration_ms: 1.51914
+  type: 'test'
+  ...
+# Subtest: Ambiguous or malformed observed measurements remain unknown and fail evidence validation
+ok 128 - Ambiguous or malformed observed measurements remain unknown and fail evidence validation
+  ---
+  duration_ms: 0.81562
+  type: 'test'
+  ...
+# Subtest: Explicit non-USD prices cannot silently participate in a USD budget comparison
+ok 129 - Explicit non-USD prices cannot silently participate in a USD budget comparison
+  ---
+  duration_ms: 0.57863
+  type: 'test'
+  ...
+# Subtest: fixed-reference methods respect hard limits without rescaling unchanged eligible scores
+ok 130 - fixed-reference methods respect hard limits without rescaling unchanged eligible scores
+  ---
+  duration_ms: 6.37812
+  type: 'test'
+  ...
+# Subtest: strict comparison excludes missing scale, dataset protocol and incompatible dataset revisions
+ok 131 - strict comparison excludes missing scale, dataset protocol and incompatible dataset revisions
+  ---
+  duration_ms: 0.938683
+  type: 'test'
+  ...
+# Subtest: stress scenarios are deterministic, regrets nonnegative, and worker retains inputs
+ok 132 - stress scenarios are deterministic, regrets nonnegative, and worker retains inputs
+  ---
+  duration_ms: 7.919454
+  type: 'test'
+  ...
+# Subtest: decision methods and exact evidence are saved in a new engine version and reproduce
+ok 133 - decision methods and exact evidence are saved in a new engine version and reproduce
+  ---
+  duration_ms: 13.464062
+  type: 'test'
+  ...
+# Subtest: LiveBench dataset has exact source Git hash, 28 configurations, distinct scales and no fabricated intervals
+ok 134 - LiveBench dataset has exact source Git hash, 28 configurations, distinct scales and no fabricated intervals
+  ---
+  duration_ms: 5.993685
+  type: 'test'
+  ...
+# Subtest: Beta posterior equals analytical uniform and symmetric cases, stable for large n
+ok 135 - Beta posterior equals analytical uniform and symmetric cases, stable for large n
+  ---
+  duration_ms: 3.820886
+  type: 'test'
+  ...
+# Subtest: append-only local posterior cohorts reject repeated cases, wrong model and run IDs
+ok 136 - append-only local posterior cohorts reject repeated cases, wrong model and run IDs
+  ---
+  duration_ms: 2.899925
+  type: 'test'
+  ...
+# Subtest: paired binomial exact result remains stable at high n; power and overlap declared
+ok 137 - paired binomial exact result remains stable at high n; power and overlap declared
+  ---
+  duration_ms: 1.066207
+  type: 'test'
+  ...
+# Subtest: progressive, all units, boundary and zero
+ok 138 - progressive, all units, boundary and zero
+  ---
+  duration_ms: 2.780402
+  type: 'test'
+  ...
+# Subtest: tariff scope mismatch, missing conditions, duplicate bracket and stacked discount block ranking
+ok 139 - tariff scope mismatch, missing conditions, duplicate bracket and stacked discount block ranking
+  ---
+  duration_ms: 0.537245
+  type: 'test'
+  ...
+# Subtest: retry and cache shares enter the exact tiered ranking
+ok 140 - retry and cache shares enter the exact tiered ranking
+  ---
+  duration_ms: 0.27771
+  type: 'test'
+  ...
+# Subtest: export preserves tariff and reproduces
+ok 141 - export preserves tariff and reproduces
+  ---
+  duration_ms: 9.551343
+  type: 'test'
+  ...
+# Subtest: Complete documentation is not a production certification
+ok 142 - Complete documentation is not a production certification
+  ---
+  duration_ms: 3.262199
+  type: 'test'
+  ...
+# Subtest: Fictional models never pass documentation readiness
+ok 143 - Fictional models never pass documentation readiness
+  ---
+  duration_ms: 0.442655
+  type: 'test'
+  ...
+# Subtest: Missing quality provenance never becomes ready
+ok 144 - Missing quality provenance never becomes ready
+  ---
+  duration_ms: 0.220778
+  type: 'test'
+  ...
+# Subtest: Provider listing without benchmark evidence remains unverified
+ok 145 - Provider listing without benchmark evidence remains unverified
+  ---
+  duration_ms: 0.209888
+  type: 'test'
+  ...
+# Subtest: Stale observations get flagged
+ok 146 - Stale observations get flagged
+  ---
+  duration_ms: 0.286131
+  type: 'test'
+  ...
+# Subtest: Workspace summary never fabricates readiness
+ok 147 - Workspace summary never fabricates readiness
+  ---
+  duration_ms: 0.432096
+  type: 'test'
+  ...
+# Subtest: Empty workspace is not decision ready
+ok 148 - Empty workspace is not decision ready
+  ---
+  duration_ms: 0.25466
+  type: 'test'
+  ...
+# Subtest: Future observations are not fresh
+ok 149 - Future observations are not fresh
+  ---
+  duration_ms: 0.185398
+  type: 'test'
+  ...
+# Subtest: Low-sample mean is not a measured service SLA
+ok 150 - Low-sample mean is not a measured service SLA
+  ---
+  duration_ms: 0.620708
+  type: 'test'
+  ...
+# Subtest: Dimensional evidence is required on the selected axis
+ok 151 - Dimensional evidence is required on the selected axis
+  ---
+  duration_ms: 0.651036
+  type: 'test'
+  ...
+# Subtest: Budget edit from 100 to 40 disqualifies Atlas and ranks Nova at $28
+ok 152 - Budget edit from 100 to 40 disqualifies Atlas and ranks Nova at $28
+  ---
+  duration_ms: 3.676717
+  type: 'test'
+  ...
+# Subtest: No-match suggestions qualify their stated candidate only when explicitly applied
+ok 153 - No-match suggestions qualify their stated candidate only when explicitly applied
+  ---
+  duration_ms: 4.607251
+  type: 'test'
+  ...
+# Subtest: Missing evidence cannot be solved by relaxing known hard limits
+ok 154 - Missing evidence cannot be solved by relaxing known hard limits
+  ---
+  duration_ms: 1.023241
+  type: 'test'
+  ...
+# Subtest: Relative priorities normalize and zero totals remain invalid
+ok 155 - Relative priorities normalize and zero totals remain invalid
+  ---
+  duration_ms: 0.51005
+  type: 'test'
+  ...
+# Subtest: Demo edit badges reflect actual metric differences and disappear when restored
+ok 156 - Demo edit badges reflect actual metric differences and disappear when restored
+  ---
+  duration_ms: 0.537899
+  type: 'test'
+  ...
+# Subtest: paired block bootstrap preserves joint feasibility and is reproducible
+ok 157 - paired block bootstrap preserves joint feasibility and is reproducible
+  ---
+  duration_ms: 9.480454
+  type: 'test'
+  ...
+# Subtest: unpaired, incompatible, small samples or duplicate blocks rejected
+ok 158 - unpaired, incompatible, small samples or duplicate blocks rejected
+  ---
+  duration_ms: 0.545207
+  type: 'test'
+  ...
+# Subtest: hierarchical posterior is bounded, deterministic, shrinks a tiny stratum toward the cohort
+ok 159 - hierarchical posterior is bounded, deterministic, shrinks a tiny stratum toward the cohort
+  ---
+  duration_ms: 38.562034
+  type: 'test'
+  ...
+# Subtest: hierarchical model refuses mixed/overlapping strata claims
+ok 160 - hierarchical model refuses mixed/overlapping strata claims
+  ---
+  duration_ms: 0.214298
+  type: 'test'
+  ...
+1..160
+# tests 160
+# suites 0
+# pass 160
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1491.60962

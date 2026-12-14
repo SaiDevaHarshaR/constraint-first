@@ -9,8 +9,10 @@ export const PUBLIC_SOURCES=Object.freeze([
  ['publisher','Qwen published comparison tables','data/publisher-cohort.json']
 ]);
 export function buildCohorts(payloads,targets=[]){
- const ids=new Set(targets.filter(m=>m&&!m.demo&&!m.is_router).map(m=>m.id)),groups=new Map();
- for(const payload of payloads){for(const record of payload?.records||[]){
+ const eligible=targets.filter(m=>m&&typeof m.id==='string'&&!m.demo&&!m.is_router&&!m.id.startsWith('~')&&!['openrouter/free','openrouter/auto'].includes(m.id));const ids=new Set(eligible.map(m=>m.id)),groups=new Map(),canonical=new Map();
+ for(const m of eligible){if(typeof m.canonical_slug==='string'&&m.canonical_slug&&!m.canonical_slug.startsWith('~')){if(!canonical.has(m.canonical_slug))canonical.set(m.canonical_slug,new Set());canonical.get(m.canonical_slug).add(m.id);}}
+ for(const payload of payloads){for(const original of payload?.records||[]){
+  let record=original;if(record?.match_kind==='provider_permaslug_association'&&Array.isArray(record.catalog_ids)){const aliases=record.catalog_ids.flatMap(id=>[...(canonical.get(id)||[])]);const joined=[...new Set([...record.catalog_ids,...aliases])];if(joined.length>record.catalog_ids.length)record={...record,catalog_ids:joined,mapping_note:(record.mapping_note||'')+' Also matched exact canonical_slug supplied by the catalog; serving variant and endpoint equivalence unverified.'};}
   const q=record?.quality,e=q?.evidence;
   if(!q||!finite(q.score)||q.score<0||q.score>100||!safeDimension(q.dimension)||!Array.isArray(record.catalog_ids)||!record.catalog_ids.length||typeof record.id!=='string')continue;
   const key=comparableKey(e,q.dimension);if(!key)continue;
@@ -30,7 +32,7 @@ export function attachRecord(model,item){
  const r=item?.record,q=r?.quality,e=q?.evidence,s=item?.snapshot||{};
  if(!model||model.demo||model.is_router||!r?.catalog_ids?.includes(model.id)||!safeDimension(q?.dimension)||!comparableKey(e,q.dimension)||!finite(q.score)||q.score<0||q.score>100)throw Error('No exact, comparable public evidence association.');
  // Provenance metadata cannot assert verified route/workload equivalence.
- const evidence={...JSON.parse(JSON.stringify(e)),kind:'public_benchmark',source_verified:false,endpoint_verified:false,record_id:r.id,checkpoint:r.checkpoint,catalog_match_kind:r.match_kind||'reviewed association',catalog_mapping_note:r.mapping_note||'Checkpoint association; not endpoint verification.',catalog_version_pinned:r.version_pinned===true,retrieval:{observed_at:s.observed_at||null,content_sha256:s.content_sha256||null,origin:s.origin||'unknown'}};
+ const evidence={...JSON.parse(JSON.stringify(e)),kind:'public_benchmark',comparison_required:true,source_verified:false,endpoint_verified:false,record_id:r.id,checkpoint:r.checkpoint,catalog_match_kind:r.match_kind||'reviewed association',catalog_mapping_note:r.mapping_note||'Checkpoint association; not endpoint verification.',catalog_version_pinned:r.version_pinned===true,...(r.match_kind==='provider_permaslug_association'||r.match_kind==='analyst_reviewed_association'?{discovery_only:true}:{}),retrieval:{observed_at:s.observed_at||null,content_sha256:s.content_sha256||null,origin:s.origin||'unknown'}};
  const next={...model,quality_dimensions:{...(model.quality_dimensions||{}),[q.dimension]:{score:q.score,evidence}}};
  if(q.dimension==='overall'){next.quality_score=q.score;next.quality_evidence=evidence;}
  if(validateModel(next,{allowUnknown:true}).length)throw Error('Invalid resulting model card.');return next;
@@ -46,8 +48,30 @@ export function planCohort(group,targets,workspace=[],workload={}){
    else if(finite(current.score))status='Existing evidence preserved';
    else {try{next=attachRecord(model,item);status='Ready to attach';updates.push(next);}catch{status='Invalid record — excluded';}}
   }
-  const displayed=next||model;rows.push({id:model.id,model:displayed,status,item,existingScore:current.score,score:item?.record.quality.score??null,cost:calculateCost(displayed,workload.inputTokens,workload.outputTokens,workload),attached:status==='Ready to attach'||status==='Already attached'});
+  const displayed=next||model;rows.push({id:model.id,model:displayed,status,item,options,existingScore:current.score,score:item?.record.quality.score??null,cost:calculateCost(displayed,workload.inputTokens,workload.outputTokens,workload),attached:status==='Ready to attach'||status==='Already attached'});
  }
  return {rows,updates,matched:rows.filter(r=>r.item).length};
 }
 export function cohortConstraints(c,group){return {...c,qualityDimension:group.dimension,qualityScale:group.scale,decisionMethod:{...(c.decisionMethod||DEFAULT_METHOD),requireComparable:true,method:c.decisionMethod?.method==='linear'?'fixed_utility':c.decisionMethod?.method||'fixed_utility'}};}
+
+/** Distinct catalog IDs, not record count. Report ambiguous and usable matches separately. */
+export function evidenceCoverage(payloads,targets){
+ const ids=new Set(targets.filter(m=>m&&!m.demo&&!m.is_router&&!m.id.startsWith('~')&&!['openrouter/free','openrouter/auto'].includes(m.id)).map(m=>m.id));
+ const groups=buildCohorts(payloads,targets),matched=new Set(),unique=new Set(),feed=new Set(),historical=new Set();
+ for(const g of groups){for(const id of g.matched){matched.add(id);const options=g.options.get(id)||[];if(options.length===1)unique.add(id);for(const {record} of options){if(record.match_kind==='provider_permaslug_association')feed.add(id);else historical.add(id);}}}
+ return {total:ids.size,matched:matched.size,unambiguous:unique.size,ambiguousOnly:[...matched].filter(id=>!unique.has(id)).length,feed:feed.size,historical:historical.size,missing:ids.size-matched.size,groups:groups.length};
+}
+
+/** Cost/quality discovery ONLY. Latency is deliberately excluded from this separate
+ * comparison; this never alters qualification, Pareto, or the formal recommendation. */
+export function discoveryShortlist(plan,c,{limit=6}={}){
+ const rows=(plan?.rows||[]).filter(r=>r.item&&r.attached&&finite(r.cost)&&finite(r.score));
+ const records=rows.map(r=>{
+  const m=r.model,q=r.score;const failed=[];if(r.cost>c.budget)failed.push('budget');if(q<c.minQuality)failed.push('selected metric minimum');if(!finite(m.context_window))failed.push('context unknown');else if(m.context_window<c.requiredContext)failed.push('context');if(c.requiresOpenWeights&&m.open_weights!==true)failed.push('open weights');
+  const expires=m.expiration_date?Date.parse(m.expiration_date):NaN;if(Number.isFinite(expires)&&expires<=Date.now())failed.push('expired listing');
+  // Fixed equal weights on observed cost and named metric; no renormalization of production weights.
+  const discoveryScore=.5*Math.pow(q/100,.5)+.5*Math.pow(2,-r.cost/(c.decisionMethod?.costReference||100));
+  return {...r,failed,discoveryScore};
+ });
+ return records.sort((a,b)=>a.failed.length-b.failed.length||b.discoveryScore-a.discoveryScore||a.id.localeCompare(b.id)).slice(0,limit);
+}

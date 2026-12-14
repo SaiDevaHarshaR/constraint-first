@@ -10,7 +10,7 @@ export function attachPublicBenchmark(model, record, snapshot = {}) {
   const quality = record?.quality;
   if (!model || !Array.isArray(record?.catalog_ids) || !record.catalog_ids.includes(model.id)) throw Error('This benchmark is not mapped to this exact catalog ID.');
   if (!quality || !finite(quality.score) || quality.score < 0 || quality.score > 100 || !quality.dimension || !quality.evidence?.scale) throw Error('The published benchmark record is incomplete.');
-  const evidence = { ...clone(quality.evidence), kind: 'public_benchmark', endpoint_verified: false, source_verified:false,
+  const evidence = { ...clone(quality.evidence), kind: 'public_benchmark', comparison_required:true, endpoint_verified: false, source_verified:false,
     record_id: record.id, checkpoint: record.checkpoint,
     retrieval: { observed_at: snapshot.observed_at || null, content_sha256: snapshot.content_sha256 || null, origin: snapshot.origin || 'unknown' } };
   if(typeof record.match_kind==='string')evidence.catalog_match_kind=record.match_kind;
@@ -141,7 +141,7 @@ export function mountBenchmarkLibrary({ getState, getApiBase, patchModel, applyI
       const current = state.models.find(m => m.id === model.id) || model;
       const updated = attachPublicBenchmark(current, record, payload.snapshot);
       if (!patchModel(updated)) throw Error('The model could not be updated. Review its required fields.');
-      applyInputs({ ...state.constraints, qualityDimension: record.quality.dimension, qualityScale: record.quality.evidence.scale, ...(record.quality.evidence.publisher==='LiveBench'?{decisionMethod:{...DEFAULT_METHOD}}:{}) }, state.workload);
+      applyInputs({ ...state.constraints, qualityDimension: record.quality.dimension, qualityScale: record.quality.evidence.scale, decisionMethod:{...DEFAULT_METHOD,...state.constraints.decisionMethod,requireComparable:true} }, state.workload);
       outcome.replaceChildren(el('p', 'Published evidence attached. Its original run date and test settings are preserved. Hosted endpoint identity and workload latency still need validation.', 'operation-state'));
       const actions = el('div', undefined, 'research-actions');
       actions.append(action('Validate on my golden set', () => { dialog.close(); onValidate(updated); }), action('Measure this endpoint', () => { dialog.close(); onMeasure(updated); }), action('Review quality requirement', () => { dialog.close(); navigate('select'); const control=document.getElementById('quality');control?.scrollIntoView({behavior:'auto',block:'center'});control?.focus(); }, 'text-button'));

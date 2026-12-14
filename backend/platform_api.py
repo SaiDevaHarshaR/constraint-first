@@ -27,16 +27,15 @@ def auth(request):
 @router.get('/platform/capabilities')
 def capabilities(request:Request):
     u=getattr(request.state,'account',None)
-    return {'identity':{'oidc':enterprise_identity.configured(),'saml':'External SAML-to-OIDC broker required','password_allowed':os.getenv('OIDC_ONLY')!='1'},'billing':{'configured':subscriptions.configured(),'mode':subscriptions.mode(),'plan':u['plan'] if u else 'guest'},'build':'15.3-decision-loop','data_residency':{'configured_region':os.getenv('CONSTRAINT_HOST_REGION') or None,'provider_regions_verified':False,'external_inference_blocked':os.getenv('CONSTRAINT_REQUIRE_DATA_RESIDENCY')=='1' or os.getenv('CONSTRAINT_DISABLE_EXTERNAL_INFERENCE')=='1'},'production_certified':False}
+    return {'identity':{'oidc':enterprise_identity.configured(),'saml':'External SAML-to-OIDC broker required','password_allowed':os.getenv('OIDC_ONLY')!='1'},'billing':{'configured':subscriptions.configured(),'mode':subscriptions.mode(),'plan':u['plan'] if u else 'guest'},'build':'15.4-evidence-discovery','data_residency':{'configured_region':os.getenv('CONSTRAINT_HOST_REGION') or None,'provider_regions_verified':False,'external_inference_blocked':os.getenv('CONSTRAINT_REQUIRE_DATA_RESIDENCY')=='1' or os.getenv('CONSTRAINT_DISABLE_EXTERNAL_INFERENCE')=='1'},'production_certified':False}
 
 @router.get('/platform/evidence-coverage')
 async def coverage(refresh:bool=False):
     rows=await registry.get_cached_models(force=refresh)
-    aider=(await public_evidence.get_public_evidence(refresh=False)).get('records',[])
-    live=json.loads((DATA/'livebench-evidence.json').read_text(encoding='utf-8')).get('records',[])
-    publisher=json.loads((DATA/'publisher-cohort.json').read_text(encoding='utf-8')).get('records',[])
+    from catalog_benchmarks import library
+    evidence=await library()
     mapped={}
-    for r in aider+live+publisher:
+    for r in (record for pack in evidence['payloads'] for record in pack['records']):
         for mid in r.get('catalog_ids',[]):
             mapped.setdefault(mid,[]).append({'id':r.get('id'),'checkpoint':r.get('checkpoint'),'benchmark':r.get('benchmark'),'match_kind':r.get('match_kind'),'reported_at':r.get('reported_at'),'n':r.get('n'),'source_url':(r.get('quality') or {}).get('evidence',{}).get('source_url'),'endpoint_verified':False})
     # Query metadata once instead of N independent database connections; no inference.
@@ -46,9 +45,13 @@ async def coverage(refresh:bool=False):
     observations={r['model_id']:dict(r) for r in records}
     result=[]
     for m in rows:
+        matches=list(mapped.get(m['id'],[]));canonical=m.get('canonical_slug');
+        if isinstance(canonical,str) and canonical!=m['id'] and not m.get('is_router') and not m['id'].startswith('~') and m['id'] not in ('openrouter/free','openrouter/auto'):
+            seen={x['id'] for x in matches}
+            matches.extend({**x,'matched_by':'provider canonical_slug'} for x in mapped.get(canonical,[]) if x['match_kind']=='provider_permaslug_association' and x['id'] not in seen)
         obs=observations.get(m['id']);age=endpoint_evidence.age_seconds(obs['observed_at']) if obs else None;body=json.loads(obs['body']) if obs else {}
-        result.append({'model_id':m['id'],'name':m['name'],'catalog_observed_at':m.get('observed_at'),'catalog_version':m.get('catalog_version'),'lifecycle_status':m.get('lifecycle_status'),'source_url':registry.MODELS_URL,'historical_quality_records':mapped.get(m['id'],[]),'endpoint_metadata_observed_at':obs['observed_at'] if obs else None,'endpoint_metadata_fresh':age is not None and age<endpoint_evidence.TTL_SECONDS,'provider_endpoints':len(body.get('endpoints') or []),'has_provider_ttft':any(e.get('ttft_seconds') for e in body.get('endpoints') or []),'current_quality_verified':False,'workload_latency_verified':False,'next_action':'Review exact benchmark configuration and measure on a representative golden set.' if mapped.get(m['id']) else 'Measure on your golden set; no matching published benchmark mapping.'})
-    return {'catalog_count':len(rows),'historical_mapped_count':sum(bool(r['historical_quality_records']) for r in result),'fresh_endpoint_metadata_count':sum(r['endpoint_metadata_fresh'] for r in result),'current_quality_verified_count':0,'workload_latency_verified_count':0,'catalog_freshness':registry.freshness(),'models':result,'note':'This public inventory excludes private measurements. Catalog mappings and upstream TTFT aggregates are not current workload verification. No unsupported evidence is promoted.'}
+        result.append({'model_id':m['id'],'name':m['name'],'catalog_observed_at':m.get('observed_at'),'catalog_version':m.get('catalog_version'),'lifecycle_status':m.get('lifecycle_status'),'source_url':registry.MODELS_URL,'published_quality_records':matches,'historical_quality_records':[r for r in matches if r['match_kind']!='provider_permaslug_association'],'endpoint_metadata_observed_at':obs['observed_at'] if obs else None,'endpoint_metadata_fresh':age is not None and age<endpoint_evidence.TTL_SECONDS,'provider_endpoints':len(body.get('endpoints') or []),'has_provider_ttft':any(e.get('ttft_seconds') for e in body.get('endpoints') or []),'current_quality_verified':False,'workload_latency_verified':False,'next_action':'Review exact benchmark configuration and measure on a representative golden set.' if matches else 'Measure on your golden set; no matching published benchmark mapping.'})
+    return {'source_status':evidence['sources'],'catalog_count':len(rows),'historical_mapped_count':sum(bool(r['historical_quality_records']) for r in result),'published_mapped_count':sum(bool(r['published_quality_records']) for r in result),'feed_mapped_count':sum(any(x['match_kind']=='provider_permaslug_association' for x in r['published_quality_records']) for r in result),'fresh_endpoint_metadata_count':sum(r['endpoint_metadata_fresh'] for r in result),'current_quality_verified_count':0,'workload_latency_verified_count':0,'catalog_freshness':registry.freshness(),'models':result,'note':'This public inventory excludes private measurements. Catalog mappings and upstream TTFT aggregates are not current workload verification. No unsupported evidence is promoted.'}
 
 @router.get('/platform/measured-evidence')
 def measured_evidence(request:Request,team_id:str|None=Query(default=None,max_length=100)):

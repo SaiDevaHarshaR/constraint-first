@@ -28,7 +28,7 @@ export function comparableKey(e,dimension){
 }
 export function comparabilityGate(models,c,getQuality){
  const result=new Map();
- if(!c.decisionMethod?.requireComparable)return result;
+ if(!c.decisionMethod?.requireComparable&&!models.some(m=>!m.demo&&[c.qualityDimension||'overall',...Object.keys(c.qualityMinimums||{})].some(d=>getQuality(m,{qualityDimension:d}).evidence?.comparison_required===true)))return result;
  const dimensions=new Map([[c.qualityDimension||'overall',c.qualityScale||'']]);
  for(const [dim,req] of Object.entries(c.qualityMinimums||{}))dimensions.set(dim,req.scale);
  for(const [dimension,scale] of dimensions){

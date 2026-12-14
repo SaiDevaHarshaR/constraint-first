@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import {scoreInterval} from '../engine/score-uncertainty.js';
 import { runCalculator } from '../engine/index.js';
 import { SAMPLE_MODELS, DEFAULT_CONSTRAINTS as C, DEFAULT_WORKLOAD as W } from '../data/models.js';
 const helper=fs.readFileSync(new URL('./ui-lab-dom.mjs',import.meta.url),'utf8');
@@ -10,8 +11,8 @@ vm.runInContext(helper.slice(helper.indexOf('const decode ='),helper.indexOf("co
 const create=tag=>vm.runInContext('new Element('+JSON.stringify(tag)+')',context);
 const host=create('div');host.isConnected=true;host.getBoundingClientRect=()=>({width:600,height:300,left:0,top:0});
 const head=create('head');const root=create('html');const queue=[];const picked=[];
-Object.assign(context,{document:{head,documentElement:root,getElementById:()=>null,createElement:create,createElementNS:(_,tag)=>create(tag)},ResizeObserver:class{observe(){}},MutationObserver:class{observe(){}},requestAnimationFrame:fn=>(queue.push(fn),queue.length),host,pick:id=>picked.push(id)});
-const src=fs.readFileSync(new URL('../charts.js',import.meta.url),'utf8').replace(/export /g,'');vm.runInContext(src,context);
+Object.assign(context,{scoreInterval,document:{head,documentElement:root,getElementById:()=>null,createElement:create,createElementNS:(_,tag)=>create(tag)},ResizeObserver:class{observe(){}},MutationObserver:class{observe(){}},requestAnimationFrame:fn=>(queue.push(fn),queue.length),host,pick:id=>picked.push(id)});
+const src=fs.readFileSync(new URL('../charts.js',import.meta.url),'utf8').replace(/^import .*;$/gm,'').replace(/export /g,'');vm.runInContext(src,context);
 const chart=vm.runInContext('new TradeoffChart(host,{onSelect:pick})',context);
 const flush=()=>{while(queue.length)queue.shift()();};
 const boundary=key=>chart.background.querySelectorAll('line').find(e=>e.getAttribute('data-limit')===key);
