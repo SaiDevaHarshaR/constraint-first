@@ -22,6 +22,10 @@ from judge import judge_model
 from schemas import CompareRequest, Dataset, BenchmarkRequest, RecommendationRequest, RoutingRequest, JobRequest
 from jobs import JobManager
 from recommendations import recommend, simulate_routes, ROUTING_ASSUMPTION
+# In backend/main.py (or app.py)
+from .evidence_grade import router as evidence_router
+from .governance import router as governance_router
+from .operations import router as operations_router
 
 manager = JobManager()
 
