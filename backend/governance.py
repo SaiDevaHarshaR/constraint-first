@@ -175,3 +175,96 @@ def evidence_gates(requirements,result,run,human,mids,legacy=False):
                 mid+': observed P95 must be at or below the configured limit.',model_id=mid,value=row['p95_latency_seconds'])
     return {'checks':checks,'models':models,'valid':all(x['passed'] for x in checks),
             'note':'Repeated identical prompt/reference/grading cases count once for quality inference; correlated different tasks can still violate independence. Organization acceptance thresholds over this frozen dataset. Imported evidence is not independently verified. Bootstrap intervals for subjective grades are descriptive; no provider SLA or general accuracy is certified.'}
+
+# backend/governance.py
+import hashlib
+import json
+import uuid
+from datetime import datetime, timezone
+from typing import Dict, Any, List
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from .models_ext import DecisionRecord, Approval
+from .database import get_db
+
+router = APIRouter(prefix="/governance", tags=["governance"])
+
+REQUIRED_APPROVALS = 2   # author cannot count
+
+def canonical_hash(payload: dict) -> str:
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+@router.post("/decisions")
+def create_decision(payload: Dict[str, Any], db: Session = Depends(get_db)):
+    decision_id = str(uuid.uuid4())
+    content = {
+        "constraints": payload["constraints"],
+        "shortlist": payload["shortlist"],
+        "ranking_weights": payload.get("ranking_weights"),
+        "evidence_snapshot": payload.get("evidence_snapshot"),
+        "engine_version": payload.get("engine_version", "15.5"),
+    }
+    rec = DecisionRecord(
+        decision_id=decision_id,
+        title=payload.get("title", "Model selection"),
+        service=payload.get("service"),
+        author_id=payload["author_id"],
+        constraints=payload["constraints"],
+        shortlist=payload["shortlist"],
+        ranking_weights=payload.get("ranking_weights"),
+        engine_version=payload.get("engine_version", "15.5"),
+        evidence_snapshot=payload.get("evidence_snapshot"),
+        status="pending_approval",
+        content_hash=canonical_hash(content),
+    )
+    db.add(rec)
+    db.commit()
+    return {"decision_id": decision_id, "content_hash": rec.content_hash, "status": rec.status}
+
+@router.post("/decisions/{decision_id}/approve")
+def approve_decision(
+    decision_id: str,
+    reviewer_id: str,
+    vote: str = "approve",
+    comment: str = "",
+    db: Session = Depends(get_db),
+):
+    decision = db.query(DecisionRecord).filter_by(decision_id=decision_id).first()
+    if not decision:
+        raise HTTPException(404, "Decision not found")
+
+    if reviewer_id == decision.author_id:
+        raise HTTPException(403, "Author cannot approve their own decision")
+
+    existing = db.query(Approval).filter_by(
+        decision_id=decision_id, reviewer_id=reviewer_id
+    ).first()
+    if existing:
+        raise HTTPException(400, "Reviewer already voted")
+
+    approval = Approval(
+        decision_id=decision_id,
+        reviewer_id=reviewer_id,
+        vote=vote,
+        comment=comment,
+    )
+    db.add(approval)
+    db.commit()
+
+    # Count approvals
+    approvals = db.query(Approval).filter_by(
+        decision_id=decision_id, vote="approve"
+    ).count()
+
+    if approvals >= REQUIRED_APPROVALS:
+        decision.status = "approved"
+        decision.approved_at = datetime.now(timezone.utc)
+        db.commit()
+
+    return {
+        "decision_id": decision_id,
+        "status": decision.status,
+        "approvals": approvals,
+        "required": REQUIRED_APPROVALS,
+    }
