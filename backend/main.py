@@ -30,6 +30,7 @@ from .operations import router as operations_router
 manager = JobManager()
 
 
+
 @asynccontextmanager
 async def lifespan(app):
     from release_security import assert_storage_configuration
@@ -57,7 +58,9 @@ app.add_middleware(CORSMiddleware,
                    allow_origins=['http://localhost:5500', 'http://127.0.0.1:5500'],
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
 
-
+app.include_router(evidence_router)
+app.include_router(governance_router)
+app.include_router(operations_router)
 @app.exception_handler(ServiceError)
 async def service_error_handler(request: Request, error: ServiceError):
     return JSONResponse(status_code=error.http_status, content={'detail': error.public()})
