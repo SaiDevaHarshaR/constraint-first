@@ -92,3 +92,47 @@ def check_eligibility(model_id: str, db: Session = Depends(get_db)):
             for r in q
         ],
     }
+
+# Additional endpoints for real measurements
+
+@router.post("/latency-probe")
+def record_latency_probe(payload: Dict[str, Any], db: Session = Depends(get_db)):
+    """
+    Record a measured latency probe.
+    Required fields: model_id, endpoint, observed_at, samples (list of seconds),
+    workload_scope (qps, concurrency, prompt_tokens, output_tokens)
+    """
+    samples = payload.get("samples", [])
+    if len(samples) < 100:
+        raise HTTPException(400, "Latency probes require at least 100 samples for decision-grade")
+
+    import statistics
+    sorted_samples = sorted(samples)
+    p50 = sorted_samples[int(0.50 * len(sorted_samples))]
+    p95 = sorted_samples[int(0.95 * len(sorted_samples))]
+    p99 = sorted_samples[int(0.99 * len(sorted_samples))]
+
+    rec = EvidenceRecord(
+        model_id=payload["model_id"],
+        axis="latency",
+        source=payload.get("source", "load-probe"),
+        value=p95,                          # primary value = P95
+        lower=p50,
+        upper=p99,
+        sample_size=len(samples),
+        confidence=0.95,
+        observed_at=datetime.fromisoformat(payload["observed_at"]),
+        endpoint=payload["endpoint"],
+        workload_scope=payload.get("workload_scope"),
+        method="load-probe",
+    )
+    rec.is_decision_grade = is_decision_grade(rec, "latency")
+    db.add(rec)
+    db.commit()
+    return {
+        "id": rec.id,
+        "p50": p50,
+        "p95": p95,
+        "p99": p99,
+        "is_decision_grade": rec.is_decision_grade
+    }
